@@ -37,12 +37,12 @@ const int PIN_RGB = 48;           // Freenove ESP32-S3 on-board RGB LED; set to 
 const float DIVIDER = 6.0f;       // (10k + 2k) / 2k
 
 // ---- detection ----------------------------------------------------------------------
-float thresholdV = 1.0f;          // generator volts that count as a step
+float thresholdV = 0.5f;          // generator volts that count as a step (a gentle step only reaches ~0.9 V here)
 uint32_t lockoutMs = 800;         // ignore new triggers this long after a step
 const uint32_t PEAK_WINDOW_MS = 150;   // a step's peak/energy is measured over this window
 
 // ---- energy model -------------------------------------------------------------------
-int nLeds = 6;
+int nLeds = 2;                    // LEDs actually wired (the hex tile has 2)
 const float LED_VF = 2.0f;        // red/yellow LED forward voltage
 const float LED_R = 220.0f;       // series resistor per LED
 const float DIODE_DROP = 0.8f;    // 1N4001 isolation diode
