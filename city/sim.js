@@ -83,24 +83,27 @@ export function buildWorld() {
 
   // shops along the frontage, with doors onto the sidewalk
   const shops = [];
-  const SIGNS = [['Bakery', '餅家'], ['Produce', '青果'], ['Herbs', '藥材'], ['Noodles', '麵'], ['Tea', '茶'], ['Pharmacy', '藥房'],
-    ['Dumplings', '餃子'], ['Kitchenware', '廚具'], ['Seafood', '海鮮'], ['Books', '書店'], ['Florist', '花'], ['Barber', '理髮']];
+  // awning words are Japanese shop words (DESIGN.md §Principles 3); the English key drives the sim
+  const SIGNS = [['Bakery', 'パン'], ['Produce', '青果'], ['Herbs', '漢方'], ['Noodles', '麺'], ['Tea', '茶'], ['Pharmacy', '薬局'],
+    ['Dumplings', '餃子'], ['Kitchenware', '道具'], ['Seafood', '海鮮'], ['Books', '書店'], ['Florist', '花'], ['Barber', '理容']];
   let k = 0;
   for (const [x0, x1] of [[-8, 74], [104, L + 8]]) {
     let x = x0;
     while (x < x1 - 3) {
       const w = Math.min(x1 - x, 5 + hash(77, k) * 4.5);
-      // no two neighbours share a trade
+      // no two neighbours share a trade, or an awning colour
       let si = Math.floor(hash(79, k) * SIGNS.length);
       if (shops.length && shops[shops.length - 1].sign === SIGNS[si]) si = (si + 1) % SIGNS.length;
-      shops.push({ x, w, depth: 9 + hash(78, k) * 5, roof: hash(80, k), awning: hash(81, k) < 0.72 ? Math.floor(hash(82, k) * 4) : -1,
+      let aw = hash(81, k) < 0.72 ? Math.floor(hash(82, k) * 4) : -1;
+      if (aw >= 0 && shops.length && shops[shops.length - 1].awning === aw) aw = (aw + 1) % 4;
+      shops.push({ x, w, depth: 9 + hash(78, k) * 5, roof: hash(80, k), awning: aw,
         door: x + w * (0.3 + hash(83, k) * 0.4), sign: SIGNS[si], k });
       x += w; k++;
     }
   }
   W.shops = shops;
-  W.trees = []; for (let x = 6; x < L; x += 11) if (x < 70 || x > 108) W.trees.push({ x, y: 5.55, r: 1.8 + hash(90, x) * 0.6 });
-  W.pits = W.trees.map(t => R(t.x - 0.7, t.y - 0.6, 1.4, 1.2));
+  // the shop under the default view sells produce, so its crates show on first load
+  const near = shops.find(s => s.x <= 63 && s.x + s.w > 63); if (near) near.sign = SIGNS[1];
   W.lamps = []; for (let x = 1; x < L; x += 22) if (x < 72 || x > 106) W.lamps.push({ x, y: 6.15 });
 
   // ---- walking graph ------------------------------------------------------------------------
@@ -113,13 +116,13 @@ export function buildWorld() {
   const gW = node(-7, SY, 'gate', 5), gE = node(L + 7, SY, 'gate', 5);
   const C1 = node(77, SY, 'corner'), C2 = node(101, SY, 'corner');
   const U1 = node(77, Y0 - 1, 'gate', 2.5), U2 = node(101, Y0 - 1, 'gate', 2.5);
-  const M = node(101, 17.5, 'landing'), P1 = node(113, 17.5, 'stop', 1.6), P2 = node(129, 17.5, 'stop', 1.6);
+  const M = node(101, 17.5, 'landing'), P1 = node(113, 17.5, 'stop', 1.6), P2 = node(131, 17.5, 'stop', 1.6);
   // Food draws more people than a barber; a door's weight is how often trips start or end there.
   const BUSY = { Bakery: 1, Produce: 1, Dumplings: 0.9, Seafood: 0.85, Noodles: 0.8, Tea: 0.6, Pharmacy: 0.6,
     Herbs: 0.5, Books: 0.4, Florist: 0.4, Kitchenware: 0.35, Barber: 0.3 };
   const west = [gW], east = [C2];
   for (const s of shops) {
-    const side = s.door < 72 ? west : s.door > 106 ? east : null;
+    const side = s.door < 74 ? west : s.door > 104 ? east : null;
     if (!side) continue;
     const sn = node(s.door, SY, 'walk'), d = node(s.door, 0.35, 'door', BUSY[s.sign[0]] * (0.7 + 0.6 * hash(84, s.k)));
     edge(sn, d, 1.4); side.push(sn);
@@ -138,6 +141,11 @@ export function buildWorld() {
     for (const N of nodes) if (N.kind === 'door' && N.x - 4.5 >= lo && N.x + 4.5 <= hi && (!best || N.w > best.w)) best = N;
     if (best) W.tiled.push(R(best.x - 4.5, 1.9, 9, 2.7));
   }
+
+  // street trees every 11 m, moved clear of any sidewalk patch so no canopy or pit sits on tiles
+  W.trees = []; for (let x = 6; x < L; x += 11) if (x < 70 || x > 108) W.trees.push({ x, y: 5.55, r: 1.8 + hash(90, x) * 0.6 });
+  for (const t of W.trees) for (const r of W.tiled) if (r.y < 6.5 && t.x + t.r > r.x && t.x - t.r < r.x + r.w && t.y - t.r < r.y + r.h) t.x = t.x < r.x + r.w / 2 ? r.x - t.r : r.x + r.w + t.r;
+  W.pits = W.trees.map(t => R(t.x - 0.7, t.y - 0.6, 1.4, 1.2));
 
   const n = nodes.length, adj = nodes.map(() => []);
   for (const e of edges) { adj[e.a].push([e.b, e.id]); adj[e.b].push([e.a, e.id]); }
@@ -168,7 +176,10 @@ export function buildWorld() {
 }
 
 export const inRect = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-export const onTiles = (W, x, y) => W.tiled.some(r => inRect(r, x, y)) && !(W.pits || []).some(r => inRect(r, x, y));
+// A tile is a whole hex inside a patch: hexes cut by a patch's edge are concrete, so lit and heat
+// hexes never cross the edging.
+export const hexInRect = (R, q, r) => { const [x, y] = hexCenter(q, r); return x - HEX / 2 >= R.x && x + HEX / 2 <= R.x + R.w && y - HR >= R.y && y + HR <= R.y + R.h; };
+export const onTiles = (W, x, y) => { const [q, r] = hexAt(x, y); return W.tiled.some(R => hexInRect(R, q, r)) && !(W.pits || []).some(R => inRect(R, x, y)); };
 
 // ---- paths ----------------------------------------------------------------------------------
 export function makePath(W, from, to) {
@@ -195,13 +206,15 @@ export function pointAt(path, s, lane = 0) {
 
 // ---- traffic -------------------------------------------------------------------------------
 // The 510 pulls into the platform every 95 s, waits, and leaves. Riders get off while it waits.
+// It runs in at 40 km/h (11 m/s) from 6.34 s before the cycle starts, brakes firmly to a stop at 137
+// at p 14, dwells to p 34 (the rider timing in Bots.trip), then pulls away.
 export const CAR_CYCLE = 95;
 export function streetcar(t) {
   const p = ((t % CAR_CYCLE) + CAR_CYCLE) % CAR_CYCLE;
-  const ease = u => 1 - (1 - u) * (1 - u);
-  if (p < 14) return -40 + (137 + 40) * ease(p / 14);
+  const a = p >= 88.66 ? p - 88.66 : p + 6.34;
+  if (p >= 88.66 || p < 14) return a < 11.84 ? -40 + 11 * a : 90.25 + 11 * (a - 11.84) - 0.647 * (a - 11.84) ** 2;
   if (p < 34) return 137;
-  if (p < 48) return 137 + (p - 34) * (p - 34) * 1.3;
+  if (p < 48) return 137 + 0.6 * (p - 34) ** 2;
   return null;
 }
 // Cars in the two southbound lanes: same speed per lane, so they never overlap.
@@ -248,6 +261,12 @@ export class Bots {
         const path = this.path(from, to), dur = path.len / v;
         let start = t0 + h(11) * (EPOCH - dur);
         if (W.nodes[from].kind === 'stop') start = Math.max(t0, Math.floor(start / CAR_CYCLE) * CAR_CYCLE + 15 + h(15) * 10);
+        // nobody leaves the same spot within 1.5 s of an earlier slot (memoized, so deterministic);
+        // repeat until clear, since a shift can land on a slot already checked. start only grows, so it ends.
+        for (let moved = true; moved;) {
+          moved = false;
+          for (let j = 0; j < i; j++) { const o = this.trip(j, e); if (o && o.from === from && Math.abs(o.start - start) < 1.5) { start = o.start + 1.5; moved = true; } }
+        }
         // 70% walk anywhere within ±1.3 m of the route line; 30% window-shop 1.4-2.1 m toward the shops
         const rl = h(12), shop = rl < 0.7 ? 0 : 1.4 + h(17) * 0.7;
         trip = { i, e, from, to, path, v, start, end: start + dur,
@@ -303,13 +322,15 @@ export class Bots {
     }
   }
   // Tile steps of every bot between real times a and b (seconds), to catch up when a page opens.
-  totals(a, b, perHour) {
+  // onStep(x, y), if given, sees each step (app.js builds the heat map from it).
+  totals(a, b, perHour, onStep) {
     let steps = 0, mj = 0;
     for (let e = Math.floor(a / EPOCH) - 1; e <= Math.floor(b / EPOCH); e++) for (let i = 0; i < BOT_MAX; i++) {
       const t = this.trip(i, e);
       if (!t || t.end <= a || t.start >= b) continue;
       this.steps(t, Math.max(0, (a - t.start) * t.v), Math.min(t.path.len, (b - t.start) * t.v), (x, y, m, k, s) => {
         steps++; mj += m;
+        onStep?.(x, y);
         if (perHour) perHour[Math.floor((((this.simAt(t.start + s / t.v) % DAY) + DAY) % DAY) / 3600)] += m;
       });
     }
@@ -321,8 +342,8 @@ export class Bots {
 export const LOADS = [
   // everyday things; `note` is the assumption, shown on hover
   { name: 'LED light bulb', note: 'a 9 W bulb (as bright as an old 60 W one)', watts: 9 },
-  { name: 'Phone charge', note: 'a 15 Wh phone battery, empty to full', joules: 54000, of: 'of a full charge', many: 'full charges' },
+  { name: 'Phone charge', note: 'a 15 Wh phone battery, empty to full', joules: 54000 },
   { name: 'Laptop', note: 'a laptop in use, about 30 W', watts: 30 },
-  { name: 'Cup of tea', note: '250 ml boiled in a kettle, about 95 kJ', joules: 95000, of: 'of a cup', many: 'cups' },
+  { name: 'Cup of tea', note: '250 ml boiled in a kettle, about 95 kJ', joules: 95000 },
   { name: 'Streetlight', note: 'one 50 W LED streetlight, for scale', watts: 50, contrast: true },
 ];

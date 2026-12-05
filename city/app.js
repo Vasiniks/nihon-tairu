@@ -30,8 +30,11 @@ const addPower = (ms, mj) => recent.push([ms, mj]);
 function powerW(ms) { while (recent.length && recent[0][0] < ms - 4000) recent.shift(); let s = 0; for (const r of recent) s += r[1]; return s / 4000; }
 function setClock(c) { clock = c; bots.clear(); T.last = null; markSpeed(); }
 function catchUp(tr) {
+  heat.clear();
   T.day = Math.floor(simAt(tr) / S.DAY);
-  T.bot = bots.totals(Math.max(realOfSim(T.day * S.DAY), tr - 1800), tr); T.last = tr;
+  // the heat map starts from today's steps, so it shows which patch earns the most
+  T.bot = bots.totals(Math.max(realOfSim(T.day * S.DAY), tr - 1800), tr, null, (x, y) => { const [q, r] = S.hexAt(x, y), [cx, cy] = S.hexCenter(q, r); bump(q + ',' + r, cx, cy); });
+  T.last = tr;
 }
 
 // ---- tiles -----------------------------------------------------------------------------------
@@ -60,7 +63,7 @@ function advance(ms) {
 
 // ---- me --------------------------------------------------------------------------------------
 const me = { id: localStorage.getItem('nt-city-pid'), name: localStorage.getItem('nt-city-name') || '',
-  x: 60 + Math.random() * 10, y: 1.5 + Math.random() * 2.8, hx: 1, hy: 0, route: [], acc: 0, foot: 0, walk: 0,
+  x: 67.5 + Math.random() * 2.5, y: 1.5 + Math.random() * 2.8, hx: 1, hy: 0, route: [], acc: 0, foot: 0, walk: 0,
   keys: new Set(), moved: false, sent: 0, tapped: false };
 const WALK = 2.2; // m/s, a brisk walk
 const WALKABLE = [...CONCRETE, W.zebraDundas, W.zebraSpadina, W.platform, { x: 98.6, y: 16.2, w: 7, h: 2.4 }];
@@ -137,7 +140,7 @@ function myStep(ms, fx, fy) {
   const mj = S.stepMJ(Math.random());
   T.me.steps++; T.me.mj += mj;
   mine.set(k, { t: ms, x, y }); lastPress.set(k, { t: ms, by: 'me' }); bump(k, x, y);
-  rings.push({ x, y, t: ms }); pops.push({ x, y, t: ms, txt: `+${Math.round(mj)} mJ` });
+  rings.push({ x, y, t: ms }); pops.push({ x, y, t: ms, txt: `+${Math.round(mj)} mJ`, dx: me.foot ? 16 : -16 });
   if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(6);
   if (online) send({ t: 'step', cell: k, mj: Math.round(mj * 10) / 10 });
   else { T.people.steps++; T.people.mj += mj; addPower(ms, mj); }
@@ -200,7 +203,8 @@ let DPR = 1, CW = 0, CH = 0, SB = 0, PB = 0, PHONE = false;
 const cam = { x: 65, y: 5.2, s: 50, s0: 50, rot: false, follow: !SCREEN, ready: false };
 // the map's visible centre: left of the docked panel on laptops, above the sheet's peek on phones
 const cx0 = () => (CW - SB) / 2, cy0 = () => (CH - PB) / 2;
-const aimY = () => me.y + (PHONE ? 1.5 : 2.4);
+// landscape phones are short: frame the shopfronts and the sidewalk instead of following y
+const aimY = () => PHONE && !cam.rot ? 2.6 : me.y + (PHONE ? 1.5 : 2.4);
 function resize() {
   DPR = Math.min(2, devicePixelRatio || 1);
   CW = innerWidth; CH = innerHeight; PHONE = !WIDE.matches;
@@ -272,8 +276,17 @@ function setFollow(on) { cam.follow = on && !SCREEN; $('#b-me')?.setAttribute('a
 $('#b-me').onclick = () => setFollow(true);
 $('#b-in').onclick = () => zoomAt(1.4, cx0(), cy0());
 $('#b-out').onclick = () => zoomAt(1 / 1.4, cx0(), cy0());
-let heatOn = false;
-$('#b-heat').onclick = () => { heatOn = !heatOn; $('#b-heat').setAttribute('aria-pressed', heatOn); };
+let heatOn = false, tipT = 0;
+$('#b-heat').onclick = () => {
+  heatOn = !heatOn; $('#b-heat').setAttribute('aria-pressed', heatOn);
+  // touch screens can't hover a tile, so the heat view says once what it shows, beside the button
+  if (heatOn && !matchMedia('(hover: hover)').matches) {
+    const r = $('#b-heat').getBoundingClientRect();
+    tip.textContent = 'Brighter tiles were stepped on more today';
+    tip.style.left = '10px'; tip.style.top = Math.round(r.top + 4) + 'px'; tip.style.maxWidth = Math.round(r.left - 24) + 'px'; tip.style.opacity = 1;
+    clearTimeout(tipT); tipT = setTimeout(() => (tip.style.opacity = 0), 2500);
+  }
+};
 
 // phone sheet: the handle, the head row or the board (the strip that peeks out) toggle it
 const sheetOpen = () => PHONE && !!panelEl?.classList.contains('open');
@@ -291,7 +304,8 @@ function hover(px, py) {
   const [wx, wy] = toWorld(px, py);
   if (!S.onTiles(W, wx, wy)) { tip.style.opacity = 0; return; }
   const [q, r] = S.hexAt(wx, wy), n = heat.get(q + ',' + r)?.n || 0;
-  tip.innerHTML = `Tile ${q},${r}<br>${n} ${n === 1 ? 'press' : 'presses'} since you opened this`;
+  tip.innerHTML = `<b>${n}</b> ${n === 1 ? 'step' : 'steps'} on this tile today`;
+  tip.style.maxWidth = '';
   tip.style.left = px + 14 + 'px'; tip.style.top = py + 14 + 'px'; tip.style.opacity = 1;
 }
 
@@ -319,14 +333,23 @@ function hexPath(g, cx, cy, R) { g.beginPath(); hexTo(g, cx, cy, R); }
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
 // patterns are drawn once and mapped to exact metres with the pattern's transform
+const HEXC = [[0, 0], [S.HEX, 0], [S.HEX / 2, 1.5 * S.HR], [-S.HEX / 2, 1.5 * S.HR], [S.HEX * 1.5, 1.5 * S.HR], [0, 3 * S.HR], [S.HEX, 3 * S.HR]];
 function hexPattern() {
   const tw = 100, th = Math.round(tw * 3 * S.HR / S.HEX), c = canvas(tw, th), g = c.getContext('2d');
   g.fillStyle = C.grout; g.fillRect(0, 0, tw, th);
   g.setTransform(tw / S.HEX, 0, 0, th / (3 * S.HR), 0, 0);
-  for (const [x, y] of [[0, 0], [S.HEX, 0], [S.HEX / 2, 1.5 * S.HR], [-S.HEX / 2, 1.5 * S.HR], [S.HEX * 1.5, 1.5 * S.HR], [0, 3 * S.HR], [S.HEX, 3 * S.HR]]) {
+  for (const [x, y] of HEXC) {
     hexPath(g, x, y, HR9); g.fillStyle = C.tileFace; g.fill();
     g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 0.012; g.stroke();
+    g.beginPath(); g.arc(x, y, 0.045, 0, TAU); g.fillStyle = '#4A3912'; g.fill(); // each tile's unlit LED
   }
+  const p = ctx.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix([S.HEX / tw, 0, 0, 3 * S.HR / th, 0, 0])); return p;
+}
+// the same LEDs, lit: dots only, on a transparent tile, added at night
+function ledPattern(col) {
+  const tw = 100, th = Math.round(tw * 3 * S.HR / S.HEX), c = canvas(tw, th), g = c.getContext('2d');
+  g.setTransform(tw / S.HEX, 0, 0, th / (3 * S.HR), 0, 0); g.fillStyle = col;
+  for (const [x, y] of HEXC) { g.beginPath(); g.arc(x, y, 0.05, 0, TAU); g.fill(); }
   const p = ctx.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix([S.HEX / tw, 0, 0, 3 * S.HR / th, 0, 0])); return p;
 }
 // 1.5 m concrete slabs, a 2x2 repeat with a faint tone change so the paving doesn't look printed
@@ -354,9 +377,9 @@ function warmSprite(a, top) {
   g.fillStyle = gr; g.fillRect(0, 0, w, h); return c;
 }
 function rgb(hex) { const v = parseInt(hex.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
-const PAT = { hex: hexPattern(), slab: slabPattern() };
+const PAT = { hex: hexPattern(), slab: slabPattern(), led: ledPattern(C.amber) };
 const SPR = { amber: tileSprite(C.amber, true), white: tileSprite(C.white, true), you: tileSprite(C.you, false), core: tileSprite(C.core, true),
-  pool: warmSprite(0.30, false), spill: warmSprite(0.28, true), bulb: warmSprite(0.9, false) };
+  pool: warmSprite(0.30, false), spill: warmSprite(0.28, true), bulb: warmSprite(0.45, false) };
 const HEATC = Array.from({ length: 8 }, (_, b) => {
   const t = (b + 0.5) / 8, m = (a, c) => Math.round(a + (c - a) * t);
   return `rgba(${m(244, 255)},${m(181, 227)},${m(42, 181)},${(0.25 + 0.65 * t).toFixed(2)})`;
@@ -415,12 +438,14 @@ function frame(perf) {
   carsSeen.length = 0; tramsSeen.length = 0;
   S.cars(tr, act, (x, y, r) => { if (vis(x, y, 4)) { drawCar(x, y, C.cars[Math.floor(r * C.cars.length)]); carsSeen.push(x, y); } });
   const f1 = S.streetcar(tr); if (f1 != null) drawStreetcar(f1 - 30, W.tracks[0], 1);
-  const f2 = S.streetcar(tr + 47); if (f2 != null) drawStreetcar(S.L - f2, W.tracks[1], -1);
+  // the westbound 510 has no stop on this block: it passes through at 11 m/s
+  const p2 = (((tr + 47) % S.CAR_CYCLE) + S.CAR_CYCLE) % S.CAR_CYCLE; if (p2 < 20) drawStreetcar(178 - 11 * p2, W.tracks[1], -1);
 
   // night: deepen everything drawn so far; lights are then added on top
   const dim = `rgba(4,6,12,${(0.55 * night).toFixed(3)})`;
   if (night > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = dim; ctx.fillRect(0, 0, cv.width, cv.height); applyCam(); }
-  if (heatOn) drawHeat();
+  // heat view: the street recedes and the counts glow on top
+  if (heatOn) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(4,6,12,.5)'; ctx.fillRect(0, 0, cv.width, cv.height); applyCam(); ctx.globalCompositeOperation = 'lighter'; drawHeat(); ctx.globalCompositeOperation = 'source-over'; }
   ctx.globalCompositeOperation = 'lighter';
   if (night > 0) nightLights(night);
   drawLit(ms);
@@ -429,14 +454,16 @@ function frame(perf) {
   drawPeople(tr, dt, perf);
   drawTrees(dt, night, dim);
   drawLamps(night);
-  if (night > 0 && cam.s * 0.5 >= 12) neon(night);
+  if (night > 0) neon(night);
 
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1;
   streetSign();
   for (const o of others.values()) nameTag(o.x, o.y, o.name || '', false);
   // your tag steps back while you walk, so the rising "+N mJ" reads clean
-  if (!SCREEN) { ctx.globalAlpha = 1 - 0.85 * me.walk; nameTag(me.x, me.y, `${me.name || 'You'}（あなた）`, true); ctx.globalAlpha = 1; }
+  if (!SCREEN) { ctx.globalAlpha = 1 - me.walk; nameTag(me.x, me.y, me.name ? `${me.name}（あなた）` : 'あなた', true); ctx.globalAlpha = 1; }
   drawPops(ms);
+  // the docked panel's glass sits on flat ground, not on the street
+  if (SB) { ctx.globalAlpha = 1; ctx.fillStyle = '#0B0E14'; ctx.fillRect(CW - SB, 0, SB, CH); }
   requestAnimationFrame(frame);
 }
 
@@ -532,15 +559,19 @@ function drawMine(ms) {
 }
 function nightLights(n) {
   ctx.globalAlpha = n;
-  for (const l of W.lamps) if (vis(l.x, l.y, 7)) ctx.drawImage(SPR.pool, l.x - 6, l.y - 6, 12, 12);
+  // each pool sits under its lamp head, which the arm holds out over the sidewalk
+  for (const l of W.lamps) if (vis(l.x, l.y, 7)) ctx.drawImage(SPR.pool, l.x - 6, l.y - 1.25 - 6, 12, 12);
   for (const s of W.shops) if (s.k % 3 !== 1 && s.door > V.x0 - 4 && s.door < V.x1 + 4) ctx.drawImage(SPR.spill, s.door - 3.2, 0, 6.4, 1.76);
   for (let i = 0; i < carsSeen.length; i += 2) {
     const x = carsSeen[i] + 2.2, y = carsSeen[i + 1];
     ctx.drawImage(SPR.bulb, x - 0.4, y - 1.02, 0.8, 0.8); ctx.drawImage(SPR.bulb, x - 0.4, y + 0.22, 0.8, 0.8);
-    ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2); ctx.drawImage(SPR.spill, -1.4, 0, 2.8, 6); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.5 * n; ctx.translate(x, y); ctx.rotate(-Math.PI / 2); ctx.drawImage(SPR.spill, -1.4, 0, 2.8, 6); ctx.restore();
   }
   ctx.fillStyle = 'rgba(244,181,42,.35)';
   for (const [x0, y] of tramsSeen) for (let k = 1.5; k < 28.5; k += 2.2) { ctx.fillRect(x0 + k, y - 1.18, 1.4, 0.22); ctx.fillRect(x0 + k, y + 0.96, 1.4, 0.22); }
+  // each tile's LED glows faintly at night, so the patches read as installed hardware
+  ctx.globalAlpha = 0.35 * n; ctx.fillStyle = PAT.led;
+  for (const r of PATCHES) if (r.x < V.x1 + 1 && r.x + r.w > V.x0 - 1) ctx.fillRect(r.x, r.y, r.w, r.h);
   ctx.globalAlpha = 1;
 }
 
@@ -551,11 +582,14 @@ function person(x, y, hx, hy, kind, alpha, sw, size) {
   const n = Math.hypot(hx, hy) || 1; hx /= n; hy /= n;
   const a = Math.atan2(hy, hx), rx = -hy * 0.1 * size, ry = hx * 0.1 * size, fx = hx * sw * size, fy = hy * sw * size, fl = 0.1 * size, fw = 0.055 * size;
   ctx.globalAlpha = alpha;
+  // feet show only outside the body, so they never read through a see-through walker
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 1, y - 1, 2, 2);
+  ctx.moveTo(x + hx * 0.15 * size, y + hy * 0.15 * size); ctx.ellipse(x, y, 0.15 * size, 0.26 * size, a, 0, TAU); ctx.clip('evenodd');
   ctx.fillStyle = kind ? C.hair : C.ghostSoft;
   ctx.beginPath();
   let ex = x - rx + fx, ey = y - ry + fy; ctx.moveTo(ex + hx * fl, ey + hy * fl); ctx.ellipse(ex, ey, fl, fw, a, 0, TAU);
   ex = x + rx - fx; ey = y + ry - fy; ctx.moveTo(ex + hx * fl, ey + hy * fl); ctx.ellipse(ex, ey, fl, fw, a, 0, TAU);
-  ctx.fill();
+  ctx.fill(); ctx.restore();
   ctx.beginPath(); ctx.ellipse(x, y, 0.15 * size, 0.26 * size, a, 0, TAU);
   if (kind === 0) { ctx.fillStyle = C.ghostFill; ctx.fill(); ctx.strokeStyle = C.ghostLine; ctx.lineWidth = 0.035; ctx.stroke(); }
   else { ctx.fillStyle = kind === 2 ? C.you : C.white; ctx.fill(); if (kind === 2) { ctx.strokeStyle = C.white; ctx.lineWidth = 0.045; ctx.stroke(); } }
@@ -611,8 +645,8 @@ function uprightText(text, x, y, size, color, font) {
 // awning kanji: vertical (縦書き, each character upright) when the street runs down a phone
 function kanji(s, col) {
   const mid = s.x + s.w / 2;
-  if (cam.rot) { const ch = [...s.sign[1]], step = 0.62; ch.forEach((c, i) => uprightText(c, mid - (ch.length - 1) * step / 2 + i * step, 0.36, 0.52, col, DELA)); }
-  else worldText(s.sign[1], mid, PHONE ? 0.36 : 0.24, 0.5, col, DELA);
+  if (cam.rot) { const ch = [...s.sign[1]], step = 0.82; ch.forEach((c, i) => uprightText(c, mid - (ch.length - 1) * step / 2 + i * step, 0.36, 0.7, col, DELA)); }
+  else worldText(s.sign[1], mid, 0.36, PHONE ? 0.7 : 0.62, col, DELA);
 }
 function drawShop(s) {
   const r = s.roof, ux = s.x + s.w * (0.2 + r * 0.4), uy = -s.depth * 0.62;
@@ -625,12 +659,12 @@ function drawShop(s) {
   if (s.awning < 0) return;
   ctx.fillStyle = C.awnings[s.awning]; ctx.fillRect(s.x + 0.35, -0.2, s.w - 0.7, 1.15);
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(s.x + 0.35, 0.85, s.w - 0.7, 0.1);
-  if (cam.s * 0.5 < 12) return;
+  if (cam.s * (cam.rot || PHONE ? 0.7 : 0.62) < 18) return;
   ctx.globalAlpha = 0.85; kanji(s, C.awnText); ctx.globalAlpha = 1;
-  if (!PHONE && !cam.rot) worldText(s.sign[0], s.x + s.w / 2, 0.7, 0.2, 'rgba(233,220,196,.6)', GOTHIC);
 }
 // at night the awning kanji turn to neon: the few blurred texts on the page
 function neon(n) {
+  if (cam.s * (cam.rot || PHONE ? 0.7 : 0.62) < 18) return;
   ctx.shadowColor = C.neonGlow; ctx.shadowBlur = 14 * DPR; ctx.globalAlpha = n;
   for (const s of W.shops) if (s.awning >= 0 && s.x + s.w > V.x0 && s.x < V.x1) kanji(s, C.neon);
   ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.globalAlpha = 1;
@@ -680,21 +714,29 @@ function drawTrees(dt, n, dim) {
   ctx.globalAlpha = 1;
 }
 function drawLamps(n) {
-  for (const l of W.lamps) if (vis(l.x, l.y, 1)) {
-    ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.arc(l.x, l.y, 0.16, 0, TAU); ctx.fill();
-    if (n > 0) { ctx.globalAlpha = 0.85 * n; ctx.fillStyle = C.neon; ctx.beginPath(); ctx.arc(l.x, l.y, 0.08, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  // a pole at the curb, an arm reaching back over the sidewalk (not the road) and the head at its end
+  for (const l of W.lamps) if (vis(l.x, l.y, 3)) {
+    const hy = l.y - 1.25;
+    ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.arc(l.x, l.y, 0.1, 0, TAU); ctx.fill();
+    ctx.fillRect(l.x - 0.03, hy, 0.06, 1.25);
+    ctx.beginPath(); ctx.roundRect(l.x - 0.12, hy - 0.3, 0.24, 0.6, 0.1); ctx.fill();
+    if (n > 0) { ctx.globalAlpha = 0.85 * n; ctx.fillStyle = C.neon; ctx.beginPath(); ctx.roundRect(l.x - 0.07, hy - 0.2, 0.14, 0.4, 0.05); ctx.fill(); ctx.globalAlpha = 1; }
   }
 }
 
 // ---- screen-space pieces ---------------------------------------------------------------------
+// the plate hangs off a pole at the corner's curb; in portrait it hangs left, over the road, never over the tiles
 function streetSign() {
-  const [x, y] = toScreen(79.2, 7.2), sx = Math.round(x), sy = Math.round(y), w = 150, h = 40;
-  if (sx < -w || sx > CW + 20 || sy < -h || sy > CH + 20) return;
-  // fade the sign while your figure or name tag would sit under it
-  if (!SCREEN) {
-    const [mx, my] = toScreen(me.x, me.y), top = my - 0.45 * cam.s - 34, bot = my + 0.4 * cam.s;
-    if (mx + 90 > sx && mx - 90 < sx + w && bot > sy && top < sy + h) ctx.globalAlpha = 0.18;
-  }
+  const [px, py] = toScreen(79.6, 6.3), w = 150, h = 40, sx = Math.round(px) + (cam.rot ? -w - 8 : 8), sy = Math.round(py) + 8;
+  if (Math.max(sx + w, px) < -10 || Math.min(sx, px) > CW + 10 || sy + h < -10 || py > CH + 10) return;
+  // fade the sign while any figure or name tag would sit under it
+  const under = (x, y) => {
+    const [mx, my] = toScreen(x, y), top = my - 0.45 * cam.s - 34, bot = my + 0.4 * cam.s;
+    return mx + 90 > sx && mx - 90 < sx + w && bot > sy && top < sy + h;
+  };
+  if ((!SCREEN && under(me.x, me.y)) || [...others.values()].some(o => under(o.x, o.y))) ctx.globalAlpha = 0.18;
+  ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.arc(px, py, Math.max(2.5, 0.08 * cam.s), 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(236,230,217,.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cam.rot ? sx + w : sx, sy); ctx.stroke();
   ctx.fillStyle = C.sign; ctx.fillRect(sx, sy, w, h);
   ctx.strokeStyle = 'rgba(236,230,217,.7)'; ctx.lineWidth = 1; ctx.strokeRect(sx + 2.5, sy + 2.5, w - 5, h - 5);
   ctx.fillStyle = 'rgba(236,230,217,.7)'; ctx.fillRect(sx + 3, sy + h / 2 - 0.5, w - 6, 1);
@@ -709,8 +751,8 @@ function streetSign() {
 function nameTag(x, y, text, you) {
   const [px, py] = toScreen(x, y), sx = Math.round(px), sy = Math.round(py);
   if (sx < -80 || sx > CW + 80 || sy < -40 || sy > CH + 40) return;
-  ctx.font = `500 11.5px ${GOTHIC}`;
-  const w = Math.ceil(ctx.measureText(text).width) + 16, h = 20, bx = sx - Math.round(w / 2), by = sy - Math.round(0.45 * cam.s) - 12 - h;
+  ctx.font = `500 13px ${GOTHIC}`;
+  const w = Math.ceil(ctx.measureText(text).width) + 16, h = 22, bx = sx - Math.round(w / 2), by = sy - Math.round(0.45 * cam.s) - 12 - h;
   ctx.fillStyle = 'rgba(236,230,217,.4)'; ctx.fillRect(sx, by + h, 1, Math.max(0, sy - Math.round(0.2 * cam.s) - by - h));
   ctx.save(); ctx.beginPath(); ctx.roundRect(bx, by, w, h, 4); ctx.fillStyle = 'rgba(10,12,18,.88)'; ctx.fill(); ctx.clip();
   ctx.fillStyle = you ? C.you : C.paper; ctx.fillRect(bx, by, w, 2); ctx.restore();
@@ -720,14 +762,15 @@ function nameTag(x, y, text, you) {
 // "+28 mJ" rising 26px over 900 ms from each of your steps
 function drawPops(ms) {
   if (!pops.length) return;
-  ctx.font = `16px ${DOT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
+  ctx.font = `16px ${DOT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 6; // half of a stroke sits under the fill: a visible 3px outline
   ctx.strokeStyle = 'rgba(11,14,20,.9)'; ctx.fillStyle = C.paper;
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i], u = (ms - p.t) / 900;
     if (u > 1) { pops.splice(i, 1); continue; }
     const [sx, sy] = toScreen(p.x, p.y), ty = sy - 12 - 26 * (1 - (1 - u) * (1 - u));
     ctx.globalAlpha = u < 0.6 ? 1 : (1 - u) / 0.4;
-    ctx.strokeText(p.txt, sx, ty); ctx.fillText(p.txt, sx, ty);
+    // left and right steps pop to alternate sides, so consecutive pops don't stack
+    ctx.strokeText(p.txt, sx + (p.dx || 0), ty); ctx.fillText(p.txt, sx + (p.dx || 0), ty);
   }
   ctx.globalAlpha = 1;
 }
@@ -758,7 +801,7 @@ const el = {};
 for (const id of ['clock', 'daypart', 'live', 'v-all', 'v-bot', 'v-ppl', 'v-me', 'v-now', 'my-steps', 'my-j', 'my-shared', 'lb', 'sign', 'myname']) el[id] = document.getElementById(id);
 function syncMe() { if (el.myname && document.activeElement !== el.myname) el.myname.value = me.name; }
 el.myname?.addEventListener('change', e => { me.name = e.target.value.trim().slice(0, 18); localStorage.setItem('nt-city-name', me.name); send({ t: 'name', name: me.name }); });
-el.myname?.addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+el.myname?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) e.target.blur(); });
 const loadsEl = $('#loads');
 if (loadsEl) loadsEl.innerHTML = S.LOADS.map(l => `<div class="load${l.contrast || l.scale ? ' scale' : ''}" title="${esc(l.note || '')}"><div class="row"><span class="name">${esc(l.name)}</span><b class="val">–</b></div><div class="meter"><b style="width:0"></b></div></div>`).join('');
 const loadVals = loadsEl ? [...loadsEl.querySelectorAll('.val')] : [], loadBars = loadsEl ? [...loadsEl.querySelectorAll('.meter b')] : [];
@@ -768,18 +811,19 @@ function panel() {
   put(el.clock, `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`);
   put(el.daypart, h < 5 ? '夜' : h < 11 ? '朝' : h < 17 ? '昼' : h < 20 ? '夕' : '夜');
   if (el.live) {
-    put(el.live, online ? `● ${onlineCount}人` : qs.has('solo') ? '● 一人' : '● 接続中');
+    put(el.live, online ? `● ${onlineCount}人` : qs.has('solo') ? '● 1人' : '● 接続中');
     el.live.classList.toggle('off', !online);
   }
   put(el['v-all'], fmtJ(T.bot.mj + T.people.mj)); put(el['v-bot'], fmtJ(T.bot.mj)); put(el['v-ppl'], fmtJ(T.people.mj)); put(el['v-me'], fmtJ(T.me.mj));
   put(el['v-now'], fmtW(powerW(ms)));
   put(el['my-steps'], fmtN(T.me.steps)); put(el['my-j'], fmtJ(T.me.mj)); put(el['my-shared'], fmtN(T.me.shared));
+  const sh = document.getElementById('my-sh'); if (sh) sh.hidden = !T.me.shared;
   const J = (T.bot.mj + T.people.mj) / 1000;
   S.LOADS.forEach((l, k) => {
     let txt, frac;
     if (l.joules) {
       const n = J / l.joules, p = n * 100;
-      txt = n >= 1 ? `${n.toFixed(n < 10 ? 1 : 0)} ${l.many || 'times'}` : `${p < 1 ? p.toFixed(2) : p.toFixed(1)}% ${l.of || 'of a charge'}`;
+      txt = n >= 1 ? `${n.toFixed(n < 10 ? 1 : 0)}×` : `${p < 1 ? p.toFixed(2) : p.toFixed(1)}%`;
       frac = Math.min(1, n);
     }
     else { const sec = J / l.watts; txt = fmtDur(sec); frac = Math.min(1, Math.log10(1 + sec) / Math.log10(1 + 3.15e7)); }

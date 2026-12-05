@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ECEDEA">
+<meta name="theme-color" content="#EEEDE9">
 <title>Nihon no Tairu live</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpolygon points='15.5,8 11.75,14.5 4.25,14.5 0.5,8 4.25,1.5 11.75,1.5' fill='%23FAFAF8' stroke='%231D2D4A' stroke-width='1.2'/%3E%3Ccircle cx='4' cy='8' r='1.6' fill='%23F0B416'/%3E%3Ccircle cx='10' cy='4.4' r='1.6' fill='%23C73E2B'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpolygon points='15.5,8 11.75,14.5 4.25,14.5 0.5,8 4.25,1.5 11.75,1.5' fill='%23FAFAF8' stroke='%23221F1B' stroke-width='1.2'/%3E%3Ccircle cx='4' cy='8' r='1.6' fill='%23F0B416'/%3E%3Ccircle cx='10' cy='4.4' r='1.6' fill='%23C73E2B'/%3E%3C/svg%3E">
 <style>
 /*
   Design: a patch of Japanese sidewalk. Grey concrete pavers, one yellow tactile warning block
@@ -14,8 +14,8 @@
   only in the three vertical kanji markers. Served offline from the ESP32, so system fonts only.
 */
 :root{
-  --paper:#ECEDEA; --plate:#FAFAF8; --paver:#D6D7D2; --joint:#BCBEB8;
-  --sumi:#221F1B; --sumi-2:#5B554D; --hair:#CDCFCA;
+  --paper:#EEEDE9; --plate:#FAFAF8; --paver:#D8D6D0; --joint:#BEBBB4;
+  --sumi:#221F1B; --sumi-2:#5B554D; --hair:#CFCDC7;
   --tenji:#F0B416; --tenji-deep:#D99A08; --shu:#C73E2B; --ok:#2E7652;
   --gothic:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","YuGothic","Noto Sans JP","Noto Sans CJK JP",Meiryo,system-ui,sans-serif;
   --mincho:"BIZ UDPMincho","Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP","Noto Serif SC","Noto Serif CJK SC",serif;
@@ -69,7 +69,7 @@ button,input{font:inherit;color:inherit}
 .route a i{width:14px;height:14px;border-radius:50%;background:var(--plate);border:3px solid var(--sumi);flex:none;transition:background-color .2s,transform .2s}
 .route a[aria-current=page]{color:var(--sumi)}
 .route a[aria-current=page] i{background:var(--shu);border-color:var(--shu);transform:scale(1.2)}
-@media (hover:hover){.route a:not([aria-current=page]):hover{background:#E3E4E0}}
+@media (hover:hover){.route a:not([aria-current=page]):hover{background:#E5E3DE}}
 .subline-end{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 body[data-view=tile] .view-cluster,body[data-view=tile] .view-city,
 body[data-view=cluster] .view-tile,body[data-view=cluster] .view-city,
@@ -89,7 +89,7 @@ body[data-view=city] .view-tile,body[data-view=city] .view-cluster{display:none!
 .c-top ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .c-top button{display:grid;grid-template-columns:minmax(64px,9em) minmax(0,1fr) 4.5em;align-items:center;gap:12px;width:100%;padding:6px 8px;border:0;border-radius:4px;background:transparent;cursor:pointer;text-align:left;font-size:14px;font-weight:700}
 .c-top button[aria-pressed=true]{background:var(--plate);box-shadow:inset 3px 0 0 var(--shu)}
-@media (hover:hover){.c-top button:hover{background:#E3E4E0}}
+@media (hover:hover){.c-top button:hover{background:#E5E3DE}}
 .c-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c-bar{height:10px;background:var(--hair);border-radius:2px;overflow:hidden}
 .c-bar i{display:block;height:100%;background:var(--tenji);transform-origin:0 50%;transition:transform .6s var(--ease-out)}
@@ -135,7 +135,7 @@ body[data-conn=lost] .hero,body[data-conn=lost] .denko{opacity:.45;transition:op
 
 .street{position:relative;width:100%;aspect-ratio:5/3;border-radius:6px;overflow:hidden;background:var(--joint);isolation:isolate}
 .street svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hexpaver{fill:var(--paver)}.hexpaver.t1{fill:#D1D2CD}.hexpaver.t2{fill:#DBDCD7}
+.hexpaver{fill:var(--paver)}.hexpaver.t1{fill:#D3D1CB}.hexpaver.t2{fill:#DDDBD6}
 .ring{fill:none;stroke:var(--sumi);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center}
 .ring.warm{stroke:#FFC94A;stroke-width:4}
 .plate,.tileg{transform-box:view-box;transform-origin:50% 50%}
@@ -147,7 +147,7 @@ body[data-conn=lost] .hero,body[data-conn=lost] .denko{opacity:.45;transition:op
 .glint{fill:#FFF4CC}
 .sparks{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
 .spark{position:absolute;left:0;top:0;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#FFC233;box-shadow:0 0 8px 2px rgba(255,194,51,.75);opacity:0;will-change:transform,opacity}
-.spark.red{background:#FF5A3C;box-shadow:0 0 8px 2px rgba(255,90,60,.65)}
+.spark.red{background:#D94A33;box-shadow:0 0 8px 2px rgba(217,74,51,.6)}
 .plus{position:absolute;top:.2em;font-weight:700;font-size:30px;line-height:1;color:var(--shu);opacity:0;pointer-events:none;font-variant-numeric:tabular-nums;will-change:transform,opacity}
 .oto{position:absolute;z-index:4;pointer-events:none;font:800 38px/1 var(--gothic);color:var(--sumi);letter-spacing:.02em;white-space:nowrap;
   -webkit-text-stroke:7px var(--plate);paint-order:stroke fill;opacity:0;will-change:transform,opacity}
@@ -193,6 +193,7 @@ body[data-conn=lost] .hero,body[data-conn=lost] .denko{opacity:.45;transition:op
 /* ---------- readings: an amber LED station board (電光掲示板) ---------- */
 .denko{position:relative;margin-top:34px;background:var(--sumi);color:#FFB224;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 10px 30px -18px rgba(34,31,27,.6)}
 .denko::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,transparent 55%,rgba(34,31,27,.55) 62%) 0 0/3px 3px}
+.denko-head,.denko dt{position:relative;z-index:1}
 .denko-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 18px 0;color:#A39A8B;font-size:13px;font-weight:700}
 .denko-head b{color:#fff;font-size:15px;margin-right:.6em}
 .denko dl{display:grid;grid-template-columns:minmax(0,1fr);padding:4px 18px 10px}
@@ -220,7 +221,7 @@ dd small{font-size:.5em;font-weight:700;color:#D99A2B;margin-left:5px}
 .btn[data-confirm]{background:var(--shu);border-color:var(--shu);color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
 @media (hover:hover){
-  .btn:not(.btn-primary):not([data-confirm]):hover{background:#E6E7E3}
+  .btn:not(.btn-primary):not([data-confirm]):hover{background:#E8E6E1}
   .btn-primary:hover{background:#3A352F}
 }
 :focus-visible{outline:2.5px solid var(--sumi);outline-offset:3px}
@@ -280,7 +281,7 @@ dd small{font-size:.5em;font-weight:700;color:#D99A2B;margin-left:5px}
 <div class="wrap">
 <header class="ekimei">
   <div class="ekimei-board">
-    <span class="ekimei-num" aria-hidden="true"><svg viewBox="0 0 60 53"><polygon pathLength="1" points="58,26.5 44,51 16,51 2,26.5 16,2 44,2" fill="#FAFAF8" stroke="#1D2D4A" stroke-width="3" stroke-linejoin="round"/></svg><span>NT<b id="ekiNum">01</b></span></span>
+    <span class="ekimei-num" aria-hidden="true"><svg viewBox="0 0 60 53"><polygon pathLength="1" points="58,26.5 44,51 16,51 2,26.5 16,2 44,2" fill="#FAFAF8" stroke="#221F1B" stroke-width="3" stroke-linejoin="round"/></svg><span>NT<b id="ekiNum">01</b></span></span>
     <h1 class="ekimei-name"><span class="ekimei-kana" lang="ja">にほんのタイル</span><span class="ekimei-kanji" lang="ja">日本のタイル</span><span class="ekimei-roma">Nihon no Tairu</span></h1>
   </div>
   <div class="ekimei-line" aria-hidden="true">
@@ -536,7 +537,7 @@ function radial(id, stops) {
   stops.forEach(([o, c, a]) => mk('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g));
 }
 radial('gAmber', [[0, '#FFFFFF', 1], [.18, '#FFE9A8', .95], [.45, '#FFC233', .5], [1, '#FFB000', 0]]);
-radial('gRed', [[0, '#FFFFFF', 1], [.18, '#FFC9BC', .95], [.45, '#FF5A3C', .5], [1, '#E8361C', 0]]);
+radial('gRed', [[0, '#FFFFFF', 1], [.18, '#F3C1B4', .95], [.45, '#D94A33', .5], [1, '#C73E2B', 0]]);
 radial('gPlate', [[0, '#FFFFFF', 1], [1, '#EDEDE9', 1]]);
 const pavers = [], glints = [];
 for (let c = -4; c <= 4; c++) for (let r = -3; r <= 3; r++) {
@@ -555,7 +556,7 @@ glints.forEach((g) => mk('polygon', { class: 'glint', points: g.pts }, glintLaye
 const spill = document.createElement('div'); spill.className = 'spill'; el.street.insertBefore(spill, el.hint);
 const ripples = layer();
 const tileG = mk('g', { class: 'tileg' }, layer());
-mk('polygon', { points: hexPts(R - 4, 0, 9), fill: '#9EA19B' }, tileG);           // plate edge, seen as the plate sinks
+mk('polygon', { points: hexPts(R - 4, 0, 9), fill: '#A09D96' }, tileG);           // plate edge, seen as the plate sinks
 const plate = mk('g', { class: 'plate' }, tileG);
 mk('polygon', { points: hexPts(R - 4), fill: 'url(#gPlate)', stroke: '#FFFFFF', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, plate);
 const LEDS = [{ x: -R * .7, y: 0, dull: '#E0A93C', glow: 'url(#gAmber)' },
@@ -1132,7 +1133,7 @@ function intro() {
   [['.count-block', 120], ['.pace', 240], ['.recent', 320], ['.denko', 520], ['.foot', 700]]
     .forEach(([sel, d]) => { const n = document.querySelector(sel); if (n) n.animate(
       [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 750, delay: d, easing: E, fill: 'backwards' }); });
-  tile.animate([{ transform: 'translateY(-10px) scale(1.06)', opacity: 0, boxShadow: '0 18px 30px rgba(29,45,74,.25)' },
+  tile.animate([{ transform: 'translateY(-10px) scale(1.06)', opacity: 0, boxShadow: '0 18px 30px rgba(34,31,27,.25)' },
                 { transform: 'none', opacity: 1 }],
                { duration: 900, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' });
   setTimeout(() => flash({ intro: true }), 750);
@@ -1326,8 +1327,8 @@ function layout() {
 function drawStatic() {
   const g = gS, s = G.size;
   g.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
-  g.fillStyle = '#BCBEB8'; g.fillRect(0, 0, G.w, G.h);
-  const tones = ['#D6D7D2', '#D1D2CD', '#DBDCD7'];
+  g.fillStyle = '#BEBBB4'; g.fillRect(0, 0, G.w, G.h);
+  const tones = ['#D8D6D0', '#D3D1CB', '#DDDBD6'];
   const qn = Math.ceil(G.w / (s * 1.5)) + 2, rn = Math.ceil(G.h / (s * SQ3)) + 2;
   const q0 = Math.round(-G.ox / (s * 1.5)) - 1;
   for (let q = q0; q <= q0 + qn; q++) {
@@ -1340,9 +1341,9 @@ function drawStatic() {
   }
   order.forEach((t) => {
     const [x, y] = center(t);
-    g.fillStyle = '#9EA19B'; hexPath(g, x, y + s * .07, s * .9); g.fill();          // plate edge
+    g.fillStyle = '#A09D96'; hexPath(g, x, y + s * .07, s * .9); g.fill();          // plate edge
     const pg = g.createLinearGradient(x, y - s, x, y + s);
-    pg.addColorStop(0, '#FFFFFF'); pg.addColorStop(1, '#ECEDE8');
+    pg.addColorStop(0, '#FFFFFF'); pg.addColorStop(1, '#EEEDE9');
     g.fillStyle = pg; hexPath(g, x, y, s * .9); g.fill();
   });
 }
@@ -1362,7 +1363,7 @@ function draw(now) {
     const sinceIntro = now - introAt - ringOf(t.q, t.r) * 70;
     if (sinceIntro < 0) { moving = true; }
     if (!t.online) {
-      g.fillStyle = 'rgba(84,95,117,.55)'; hexPath(g, x, y, s * .9); g.fill();
+      g.fillStyle = 'rgba(91,85,77,.55)'; hexPath(g, x, y, s * .9); g.fill();
       g.strokeStyle = 'rgba(250,250,248,.5)'; g.lineWidth = 1.5;
       g.beginPath(); g.moveTo(x - s * .35, y - s * .35); g.lineTo(x + s * .35, y + s * .35); g.stroke();
       continue;
@@ -1379,7 +1380,7 @@ function draw(now) {
       g.drawImage(glowSprite, x - gr, y - gr, gr * 2, gr * 2);
       g.globalAlpha = 1;
       if (!reduced()) {
-        g.strokeStyle = 'rgba(29,45,74,' + (f * .45).toFixed(3) + ')'; g.lineWidth = 1.5;
+        g.strokeStyle = 'rgba(34,31,27,' + (f * .45).toFixed(3) + ')'; g.lineWidth = 1.5;
         hexPath(g, x, y, s * (.92 + (1 - f) * .9)); g.stroke();
       }
     }
@@ -1388,7 +1389,7 @@ function draw(now) {
       g.beginPath(); g.arc(x + lx * s, y + ly * s, Math.max(1.6, s * .075), 0, Math.PI * 2); g.fill();
     });
     if (label) {
-      g.fillStyle = '#545F75'; g.font = '700 ' + Math.round(s * .26) + 'px ' + getComputedStyle(document.body).fontFamily;
+      g.fillStyle = '#5B554D'; g.font = '700 ' + Math.round(s * .26) + 'px ' + getComputedStyle(document.body).fontFamily;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(fmtInt(t.count), x + s * .08, y + s * .4);
     }

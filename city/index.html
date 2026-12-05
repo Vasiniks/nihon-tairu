@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>日本のタイル 街 · Spadina &amp; Dundas</title>
+<title>日本のタイル街 · Spadina &amp; Dundas</title>
 <link rel="icon" href="data:,">
 <meta name="description" content="One block of Spadina Avenue with footstep energy tiles where people step most. Walk on it with everyone else.">
 <meta name="theme-color" content="#0B0E14">
@@ -29,18 +29,16 @@ button,input{font:inherit;color:inherit}
 #map.drag{cursor:grabbing}
 
 /* the one panel style: every box and button */
-.glass,.chip,#myname{background:var(--glass);border:1px solid var(--line);border-radius:4px}
-.glass{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.glass,.chip,#myname{background:var(--glass);border:1px solid var(--line);border-radius:4px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .num{font-family:var(--dot);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 /* 縦書き blade sign */
 #sign{position:fixed;z-index:2;left:16px;top:16px;padding:10px 8px;writing-mode:vertical-rl;font:400 28px/1 var(--dela);letter-spacing:.04em;color:var(--paper);pointer-events:none;user-select:none;transition:text-shadow .6s}
 #sign::after{content:"";position:absolute;inset:3px;border:1px solid var(--amber);border-radius:2px}
-body.night #sign{text-shadow:0 0 10px rgba(244,181,42,.45)}
-
 #tools{position:fixed;z-index:2;right:calc(var(--panel) + 14px);bottom:16px;display:flex;flex-direction:column;gap:8px;transition:opacity .2s,visibility .2s}
 .tool{width:44px;height:44px;display:grid;place-items:center;padding:0;color:var(--paper);cursor:pointer}
 .tool svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tool,.chip,#panel{touch-action:manipulation}
 @media (hover:hover){.tool:hover,.chip:hover{border-color:rgba(236,230,217,.28)}}
 .tool[aria-pressed="true"]{color:var(--amber);border-color:var(--amber)}
 .tool:focus-visible,.chip:focus-visible,#b-panel:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
@@ -48,8 +46,8 @@ body.night #sign{text-shadow:0 0 10px rgba(244,181,42,.45)}
 /* LED line over the map area; never blocks a tap */
 #hint{position:fixed;z-index:2;top:16px;left:calc((100% - var(--panel)) / 2);transform:translateX(-50%);max-width:calc(100% - var(--panel) - 160px);width:max-content;padding:8px 14px;font:400 15px/1.35 var(--dot);color:var(--amber);text-align:center;pointer-events:none;transition:opacity .5s,visibility .5s}
 body.screen #hint{display:none}
-#tip{position:fixed;z-index:4;left:0;top:0;padding:6px 9px;font-size:12px;line-height:1.45;color:var(--paper);pointer-events:none;opacity:0;transition:opacity .12s}
-#tip b{font-family:var(--dot);font-weight:400;color:var(--amber)}
+#tip{position:fixed;z-index:4;left:0;top:0;padding:6px 9px;font-size:13px;line-height:1.45;color:var(--paper);pointer-events:none;opacity:0;transition:opacity .12s}
+#tip b{font-family:var(--dot);font-weight:400;font-size:15px;line-height:1;color:var(--amber)}
 
 /* docked panel (laptop); a bottom sheet on phones */
 #panel{position:fixed;z-index:3;top:0;right:0;bottom:0;width:var(--panel);display:flex;flex-direction:column;border-width:0 0 0 1px;border-radius:0}
@@ -62,7 +60,7 @@ body.screen #hint{display:none}
 .head{display:flex;align-items:baseline;gap:10px;padding-bottom:16px}
 #clock{font-size:28px;line-height:1;color:var(--amber)}
 #daypart{font:400 20px/1 var(--dela)}
-#live{font-size:14px;line-height:1;color:var(--amber)}
+#live{font-size:15px;line-height:1;color:var(--amber)}
 #live.off{color:var(--mute)}
 .place{margin-left:auto;font-size:11px;color:var(--mute);white-space:nowrap}
 
@@ -79,12 +77,15 @@ body.screen #hint{display:none}
 .sec h2{margin-bottom:12px;font:400 20px/1 var(--dela);color:var(--paper)}
 body.screen #hostsec,body.screen #joinsec{display:block}
 body.screen .sec.mine,body.screen .cell:has(#v-me){display:none} /* the booth only watches: it has no "you" */
+body.screen #b-me{display:none}
+body.screen .board .cell:first-child{grid-column:1 / -1}
 
 #myname{display:block;width:100%;padding:8px 10px;font-size:14px;color:var(--paper);outline:0}
 #myname::placeholder{color:var(--mute)}
 #myname:focus{border-color:var(--amber)}
 .mine{margin-top:10px;color:var(--mute)}
 .mine b{font-size:15px;color:var(--amber)}
+.mine #my-j{color:var(--you)}
 
 .lead{margin-bottom:6px}
 .load{padding:6px 0 4px}
@@ -108,8 +109,9 @@ body.screen .sec.mine,body.screen .cell:has(#v-me){display:none} /* the booth on
 .lb li.empty{color:var(--mute)}
 .lb li.empty::before{content:none}
 
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{height:32px;padding:0 10px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{height:32px;padding:0 8px;cursor:pointer}
+#b-reset{margin-left:auto}
 .chip[data-speed]{font:400 15px/1 var(--dot)}
 .chip[aria-pressed="true"]{color:var(--amber);border-color:var(--amber)}
 
@@ -169,7 +171,7 @@ body.screen .sec.mine,body.screen .cell:has(#v-me){display:none} /* the booth on
     <section class="sec mine">
       <h2 lang="ja">あなた</h2>
       <input id="myname" maxlength="18" autocomplete="off" spellcheck="false" aria-label="Your name" placeholder="Your name">
-      <p class="mine"><b id="my-steps" class="num">0</b> steps · <b id="my-j" class="num">0 mJ</b> · <b id="my-shared" class="num">0</b> shared</p>
+      <p class="mine"><b id="my-steps" class="num">0</b> steps · <b id="my-j" class="num">0 mJ</b><span id="my-sh" hidden title="Steps on a tile someone had just pressed. It was already down, so it counted once."> · <b id="my-shared" class="num">0</b> shared</span></p>
     </section>
     <section class="sec">
       <h2 lang="ja">使いみち</h2>
@@ -204,14 +206,12 @@ body.screen .sec.mine,body.screen .cell:has(#v-me){display:none} /* the booth on
   </button>
   <button id="b-heat" class="tool glass" type="button" aria-pressed="false" aria-label="Footsteps: which tiles get stepped on most" title="Footsteps: which tiles get stepped on most">
     <svg viewBox="0 0 20 20" aria-hidden="true">
-      <ellipse cx="6.3" cy="13.4" rx="2.7" ry="4.2" transform="rotate(-10 6.3 13.4)"/>
-      <ellipse cx="13.7" cy="9" rx="2.7" ry="4.2" transform="rotate(10 13.7 9)"/>
-      <g fill="currentColor" stroke="none"><circle cx="3.7" cy="7.5" r=".8"/><circle cx="5.4" cy="6.8" r=".9"/><circle cx="7.3" cy="7" r="1.05"/><circle cx="12.7" cy="2.6" r="1.05"/><circle cx="14.6" cy="2.4" r=".9"/><circle cx="16.3" cy="3.1" r=".8"/></g>
+      <g fill="currentColor" stroke="none"><ellipse cx="6.4" cy="7.4" rx="2.5" ry="3.5" transform="rotate(-8 6.4 7.4)"/><ellipse cx="6.9" cy="14" rx="1.9" ry="1.7"/><ellipse cx="13.6" cy="5.6" rx="2.5" ry="3.5" transform="rotate(8 13.6 5.6)"/><ellipse cx="13.1" cy="12.2" rx="1.9" ry="1.7"/></g>
     </svg>
   </button>
 </nav>
 
-<div id="hint" class="glass" role="status">Tap the sidewalk to walk. Each step lights a tile.</div>
+<div id="hint" class="glass" role="status">Tap to walk onto the hex tiles.</div>
 <div id="tip" class="glass" role="tooltip"></div>
 
 <script type="module" src="app.js"></script>
