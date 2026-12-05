@@ -4,8 +4,10 @@
 // Draw anything into gfx() (Adafruit GFX API; colour 1 = black), then call
 // update(). The screen diffs the canvas against a copy of what is on the panel
 // and only sends and refreshes the rows/columns that changed, using the fast
-// waveform. Every FAST_UPDATES_BEFORE_CLEAN fast updates it does one clean
-// GC16 pass over the whole screen instead, to clear ghosting.
+// waveform. It remembers every area it fast-updated, and every
+// FAST_UPDATES_BEFORE_CLEAN fast updates it re-runs those areas (only) with
+// the clean GC16 waveform to clear ghosting, so the rest of the screen never
+// flashes.
 //
 // In 1bpp mode areas must be 32-pixel aligned, so the usable width is the
 // panel width rounded down to 32 (1448 -> 1440). The last columns stay white.
@@ -21,7 +23,9 @@ class Screen {
     uint32_t loadUs = 0;
     uint32_t refreshUs = 0;
     uint8_t mode = 0;
-    bool clean = false;
+    bool clean = false;      // whole screen cleaned
+    uint8_t cleanRects = 0;  // areas cleaned after this update
+    uint32_t cleanUs = 0;
     bool ok = true;
   };
 
@@ -44,8 +48,8 @@ class Screen {
   // Push one aligned area with a given mode, bypassing the diff (benchmarks).
   // Everything drawn since the last update must lie inside this area.
   bool pushArea(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint8_t mode);
-  // Force the next update() to be a clean GC16 pass.
-  void requestClean() { _fastCount = FAST_LIMIT_FORCE; }
+  // Clean the fast-updated areas right after the next update().
+  void requestClean() { _fastCount = _cleanEvery; }
 
   void setFastMode(uint8_t mode) { _fastMode = mode; }
   uint8_t fastMode() const { return _fastMode; }
@@ -54,9 +58,19 @@ class Screen {
   const Stats& lastStats() const { return _stats; }
 
  private:
-  static constexpr uint16_t FAST_LIMIT_FORCE = 0xFFFF;
+  static constexpr uint8_t MAX_GHOSTS = 16;
+  struct Rect {
+    uint16_t x, y, w, h;
+  };
+
   bool pushRect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint8_t mode);
   void syncShadow(uint16_t y, uint16_t h);
+  // Areas fast-updated since the last clean, merged where they overlap.
+  void addGhost(uint16_t x, uint16_t y, uint16_t w, uint16_t h);
+  bool cleanGhosts();
+
+  Rect _ghosts[MAX_GHOSTS];
+  uint8_t _ghostCount = 0;
 
   IT8951& _epd;
   GFXcanvas1* _canvas = nullptr;

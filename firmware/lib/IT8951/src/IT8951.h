@@ -64,6 +64,13 @@ class IT8951 {
   // Which grey a 1 bit and a 0 bit show. Default: 1 = black ink, 0 = white.
   void setInk(bool oneIsBlack);
 
+  // How canvas bytes are packed on the wire. Bit 0: swap each byte pair
+  // (little-endian load). Bit 1: reverse the bits in each byte (panel wants
+  // the leftmost pixel in the LSB). On this panel, mirrored letters in an
+  // MSB-first test showed the bit reversal is needed.
+  void setPacking(uint8_t mode) { _packing = mode & 3; }
+  uint8_t packing() const { return _packing; }
+
   bool waitDisplayReady(uint32_t timeoutMs = 10000);
   bool displayBusy();
 
@@ -79,6 +86,11 @@ class IT8951 {
   // True if any HRDY wait has timed out since the last begin()/clearError().
   bool timedOut() const { return _timedOut; }
   void clearError() { _timedOut = false; }
+
+  // Fallback when the HRDY wire isn't working: wait a fixed time instead of
+  // watching the pin. Display-ready is still checked over SPI (LUTAFSR).
+  void setUseHrdy(bool on) { _useHrdy = on; }
+  bool useHrdy() const { return _useHrdy; }
 
  private:
   bool waitHrdy();
@@ -99,8 +111,11 @@ class IT8951 {
   uint8_t _a2Mode = 6;
   uint16_t _xAlign = 32;
   uint16_t _bgvr = 0xF000;
+  uint8_t _packing = 3;
   bool _keep1bpp = false;
   bool _1bppOn = false;
   bool _timedOut = false;
   uint32_t _hrdyTimeoutMs = 3000;
+  bool _useHrdy = true;
+  uint32_t _noHrdyDelayUs = 2000;
 };

@@ -29,7 +29,9 @@ void printStats(const char* label) {
   const Screen::Stats& s = screen.lastStats();
   Serial.printf("%s: mode %u, %u rect(s), %lu px, load %.1f ms, refresh %.1f ms, total %.1f ms%s%s\n",
                 label, s.mode, s.rects, (unsigned long)s.pixels, s.loadUs / 1000.0, s.refreshUs / 1000.0,
-                (s.loadUs + s.refreshUs) / 1000.0, s.clean ? " [clean]" : "", s.ok ? "" : " [ERROR]");
+                (s.loadUs + s.refreshUs) / 1000.0, s.clean ? " [full clean]" : "", s.ok ? "" : " [ERROR]");
+  if (s.cleanRects)
+    Serial.printf("  + cleaned %u area(s) with GC16 in %.1f ms\n", s.cleanRects, s.cleanUs / 1000.0);
 }
 
 void printInfo() {
@@ -55,6 +57,7 @@ void help() {
       "  w        clear to white (INIT, flashes)\n"
       "  p        polarity + orientation test pattern\n"
       "  v        swap ink polarity (if p looked inverted)\n"
+      "  x        cycle pixel packing (if text looks jagged/mirrored)\n"
       "  s        SPI clock sweep (register read/write checks)\n"
       "  f<MHz>   set SPI write clock, e.g. f20\n"
       "  r<MHz>   set SPI read clock, e.g. r10\n"
@@ -73,7 +76,8 @@ void help() {
 
 // Before any SPI traffic: does HRDY go high after a reset? If not, the problem
 // is power, RST, the HRDY wire or the interface switch, not MOSI/MISO.
-void hrdyCheck() {
+// Returns true if HRDY is actually being driven by the controller.
+bool hrdyCheck() {
   pinMode(PIN_RST, OUTPUT);
   pinMode(PIN_HRDY, INPUT);
   digitalWrite(PIN_RST, LOW);
@@ -81,9 +85,12 @@ void hrdyCheck() {
   Serial.printf("HRDY during reset: %d\n", digitalRead(PIN_HRDY));
   digitalWrite(PIN_RST, HIGH);
   uint32_t t0 = millis();
-  while (digitalRead(PIN_HRDY) == LOW && millis() - t0 < 2000) {}
-  if (digitalRead(PIN_HRDY)) Serial.printf("HRDY went high %lu ms after reset (controller alive)\n", millis() - t0);
-  else Serial.println("HRDY stayed low for 2 s after reset (controller not running or HRDY not wired to this pin)");
+  while (digitalRead(PIN_HRDY) == LOW && millis() - t0 < 5000) {}
+  bool wentHigh = digitalRead(PIN_HRDY);
+  if (wentHigh) Serial.printf("HRDY went high %lu ms after reset (controller alive)\n", millis() - t0);
+  else Serial.println("HRDY stayed low for 5 s after reset (controller not running or HRDY not wired to this pin)");
+
+  if (wentHigh) return true;
 
   // A floating pin follows the internal pull; a driven one doesn't.
   pinMode(PIN_HRDY, INPUT_PULLUP);
@@ -96,10 +103,33 @@ void hrdyCheck() {
   Serial.printf("HRDY pin with pull-up: %d, pull-down: %d -> %s\n", up, down,
                 up && !down ? "nothing driving it (wire not connected?)"
                             : (!up && !down ? "held LOW by something (controller busy/unpowered?)" : "held HIGH"));
+  return false;
+}
+
+// Looks for a pin being driven HIGH against the internal pull-down. HRDY is
+// driven high while the IT8951 is idle, so this finds where its wire landed.
+void scanDrivenPins() {
+  const int8_t pins[] = {1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 16, 17, 18, 21, 38, 39, 40, 41, 42, 45, 46, 47, 48};
+  Serial.print("Pins driven HIGH (pull-down on):");
+  bool any = false;
+  for (int8_t p : pins) {
+    pinMode(p, INPUT_PULLDOWN);
+    delay(2);
+    if (digitalRead(p)) {
+      Serial.printf(" %d", p);
+      any = true;
+    }
+    pinMode(p, INPUT);
+  }
+  Serial.println(any ? "" : " none");
 }
 
 bool connect() {
-  hrdyCheck();
+  if (!hrdyCheck()) {
+    scanDrivenPins();
+    Serial.println("HRDY not usable: falling back to fixed delays (slower, but works without the wire).");
+    epd.setUseHrdy(false);
+  }
   SPI.begin(PIN_SCK, PIN_MISO, PIN_MOSI, -1);
   Serial.println("Resetting IT8951...");
   if (!epd.begin(SPI_WRITE_HZ_DEFAULT, SPI_READ_HZ_DEFAULT, PANEL_VCOM_MV)) {
@@ -270,6 +300,14 @@ void handle(const String& line) {
       inkOneIsBlack = !inkOneIsBlack;
       epd.setInk(inkOneIsBlack);
       Serial.printf("Ink: 1 bit = %s. Type p to check.\n", inkOneIsBlack ? "black" : "white");
+      break;
+    case 'x':
+      epd.setPacking(epd.packing() + 1);
+      Serial.printf("Packing %u (swap bytes %s, reverse bits %s). Redrawing sign.\n", epd.packing(),
+                    epd.packing() & 1 ? "yes" : "no", epd.packing() & 2 ? "yes" : "no");
+      sign::draw(screen.gfx(), signData);
+      screen.updateFull(MODE_GC16);
+      printStats("Sign");
       break;
     case 's': spiSweep(); break;
     case 'f': if (arg > 0) epd.setSpeed(arg * 1e6, epd.readHz()); printInfo(); break;

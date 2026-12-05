@@ -27,6 +27,19 @@ constexpr uint16_t ROTATE_0       = 0;
 
 constexpr size_t CHUNK_BYTES = 4096;
 uint8_t chunk[CHUNK_BYTES];
+
+uint8_t reverseBits(uint8_t b) {
+  b = (b & 0xF0) >> 4 | (b & 0x0F) << 4;
+  b = (b & 0xCC) >> 2 | (b & 0x33) << 2;
+  return (b & 0xAA) >> 1 | (b & 0x55) << 1;
+}
+
+struct ReverseTable {
+  uint8_t v[256];
+  ReverseTable() {
+    for (int i = 0; i < 256; i++) v[i] = reverseBits(i);
+  }
+} REV;
 }  // namespace
 
 IT8951::IT8951(SPIClass& spi, int8_t cs, int8_t rst, int8_t hrdy)
@@ -88,6 +101,10 @@ void IT8951::hardReset() {
 }
 
 bool IT8951::waitHrdy() {
+  if (!_useHrdy) {
+    delayMicroseconds(_noHrdyDelayUs);
+    return true;
+  }
   uint32_t t0 = millis();
   while (digitalRead(_hrdy) == LOW) {
     if (millis() - t0 > _hrdyTimeoutMs) {
@@ -231,11 +248,17 @@ bool IT8951::load1bpp(const uint8_t* buf, uint16_t stride, uint16_t x, uint16_t 
   for (uint16_t row = 0; row < h;) {
     size_t n = 0;
     for (size_t r = 0; r < rowsPerChunk && row < h; r++, row++, src += stride) {
-      // Each word goes out high byte first; little-endian load means the
-      // buffer's second byte is the high byte.
+      // Each word goes out high byte first; with a little-endian load the
+      // buffer's second byte is the high byte (packing bit 0).
+      const bool swap = _packing & 1, rev = _packing & 2;
       for (size_t i = 0; i < rowBytes; i += 2) {
-        chunk[n++] = src[i + 1];
-        chunk[n++] = src[i];
+        uint8_t a = src[i], b = src[i + 1];
+        if (rev) {
+          a = REV.v[a];
+          b = REV.v[b];
+        }
+        chunk[n++] = swap ? b : a;
+        chunk[n++] = swap ? a : b;
       }
     }
     _spi.writeBytes(chunk, n);
