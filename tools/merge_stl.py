@@ -78,7 +78,22 @@ def layout(tiles):
     return tris, (x1 - x0, y1 - y0, z1)
 
 
+def row(names):
+    tris, x = [], GAP
+    for k in names:
+        tris += place(parts[k], x, GAP)
+        x += size[k][0] + GAP
+    x0, y0, _, x1, y1, z1 = bounds(tris)
+    assert x1 <= BED and y1 <= BED
+    return tris, (x1 - x0, y1 - y0, z1)
+
+
 (OUT / "print").mkdir(exist_ok=True)
+for name, names in (("job1_gears_x2.stl", ["rack", "pinion", "rack", "pinion"]),
+                    ("job2_tile_base_plate.stl", ["base", "plate"])):
+    tris, (w, d, h) = row(names)
+    write_stl(OUT / "print" / name, tris)
+    print("%-26s %6d triangles, footprint %.0f x %.0f mm, tallest %.0f mm" % (name, len(tris), w, d, h))
 for tiles, name in ((1, "steptile_1tile_all.stl"), (2, "steptile_2tiles_all.stl")):
     tris, (w, d, h) = layout(tiles)
     write_stl(OUT / "print" / name, tris)

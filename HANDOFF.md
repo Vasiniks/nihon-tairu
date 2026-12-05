@@ -161,10 +161,25 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
 - **Motor screws:** 3 of 4. The 4th would hit the plate at full press. The lower rack-side one goes in through the access hole in the guide walls, before the rack.
 - **LEDs:** red/yellow light at ~2 V, white needs ~3 V, so red/yellow flash more easily from a weak step.
 
+## 13. Print plan (hex tiles, sliced for the A1 in PLA, 0.28 mm Extra Draft, 2 walls, 15% infill, no supports)
+
+Files are in `cad/out/print/`. Each tile is a hexagon 100 mm across the flats, 70 mm tall, with 18 mm of travel.
+
+| Job | File | Time |
+|---|---|---|
+| 1. Gear test: 2 racks + 2 pinions | `job1_gears_x2.stl` | 26 min |
+| 2. Tile 1: base + plate | `job2_tile_base_plate.stl` | 1 h 54 min |
+| 3. Tile 2: base + plate | same file again | 1 h 54 min |
+
+- After job 1, check that the pinion fits the motor shaft (drill to 5 mm if tight, superglue if loose) and that the rack meshes by hand.
+- The design needs the motor shaft to stick out **at least 16.5 mm** from the motor face. Measure it.
+- Tile 2 finishes after the 3:30 freeze on one printer. Use a second printer for job 3 if one turns up, or give tile 2 a cardboard plate (saves 55 min).
+- PETG works but is slower (one tile takes 2 h 25 min).
+
 ## Status
 
 - [ ] Coil pairs identified, LED lights when the shaft is flicked
-- [ ] Print started (rack / pinion / motor mount)
+- [ ] Print started (job 1: gear test)
 - [ ] Rectifier + divider wired
 - [x] ESP32-S3 step detection (firmware written, not yet tested on hardware)
 - [x] WiFi dashboard (dashboard/index.html, baked into the firmware)
