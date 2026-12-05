@@ -16,6 +16,25 @@ In 1bpp mode, areas must be 32-pixel aligned, so the usable width is 1440. The l
 
 Wiring: see [WIRING.md](WIRING.md).
 
+## Tiles + e-paper in one firmware (env `main`)
+
+The PlatformIO firmware now also counts footsteps on the two generator tiles (the sampler from `steptile/steptile.ino` 2.0.0, ported to `src/Tiles.cpp`), so one ESP32-S3 drives the screen and the tiles. No WiFi; USB serial is the data path.
+
+- Tile A's divider on **GPIO1**, tile B's on **GPIO2** (10k/2k, x6). Sampled at 1 kHz by a FreeRTOS task pinned to core 0, so the blocking e-paper refreshes (loop, core 1) can't make it miss a step. Same threshold (0.5 V), lockout (800 ms), 150 ms peak window and LED energy model as steptile.ino; counts and settings persist in NVS.
+- The screen shows Tile A and Tile B step counts and the total energy, redrawn on each step with the fast partial refresh.
+- Counting works with no display attached.
+
+Serial contract (115200, newline-terminated), for the live dashboard:
+
+| Line | When |
+|---|---|
+| `HELLO,nihon-no-tairu,<version>` | boot, and after `reset` |
+| `STEP,<total>,<peak_v>,<energy_mJ>,<A\|B>` | each step (after its 150 ms peak window) |
+| `S,<countA>,<countB>,<energyA_mJ>,<energyB_mJ>,<uptime_s>` | every 1 s |
+| `V,<millis>,<voltsA>,<voltsB>` | 50 Hz while streaming; each value is the max of the 1 kHz samples in that 20 ms window, in generator volts |
+
+Commands (whole line): `v1` / `v0` stream on/off (default off), `simA` / `simB` fake a step, `reset` zero both tiles, `thr <volts>`, `lock <ms>`, `leds <n>`, `?` settings. Any other line goes to the e-paper console below (`h` for help; `d` redraws the tile screen, `e` the old demo sign, `+` fakes a step). Lines starting with `#` are human info.
+
 ## Build and flash
 
 PlatformIO is installed through the VS Code extension. The CLI is at `~/.platformio/penv/bin/pio`.

@@ -1,9 +1,18 @@
-// E-paper bring-up and benchmark console.
+// Nihon no Tairu (StepTile) + e-paper: one firmware that counts footsteps on two generator
+// tiles and shows the counts on the 6" IT8951 e-paper.
 //
-// Open the serial monitor at 115200 and type `h` for commands. On boot it
-// talks to the IT8951, prints what it found, clears the panel and draws the
-// sample pedestrian sign. Benchmark lines start with BENCH/SPI/MODE so the
-// log can be pasted back and parsed.
+// Core 0: the 1 kHz tile sampler (src/Tiles.cpp) and the serial task below,
+// which owns the dashboard's serial contract (115200, newline-terminated):
+//   HELLO,nihon-no-tairu,<version>                        at boot and after reset
+//   STEP,<total>,<peak_v>,<energy_mJ>,<A|B>               each step
+//   S,<countA>,<countB>,<energyA_mJ>,<energyB_mJ>,<uptime_s>   every 1 s
+//   V,<millis>,<voltsA>,<voltsB>                          50 Hz while streaming (max of each 20 ms)
+// Line commands: v1 / v0 stream on/off, simA / simB fake a step, reset,
+//   thr <volts>, lock <ms>, leds <n>, ? (settings).
+// Core 1 (loop): the e-paper. It redraws on each step with a partial fast
+// refresh; its refreshes block, but only this core. Every other line is the
+// e-paper bring-up/benchmark console (type h); none of its output starts with
+// STEP, / S, / V, / HELLO,.
 
 #include <Arduino.h>
 #include <SPI.h>
@@ -11,9 +20,32 @@
 #include "IT8951.h"
 #include "Screen.h"
 #include "SignDemo.h"
+#include "Tiles.h"
 #include "config.h"
 
+#define FW_VERSION "2.1.0"
+
 using namespace it8951;
+
+// Console for the e-paper task: buffers a whole line and writes it in one
+// call, so a line from the serial task can never land in the middle of it.
+class LinePrint : public Print {
+ public:
+  size_t write(uint8_t c) override {
+    _buf[_n++] = c;
+    if (c == '\n' || _n == sizeof(_buf)) {
+      Serial.write(_buf, _n);
+      _n = 0;
+    }
+    return 1;
+  }
+  using Print::write;
+
+ private:
+  uint8_t _buf[200];
+  size_t _n = 0;
+};
+LinePrint Con;
 
 IT8951 epd(SPI, PIN_CS, PIN_RST, PIN_HRDY);
 Screen screen(epd);
@@ -22,35 +54,38 @@ bool ready = false;
 bool autoDemo = false;
 bool inkOneIsBlack = true;
 uint32_t lastAuto = 0;
+uint32_t shownTotal = UINT32_MAX;  // step total last drawn on the e-paper
+QueueHandle_t consoleLines;        // e-paper console lines, serial task -> loop
+constexpr size_t CMD_LEN = 48;
 
 // ---- helpers ----------------------------------------------------------------
 
 void printStats(const char* label) {
   const Screen::Stats& s = screen.lastStats();
-  Serial.printf("%s: mode %u, %u rect(s), %lu px, load %.1f ms, refresh %.1f ms, total %.1f ms%s%s\n",
+  Con.printf("%s: mode %u, %u rect(s), %lu px, load %.1f ms, refresh %.1f ms, total %.1f ms%s%s\n",
                 label, s.mode, s.rects, (unsigned long)s.pixels, s.loadUs / 1000.0, s.refreshUs / 1000.0,
                 (s.loadUs + s.refreshUs) / 1000.0, s.clean ? " [full clean]" : "", s.ok ? "" : " [ERROR]");
   if (s.cleanRects)
-    Serial.printf("  + cleaned %u area(s) with GC16 in %.1f ms\n", s.cleanRects, s.cleanUs / 1000.0);
+    Con.printf("  + cleaned %u area(s) with GC16 in %.1f ms\n", s.cleanRects, s.cleanUs / 1000.0);
 }
 
 void printInfo() {
   const IT8951Info& i = epd.info();
-  Serial.printf("Panel %u x %u, usable %u x %u\n", i.width, i.height, screen.width(), screen.height());
-  Serial.printf("Image buffer 0x%08lX, FW \"%s\", LUT \"%s\"\n", (unsigned long)i.bufferAddr, i.fw, i.lut);
-  Serial.printf("VCOM %u mV (want %u), A2 mode %u, x align %u\n", epd.getVCOM(), PANEL_VCOM_MV, epd.a2Mode(),
+  Con.printf("Panel %u x %u, usable %u x %u\n", i.width, i.height, screen.width(), screen.height());
+  Con.printf("Image buffer 0x%08lX, FW \"%s\", LUT \"%s\"\n", (unsigned long)i.bufferAddr, i.fw, i.lut);
+  Con.printf("VCOM %u mV (want %u), A2 mode %u, x align %u\n", epd.getVCOM(), PANEL_VCOM_MV, epd.a2Mode(),
                 epd.xAlign());
-  Serial.printf("SPI write %.2f MHz, read %.2f MHz, keep1bpp %s, fast mode %u\n", epd.writeHz() / 1e6,
+  Con.printf("SPI write %.2f MHz, read %.2f MHz, keep1bpp %s, fast mode %u\n", epd.writeHz() / 1e6,
                 epd.readHz() / 1e6, epd.keep1bpp() ? "on" : "off", screen.fastMode());
-  Serial.printf("PSRAM %s (%lu free), heap %lu free, diffing %s\n", psramFound() ? "yes" : "no",
+  Con.printf("PSRAM %s (%lu free), heap %lu free, diffing %s\n", psramFound() ? "yes" : "no",
                 (unsigned long)ESP.getFreePsram(), (unsigned long)ESP.getFreeHeap(),
                 screen.hasShadow() ? "on" : "off (every update is full screen)");
-  Serial.printf("Pins: SCK %d MISO %d MOSI %d CS %d RST %d HRDY %d\n", PIN_SCK, PIN_MISO, PIN_MOSI, PIN_CS,
+  Con.printf("Pins: SCK %d MISO %d MOSI %d CS %d RST %d HRDY %d\n", PIN_SCK, PIN_MISO, PIN_MOSI, PIN_CS,
                 PIN_RST, PIN_HRDY);
 }
 
 void help() {
-  Serial.println(
+  Con.println(
       "\nCommands (then Enter):\n"
       "  h        this help\n"
       "  i        controller / board info\n"
@@ -68,10 +103,13 @@ void help() {
       "  m<n>     set fast-update mode number (DU=1, A2=see i)\n"
       "  n<n>     fast updates between automatic clean passes\n"
       "  k        toggle keep-1bpp (non-blocking refresh, experimental)\n"
-      "  d        draw demo sign\n"
-      "  +        simulate footsteps and update the sign\n"
-      "  a        toggle auto demo (steps every 2 s)\n"
-      "  z / u    IT8951 sleep / wake\n");
+      "  d        redraw the tile screen\n"
+      "  e        old demo sign (simulated data)\n"
+      "  +        fake a step (alternating tiles)\n"
+      "  a        toggle auto demo (fake step every 2 s)\n"
+      "  z / u    IT8951 sleep / wake\n"
+      "Tiles: v1 / v0 stream volts, simA / simB fake a step, reset,\n"
+      "  thr <volts>, lock <ms>, leds <n>, ? settings\n");
 }
 
 // Before any SPI traffic: does HRDY go high after a reset? If not, the problem
@@ -82,13 +120,13 @@ bool hrdyCheck() {
   pinMode(PIN_HRDY, INPUT);
   digitalWrite(PIN_RST, LOW);
   delay(10);
-  Serial.printf("HRDY during reset: %d\n", digitalRead(PIN_HRDY));
+  Con.printf("HRDY during reset: %d\n", digitalRead(PIN_HRDY));
   digitalWrite(PIN_RST, HIGH);
   uint32_t t0 = millis();
   while (digitalRead(PIN_HRDY) == LOW && millis() - t0 < 5000) {}
   bool wentHigh = digitalRead(PIN_HRDY);
-  if (wentHigh) Serial.printf("HRDY went high %lu ms after reset (controller alive)\n", millis() - t0);
-  else Serial.println("HRDY stayed low for 5 s after reset (controller not running or HRDY not wired to this pin)");
+  if (wentHigh) Con.printf("HRDY went high %lu ms after reset (controller alive)\n", millis() - t0);
+  else Con.println("HRDY stayed low for 5 s after reset (controller not running or HRDY not wired to this pin)");
 
   if (wentHigh) return true;
 
@@ -100,7 +138,7 @@ bool hrdyCheck() {
   delay(5);
   int down = digitalRead(PIN_HRDY);
   pinMode(PIN_HRDY, INPUT);
-  Serial.printf("HRDY pin with pull-up: %d, pull-down: %d -> %s\n", up, down,
+  Con.printf("HRDY pin with pull-up: %d, pull-down: %d -> %s\n", up, down,
                 up && !down ? "nothing driving it (wire not connected?)"
                             : (!up && !down ? "held LOW by something (controller busy/unpowered?)" : "held HIGH"));
   return false;
@@ -109,41 +147,43 @@ bool hrdyCheck() {
 // Looks for a pin being driven HIGH against the internal pull-down. HRDY is
 // driven high while the IT8951 is idle, so this finds where its wire landed.
 void scanDrivenPins() {
-  const int8_t pins[] = {1, 2, 3, 4, 5, 6, 7, 8, 14, 15, 16, 17, 18, 21, 38, 39, 40, 41, 42, 45, 46, 47, 48};
-  Serial.print("Pins driven HIGH (pull-down on):");
+  const int8_t pins[] = {3, 4, 5, 6, 7, 8, 14, 15, 16, 17, 18, 21, 38, 39, 40, 41, 42, 45, 46, 47, 48};
+  Con.print("Pins driven HIGH (pull-down on):");
   bool any = false;
   for (int8_t p : pins) {
     pinMode(p, INPUT_PULLDOWN);
     delay(2);
     if (digitalRead(p)) {
-      Serial.printf(" %d", p);
+      Con.printf(" %d", p);
       any = true;
     }
     pinMode(p, INPUT);
   }
-  Serial.println(any ? "" : " none");
+  Con.println(any ? "" : " none");
 }
 
 bool connect() {
-  if (!hrdyCheck()) {
+  if (hrdyCheck()) {
+    epd.setUseHrdy(true);
+  } else {
     scanDrivenPins();
-    Serial.println("HRDY not usable: falling back to fixed delays (slower, but works without the wire).");
+    Con.println("HRDY not usable: falling back to fixed delays (slower, but works without the wire).");
     epd.setUseHrdy(false);
   }
   SPI.begin(PIN_SCK, PIN_MISO, PIN_MOSI, -1);
-  Serial.println("Resetting IT8951...");
+  Con.println("Resetting IT8951...");
   if (!epd.begin(SPI_WRITE_HZ_DEFAULT, SPI_READ_HZ_DEFAULT, PANEL_VCOM_MV)) {
     const IT8951Info& i = epd.info();
-    Serial.printf("No sane answer from the IT8951 (size %u x %u, timeout %s, HRDY reads %d).\n", i.width,
+    Con.printf("No sane answer from the IT8951 (size %u x %u, timeout %s, HRDY reads %d).\n", i.width,
                   i.height, epd.timedOut() ? "yes" : "no", digitalRead(PIN_HRDY));
-    Serial.println(
+    Con.println(
         "Check: HAT on 5V and GND shared; pin map (env main vs alt_wiring);\n"
         "MISO/MOSI swapped (the old project hit exactly this); HAT interface switch set to SPI.\n"
         "Type i to retry after fixing.");
     return false;
   }
   if (!screen.begin()) {
-    Serial.println("Canvas allocation failed (no PSRAM?).");
+    Con.println("Canvas allocation failed (no PSRAM?).");
     return false;
   }
   printStats("Initial clear");
@@ -154,6 +194,20 @@ void drawSign() {
   sign::draw(screen.gfx(), signData);
   screen.update();
   printStats("Sign");
+}
+
+// Draws the live tile counts; only the changed areas refresh (fast mode).
+void drawTiles() {
+  tiles::Snapshot s = tiles::snapshot();
+  sign::TileView v;
+  v.countA = s.t[0].count;
+  v.countB = s.t[1].count;
+  v.energyMJ = s.totalEnergyMJ();
+  v.lastTile = s.lastTile;
+  shownTotal = s.total();
+  sign::drawTiles(screen.gfx(), v);
+  screen.update();
+  printStats("Tiles");
 }
 
 void testPattern() {
@@ -200,12 +254,12 @@ void spiSweep() {
       epd.setSpeed(safeHz, safeHz);
       writeOk = epd.readReg(reg) == v;
     }
-    Serial.printf("SPI,%.2f,read=%s,write=%s%s\n", m, readOk ? "ok" : "FAIL", writeOk ? "ok" : "FAIL",
+    Con.printf("SPI,%.2f,read=%s,write=%s%s\n", m, readOk ? "ok" : "FAIL", writeOk ? "ok" : "FAIL",
                   epd.timedOut() ? ",timeout" : "");
   }
   epd.setSpeed(oldW, oldR);
   epd.clearError();
-  Serial.println("Restored previous clocks. Use f/r to pick new ones, then p to check the image.");
+  Con.println("Restored previous clocks. Use f/r to pick new ones, then p to check the image.");
 }
 
 // Alternates an area between a pattern and white so every refresh changes pixels.
@@ -225,7 +279,7 @@ void benchArea(uint16_t w, uint16_t h, uint8_t mode, int reps) {
     ok = ok && screen.lastStats().ok;
   }
   float l = load / 1000.0 / reps, f = refresh / 1000.0 / reps;
-  Serial.printf("BENCH,%.2f,%u,%u,%u,%.1f,%.1f,%.2f%s\n", epd.writeHz() / 1e6, mode, w, h, l, f,
+  Con.printf("BENCH,%.2f,%u,%u,%u,%.1f,%.1f,%.2f%s\n", epd.writeHz() / 1e6, mode, w, h, l, f,
                 1000.0 / (l + f), ok ? "" : ",ERROR");
 }
 
@@ -235,20 +289,20 @@ void timingBench() {
   const uint8_t modes[] = {MODE_DU, MODE_GC16, MODE_GL16, epd.a2Mode()};
   screen.gfx().fillScreen(0);
   screen.updateFull(MODE_GC16);
-  Serial.println("BENCH,spi_mhz,mode,w,h,load_ms,refresh_ms,max_fps");
+  Con.println("BENCH,spi_mhz,mode,w,h,load_ms,refresh_ms,max_fps");
   for (uint8_t m : modes)
     for (const Size& s : sizes) benchArea(s.w, s.h, m, s.w == screen.width() ? 2 : 4);
   screen.gfx().fillScreen(0);
   screen.updateFull(MODE_GC16);
-  Serial.println("Done. refresh_ms is the waveform time with keep1bpp off (blocking).");
+  Con.println("Done. refresh_ms is the waveform time with keep1bpp off (blocking).");
 }
 
 void modeSweep() {
-  Serial.println("MODE,n,load_ms,refresh_ms  (watch the top-left block; note which modes flash or do nothing)");
+  Con.println("MODE,n,load_ms,refresh_ms  (watch the top-left block; note which modes flash or do nothing)");
   for (uint8_t m = 0; m < 8; m++) {
     epd.clearError();
     benchArea(256, 128, m, 2);
-    Serial.printf("MODE,%u done%s\n", m, epd.timedOut() ? " (timeout)" : "");
+    Con.printf("MODE,%u done%s\n", m, epd.timedOut() ? " (timeout)" : "");
     delay(500);
   }
   screen.gfx().fillScreen(0);
@@ -265,18 +319,100 @@ void ghostTest() {
     g.fillRect(64 + i * 60, 400, 200, 200, 1);
     screen.update();
   }
-  Serial.printf("Ghost test: 20 fast updates (mode %u) in %lu ms. Inspect the trail, then c to clean.\n",
+  Con.printf("Ghost test: 20 fast updates (mode %u) in %lu ms. Inspect the trail, then c to clean.\n",
                 screen.fastMode(), (unsigned long)(millis() - t0));
 }
 
-void stepDemo() {
-  sign::simulateSteps(signData);
-  sign::draw(screen.gfx(), signData);
-  screen.update();
-  printStats("Steps");
+void stepDemo() { tiles::fakeStep(-1); }  // the loop redraws when the count changes
+
+// ---- serial task (core 0): the dashboard's serial contract ---------------
+
+void printSettings() {
+  tiles::Snapshot s = tiles::snapshot();
+  Serial.printf("# Nihon no Tairu " FW_VERSION ": threshold %.2f V, lockout %lu ms, LEDs/tile %d, count A %lu B %lu; "
+                "tile A on GPIO%d, tile B on GPIO%d; display %s\n",
+                tiles::threshold(), (unsigned long)tiles::lockout(), tiles::leds(), (unsigned long)s.t[0].count,
+                (unsigned long)s.t[1].count, tiles::PIN[0], tiles::PIN[1], ready ? "connected" : "not connected");
 }
 
-// ---- main ---------------------------------------------------------------
+// Tile commands are handled here, so they work while the e-paper is busy.
+// Returns false for anything else (an e-paper console command).
+bool tileCommand(const String& line) {
+  if (line == "v1") { tiles::setStreaming(true); return true; }
+  if (line == "v0") { tiles::setStreaming(false); return true; }
+  if (line == "simA") { tiles::fakeStep(0); return true; }
+  if (line == "simB") { tiles::fakeStep(1); return true; }
+  if (line == "reset") {
+    tiles::reset();
+    Serial.printf("HELLO,nihon-no-tairu," FW_VERSION "\n");  // tells a USB dashboard to reset too
+    Serial.printf("# reset\n");
+    return true;
+  }
+  if (line == "?") { printSettings(); return true; }
+  if (line.startsWith("thr ")) {
+    float v = line.substring(4).toFloat();
+    if (v > 0.05f) tiles::setThreshold(v);
+    printSettings();
+    return true;
+  }
+  if (line.startsWith("lock ")) {
+    long ms = line.substring(5).toInt();
+    if (ms >= 150) tiles::setLockout(ms);
+    printSettings();
+    return true;
+  }
+  if (line.startsWith("leds ")) {
+    long n = line.substring(5).toInt();
+    if (n >= 0) tiles::setLeds(n);
+    printSettings();
+    return true;
+  }
+  return false;
+}
+
+void serialTask(void*) {
+  String line;
+  uint32_t lastS = millis(), lastSave = millis();
+  for (;;) {
+    while (Serial.available()) {
+      char ch = Serial.read();
+      if (ch == '\r' || ch == '\n') {
+        line.trim();
+        if (line.length() && !tileCommand(line)) {
+          char buf[CMD_LEN] = {};
+          strncpy(buf, line.c_str(), CMD_LEN - 1);
+          if (xQueueSend(consoleLines, buf, 0) != pdTRUE) Serial.printf("# e-paper busy; command dropped\n");
+        }
+        line = "";
+      } else if (line.length() < CMD_LEN - 1) {
+        line += ch;
+      }
+    }
+
+    tiles::Step st;
+    while (tiles::popStep(st))
+      Serial.printf("STEP,%lu,%.2f,%.3f,%s\n", (unsigned long)st.total, st.peak, st.energy, tiles::ID[st.tile]);
+
+    tiles::Volts v;
+    while (tiles::popVolts(v)) Serial.printf("V,%lu,%.2f,%.2f\n", (unsigned long)v.ms, v.v[0], v.v[1]);
+
+    uint32_t now = millis();
+    if (now - lastS >= 1000) {
+      lastS += 1000;
+      if (now - lastS >= 1000) lastS = now;  // don't burst after a stall
+      tiles::Snapshot s = tiles::snapshot();
+      Serial.printf("S,%lu,%lu,%.3f,%.3f,%lu\n", (unsigned long)s.t[0].count, (unsigned long)s.t[1].count,
+                    s.t[0].totalEnergyMJ, s.t[1].totalEnergyMJ, (unsigned long)(now / 1000));
+    }
+    if (now - lastSave >= 5000) {  // keep the counts across reboots
+      lastSave = now;
+      tiles::saveIfChanged();
+    }
+    vTaskDelay(pdMS_TO_TICKS(5));
+  }
+}
+
+// ---- e-paper console (loop, core 1) ---------------------------------------
 
 void handle(const String& line) {
   if (line.isEmpty()) return;
@@ -284,13 +420,22 @@ void handle(const String& line) {
   float arg = line.substring(1).toFloat();
 
   if (c == 'h') return help();
+  if (c == '+') return stepDemo();
+  if (c == 'a') {
+    autoDemo = !autoDemo;
+    Con.printf("Auto demo %s\n", autoDemo ? "on" : "off");
+    return;
+  }
   if (c == 'i') {
-    if (!ready) ready = connect();
+    if (!ready) {
+      ready = connect();
+      shownTotal = UINT32_MAX;  // redraw the tiles
+    }
     if (ready) printInfo();
     return;
   }
   if (!ready) {
-    Serial.println("Display not connected; type i to retry.");
+    Con.println("Display not connected; type i to retry.");
     return;
   }
   switch (c) {
@@ -299,15 +444,15 @@ void handle(const String& line) {
     case 'v':
       inkOneIsBlack = !inkOneIsBlack;
       epd.setInk(inkOneIsBlack);
-      Serial.printf("Ink: 1 bit = %s. Type p to check.\n", inkOneIsBlack ? "black" : "white");
+      Con.printf("Ink: 1 bit = %s. Type p to check.\n", inkOneIsBlack ? "black" : "white");
       break;
     case 'x':
       epd.setPacking(epd.packing() + 1);
-      Serial.printf("Packing %u (swap bytes %s, reverse bits %s). Redrawing sign.\n", epd.packing(),
-                    epd.packing() & 1 ? "yes" : "no", epd.packing() & 2 ? "yes" : "no");
-      sign::draw(screen.gfx(), signData);
+      Con.printf("Packing %u (swap bytes %s, reverse bits %s). Redrawing.\n", epd.packing(),
+                 epd.packing() & 1 ? "yes" : "no", epd.packing() & 2 ? "yes" : "no");
+      drawTiles();
       screen.updateFull(MODE_GC16);
-      printStats("Sign");
+      printStats("Full");
       break;
     case 's': spiSweep(); break;
     case 'f': if (arg > 0) epd.setSpeed(arg * 1e6, epd.readHz()); printInfo(); break;
@@ -316,58 +461,61 @@ void handle(const String& line) {
     case 'o': modeSweep(); break;
     case 'g': ghostTest(); break;
     case 'c': screen.updateFull(MODE_GC16); printStats("Clean"); break;
-    case 'm': screen.setFastMode(uint8_t(arg)); Serial.printf("Fast mode = %u\n", screen.fastMode()); break;
-    case 'n': screen.setCleanEvery(uint16_t(arg)); Serial.printf("Clean every %u fast updates\n", uint16_t(arg)); break;
-    case 'k': epd.setKeep1bpp(!epd.keep1bpp()); Serial.printf("keep1bpp %s\n", epd.keep1bpp() ? "on" : "off"); break;
-    case 'd': drawSign(); break;
-    case '+': stepDemo(); break;
-    case 'a': autoDemo = !autoDemo; Serial.printf("Auto demo %s\n", autoDemo ? "on" : "off"); break;
-    case 'z': Serial.println(epd.sleep() ? "IT8951 asleep" : "sleep timed out"); break;
+    case 'm': screen.setFastMode(uint8_t(arg)); Con.printf("Fast mode = %u\n", screen.fastMode()); break;
+    case 'n': screen.setCleanEvery(uint16_t(arg)); Con.printf("Clean every %u fast updates\n", uint16_t(arg)); break;
+    case 'k': epd.setKeep1bpp(!epd.keep1bpp()); Con.printf("keep1bpp %s\n", epd.keep1bpp() ? "on" : "off"); break;
+    case 'd': drawTiles(); break;
+    case 'e': drawSign(); break;
+    case 'z': Con.println(epd.sleep() ? "IT8951 asleep" : "sleep timed out"); break;
     case 'u':
       if (epd.wake()) {
-        Serial.println("IT8951 awake");
+        Con.println("IT8951 awake");
       } else {
-        Serial.println("Wake timed out; hard reset (panel will be cleared)");
+        Con.println("Wake timed out; hard reset (panel will be cleared)");
         ready = connect();
+        shownTotal = UINT32_MAX;
       }
       break;
-    default: Serial.println("Unknown command; h for help.");
+    default: Con.println("Unknown command; h for help.");
   }
   if (epd.timedOut()) {
-    Serial.println("Warning: HRDY timeout during that command.");
+    Con.println("Warning: HRDY timeout during that command.");
     epd.clearError();
   }
 }
 
 void setup() {
   Serial.begin(115200);
-  delay(500);
-  Serial.println("\n== E-paper bring-up (IT8951, 6\" HD) ==");
+  delay(300);
+  consoleLines = xQueueCreate(4, CMD_LEN);
+  tiles::begin();  // the sampler starts counting right away, display or not
+  Serial.println();
+  Serial.printf("HELLO,nihon-no-tairu," FW_VERSION "\n");
+  printSettings();
+  xTaskCreatePinnedToCore(serialTask, "serial", 4096, nullptr, 2, nullptr, 0);
+
+  Con.println("== Nihon no Tairu e-paper (IT8951, 6\" HD) ==");
   randomSeed(esp_random());
   sign::seed(signData);
   ready = connect();
-  if (ready) {
-    printInfo();
-    drawSign();
-  }
+  if (ready) printInfo();
   help();
 }
 
 void loop() {
-  static String line;
-  while (Serial.available()) {
-    char ch = Serial.read();
-    if (ch == '\r') continue;
-    if (ch == '\n') {
-      line.trim();
-      handle(line);
-      line = "";
-    } else {
-      line += ch;
-    }
-  }
-  if (autoDemo && ready && millis() - lastAuto > 2000) {
+  char buf[CMD_LEN];
+  if (xQueueReceive(consoleLines, buf, pdMS_TO_TICKS(20)) == pdTRUE) handle(String(buf));
+
+  if (autoDemo && millis() - lastAuto > 2000) {
     lastAuto = millis();
     stepDemo();
+  }
+  // Redraw on each step: only the changed digits refresh, with the fast mode.
+  if (ready && tiles::snapshot().total() != shownTotal) {
+    drawTiles();
+    if (epd.timedOut()) {
+      Con.println("Warning: HRDY timeout while drawing the tiles.");
+      epd.clearError();
+    }
   }
 }

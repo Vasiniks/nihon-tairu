@@ -147,4 +147,48 @@ void draw(GFXcanvas1& g, const Data& d) {
   text(g, &FreeSans18pt7b, 1, M, FOOTER_Y + 46, "Every step is counted by the tiles under your feet.");
 }
 
+void drawTiles(GFXcanvas1& g, const TileView& v) {
+  g.fillScreen(WHITE);
+  char buf[64], num[24];
+
+  // Header
+  g.fillRect(0, 0, g.width(), HEADER_H, BLACK);
+  text(g, &FreeSansBold24pt7b, 1, M, 72, "NIHON NO TAIRU", WHITE);
+  const char* live = "LIVE";
+  text(g, &FreeSansBold18pt7b, 1, g.width() - M - textWidth(g, &FreeSansBold18pt7b, 1, live), 68, live, WHITE);
+
+  // Two columns, one per tile
+  const int16_t colW = (g.width() - 3 * M) / 2;
+  const int16_t boxY = 170, boxH = 560;
+  const uint32_t counts[2] = {v.countA, v.countB};
+  const char* names[2] = {"TILE A", "TILE B"};
+  for (int i = 0; i < 2; i++) {
+    int16_t x = M + i * (colW + M);
+    g.drawRect(x, boxY, colW, boxH, BLACK);
+    g.drawRect(x + 1, boxY + 1, colW - 2, boxH - 2, BLACK);
+    int16_t tw = textWidth(g, &FreeSansBold24pt7b, 2, names[i]);
+    text(g, &FreeSansBold24pt7b, 2, x + (colW - tw) / 2, boxY + 120, names[i]);
+    formatThousands(counts[i], num);
+    uint8_t size = textWidth(g, &FreeSansBold24pt7b, 5, num) > colW - 40 ? 4 : 5;
+    tw = textWidth(g, &FreeSansBold24pt7b, size, num);
+    text(g, &FreeSansBold24pt7b, size, x + (colW - tw) / 2, boxY + 400, num);
+    const char* unit = counts[i] == 1 ? "step" : "steps";
+    tw = textWidth(g, &FreeSans18pt7b, 1, unit);
+    text(g, &FreeSans18pt7b, 1, x + (colW - tw) / 2, boxY + 480, unit);
+  }
+
+  // Totals
+  const int16_t totY = boxY + boxH + 90;
+  formatThousands(v.countA + v.countB, num);
+  snprintf(buf, sizeof(buf), "Total: %s steps", num);
+  text(g, &FreeSansBold24pt7b, 1, M, totY, buf);
+  if (v.energyMJ < 1000.0f) snprintf(buf, sizeof(buf), "Energy harvested: %.1f mJ", v.energyMJ);
+  else snprintf(buf, sizeof(buf), "Energy harvested: %.2f J", v.energyMJ / 1000.0f);
+  text(g, &FreeSansBold24pt7b, 1, M, totY + 80, buf);
+
+  // Footer
+  g.drawFastHLine(M, FOOTER_Y, g.width() - 2 * M, BLACK);
+  text(g, &FreeSans18pt7b, 1, M, FOOTER_Y + 46, "Every step is counted by the tiles under your feet.");
+}
+
 }  // namespace sign
