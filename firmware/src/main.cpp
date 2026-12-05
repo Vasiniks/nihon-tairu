@@ -23,7 +23,7 @@
 #include "Tiles.h"
 #include "config.h"
 
-#define FW_VERSION "2.1.0"
+#define FW_VERSION "2.1.1"
 
 using namespace it8951;
 
