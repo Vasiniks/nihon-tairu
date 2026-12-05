@@ -71,7 +71,35 @@ void help() {
       "  z / u    IT8951 sleep / wake\n");
 }
 
+// Before any SPI traffic: does HRDY go high after a reset? If not, the problem
+// is power, RST, the HRDY wire or the interface switch, not MOSI/MISO.
+void hrdyCheck() {
+  pinMode(PIN_RST, OUTPUT);
+  pinMode(PIN_HRDY, INPUT);
+  digitalWrite(PIN_RST, LOW);
+  delay(10);
+  Serial.printf("HRDY during reset: %d\n", digitalRead(PIN_HRDY));
+  digitalWrite(PIN_RST, HIGH);
+  uint32_t t0 = millis();
+  while (digitalRead(PIN_HRDY) == LOW && millis() - t0 < 2000) {}
+  if (digitalRead(PIN_HRDY)) Serial.printf("HRDY went high %lu ms after reset (controller alive)\n", millis() - t0);
+  else Serial.println("HRDY stayed low for 2 s after reset (controller not running or HRDY not wired to this pin)");
+
+  // A floating pin follows the internal pull; a driven one doesn't.
+  pinMode(PIN_HRDY, INPUT_PULLUP);
+  delay(5);
+  int up = digitalRead(PIN_HRDY);
+  pinMode(PIN_HRDY, INPUT_PULLDOWN);
+  delay(5);
+  int down = digitalRead(PIN_HRDY);
+  pinMode(PIN_HRDY, INPUT);
+  Serial.printf("HRDY pin with pull-up: %d, pull-down: %d -> %s\n", up, down,
+                up && !down ? "nothing driving it (wire not connected?)"
+                            : (!up && !down ? "held LOW by something (controller busy/unpowered?)" : "held HIGH"));
+}
+
 bool connect() {
+  hrdyCheck();
   SPI.begin(PIN_SCK, PIN_MISO, PIN_MOSI, -1);
   Serial.println("Resetting IT8951...");
   if (!epd.begin(SPI_WRITE_HZ_DEFAULT, SPI_READ_HZ_DEFAULT, PANEL_VCOM_MV)) {
