@@ -175,6 +175,7 @@ Files are in `cad/out/print/`. Each tile is a hexagon 100 mm across the flats, 7
 - The design needs the motor shaft to stick out **at least 16.5 mm** from the motor face. Measure it.
 - Tile 2 finishes after the 3:30 freeze on one printer. Use a second printer for job 3 if one turns up, or give tile 2 a cardboard plate (saves 55 min).
 - PETG works but is slower (one tile takes 2 h 25 min).
+- **Springs:** 0.6 × 6 mm tension springs, stretched so the coils stay open. Cut 12–13 coils (about 8 mm of the closed spring) and stretch each piece to about 33 mm long, with even gaps. Press it a few times; it should still spring back to at least 28 mm. 3 per tile. The tubes have a 7 mm bore that guides the spring so it can't bow; the plate's 6.4 mm pins press on top. Solid (fully squashed) length must stay under 9 mm, so no more than 14 coils.
 
 ## Status
 
