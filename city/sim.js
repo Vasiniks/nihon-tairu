@@ -16,7 +16,8 @@ const TAU = Math.PI * 2;
 export const HEX = 0.5;               // tile size across the flats (street-scale StepTile)
 export const HR = HEX / Math.sqrt(3); // centre to corner
 export const EPOCH = 170;             // real seconds per bot trip window
-export const BOT_MAX = 190;
+export const BOT_MAX = 400;            // walker slots per trip window: a busy downtown sidewalk
+const TRIP_KEY = 1024;                 // trip cache key = epoch * TRIP_KEY + slot, so BOT_MAX must stay below it
 export const LOCKOUT_MS = 450;        // a tile someone else just pressed doesn't count again
 export const DAY = 86400;
 export const SPEED_DEFAULT = 1; // real time: the page is locked to daytime
@@ -241,7 +242,7 @@ export class Bots {
   clear() { this.trips.clear(); }
   path(a, b) { const k = a * 1000 + b; if (!this.paths.has(k)) this.paths.set(k, makePath(this.W, a, b)); return this.paths.get(k); }
   trip(i, e) {
-    const key = e * 256 + i;
+    const key = e * TRIP_KEY + i;
     if (this.trips.has(key)) return this.trips.get(key);
     const W = this.W, t0 = e * EPOCH, h = n => hash(this.seed, i, e, n);
     let trip = null;
@@ -280,7 +281,7 @@ export class Bots {
     this.trips.set(key, trip);
     return trip;
   }
-  prune(t) { const e = Math.floor(t / EPOCH); for (const k of this.trips.keys()) if (Math.floor(k / 256) < e - 2) this.trips.delete(k); }
+  prune(t) { const e = Math.floor(t / EPOCH); for (const k of this.trips.keys()) if (Math.floor(k / TRIP_KEY) < e - 2) this.trips.delete(k); }
   // Leg i of trip t at path distance s (extrapolated past the leg's ends), w metres of wander added.
   leg(t, i, s, w) {
     const { pts, cum, ws, es } = t.path, A = pts[i - 1], B = pts[i], len = cum[i] - cum[i - 1] || 1;
