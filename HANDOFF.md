@@ -180,11 +180,11 @@ Files are in `cad/out/print/`. Each tile is a hexagon 100 mm across the flats, 7
 ## Status
 
 - [ ] Coil pairs identified, LED lights when the shaft is flicked
-- [ ] Print started (job 1: gear test)
+- [x] Print started 12:10 from microSD: tile 1 (base + plate + rack + pinion), done ~14:12
 - [ ] Rectifier + divider wired
 - [x] ESP32-S3 step detection (firmware written, not yet tested on hardware)
 - [x] WiFi dashboard (dashboard/index.html, baked into the firmware)
 - [ ] Tile assembled
-- [ ] Backup video
+- [x] Backup video (media/steptile_mechanism.mp4, Blender render)
 - [ ] Slides + Devpost
 - [ ] Submitted
