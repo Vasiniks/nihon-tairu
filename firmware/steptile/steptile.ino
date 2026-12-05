@@ -5,7 +5,8 @@
   - A step = the voltage crossing THRESHOLD. After a step, new steps are ignored for LOCKOUT_MS
     so the plate springing back up (a second, smaller spike) isn't counted as another step.
   - Optional backup sensor: HW-201 IR obstacle sensor on GPIO2 (active LOW) also counts steps.
-  - Hosts WiFi "StepTile" (open). Judges join and open http://192.168.4.1
+  - Hosts WiFi "StepTile" (open) with a small JSON API at http://192.168.4.1/api/state. It does not host
+    the dashboard: dashboard/index.html runs on the laptop and reads this API (?tile=192.168.4.1) or USB serial.
   - USB serial at 115200: "HELLO,steptile,<version>" at boot, then one line per step:
         STEP,<count>,<peak_volts>,<energy_mJ>
     Lines starting with '#' are human info; the dashboard ignores them.
@@ -20,15 +21,12 @@
       n 6        number of LED branches (energy model)  v       stream live volts (V,<volts>) on/off
       ?          show settings
   Settings and the count survive a reboot.
-
-  After changing dashboard/index.html, run `python3 tools/embed_dashboard.py` and re-upload.
 */
 #include <WiFi.h>
 #include <WebServer.h>
 #include <Preferences.h>
-#include "dashboard_html.h"
 
-#define FW_VERSION "1.0.0"
+#define FW_VERSION "1.1.0"
 
 // ---- wiring -------------------------------------------------------------------------
 const int PIN_GEN = 1;            // divider output (ADC1). Never connect the motor directly!
@@ -178,12 +176,21 @@ void fakeStep() {
 }
 
 // ---- web ----------------------------------------------------------------------------
+// The dashboard is served from somewhere else (the laptop), so every answer allows cross-origin reads.
+// Access-Control-Allow-Private-Network lets Chrome's private-network preflight through.
+void cors() {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.sendHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  server.sendHeader("Access-Control-Allow-Headers", "Content-Type");
+  server.sendHeader("Access-Control-Allow-Private-Network", "true");
+}
+void preflight() { cors(); server.send(204); }
+
 void handleRoot() {
-  server.sendHeader("Content-Encoding", "gzip");
-  server.sendHeader("Cache-Control", "no-cache");
-  server.setContentLength(DASHBOARD_GZ_LEN);
-  server.send(200, "text/html", "");
-  server.sendContent((const char *)DASHBOARD_GZ, DASHBOARD_GZ_LEN);
+  cors();
+  server.send(200, "application/json",
+              "{\"device\":\"steptile\",\"version\":\"" FW_VERSION "\",\"state\":\"/api/state\","
+              "\"note\":\"Open dashboard/index.html on a laptop with ?tile=192.168.4.1\"}");
 }
 
 void handleState() {
@@ -194,6 +201,7 @@ void handleState() {
            "\"total_energy_mj\":%.3f,\"live_v\":%.2f,\"uptime_s\":%lu,\"source\":\"%s\",\"threshold_v\":%.2f}",
            (unsigned long)s.count, (unsigned long)stepsLastMinute(), s.lastPeakV, s.lastEnergyMJ,
            s.totalEnergyMJ, s.liveV, (unsigned long)(millis() / 1000), s.source, thresholdV);
+  cors();
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", buf);
 }
@@ -241,11 +249,15 @@ void setup() {
   WiFi.setSleep(false);
   server.on("/", HTTP_GET, handleRoot);
   server.on("/api/state", HTTP_GET, handleState);
-  server.on("/api/reset", HTTP_POST, [] { resetAll(); server.send(204); });
-  server.on("/api/sim", HTTP_POST, [] { fakeStep(); server.send(204); });
+  server.on("/api/reset", HTTP_POST, [] { resetAll(); cors(); server.send(204); });
+  server.on("/api/sim", HTTP_POST, [] { fakeStep(); cors(); server.send(204); });
+  server.on("/api/state", HTTP_OPTIONS, preflight);
+  server.on("/api/reset", HTTP_OPTIONS, preflight);
+  server.on("/api/sim", HTTP_OPTIONS, preflight);
   server.onNotFound([] {
-    server.sendHeader("Location", "http://192.168.4.1/");
-    server.send(302, "text/plain", "");
+    if (server.method() == HTTP_OPTIONS) { preflight(); return; }
+    cors();
+    server.send(404, "application/json", "{\"error\":\"not found; try /api/state\"}");
   });
   server.begin();
 
