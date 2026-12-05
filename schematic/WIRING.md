@@ -1,6 +1,6 @@
-# StepTile: breadboard build checklist (2 tiles)
+# Nihon no Tairu: breadboard build checklist (2 tiles)
 
-Hack the Ridge 2026. Two footstep tiles, **A** and **B**. Each has its own NEMA17 motor used as a generator, and **one** ESP32-S3 reads both: tile A on **GPIO1**, tile B on **GPIO2**. An SPI e-paper screen hangs off the ESP (off the breadboard). Follow the steps in order and tick them off. Every hole is named **row number + letter** (e.g. `15c`), exactly as printed on the board.
+Hack the Ridge 2026. Two footstep tiles, **A** and **B**. Each has its own NEMA17 motor used as a generator, and **one** ESP32-S3 reads both: tile A on **GPIO1**, tile B on **GPIO2**. The ESP sits on its own small breadboard, and a Waveshare 6" HD e-Paper HAT (IT8951) plugs into it with its own cable. Follow the steps in order and tick them off. Every hole is named **row number + letter** (e.g. `15c`), exactly as printed on the board.
 
 ![Circuit schematic](steptile_schematic.svg)
 
@@ -24,7 +24,7 @@ To change the drawings, edit and re-run `python3 schematic/make_diagrams.py`. Th
   | bottom **−** (blue line) | GND |
   | bottom **+** (red line) | **VLED_A**: tile A only (after D9): cap CA +, LED_A1/A2 resistors |
 
-  **Nothing else goes on the + rails.** The ESP's 3V3 goes **only** to the e-paper's VCC (step 13), never to the board. The two + rails must **never** touch each other.
+  **Nothing else goes on the + rails.** The ESP's 3V3 is **not connected at all**, and its 5V goes **only** to the e-paper HAT (step 13), never to the tile board. The two + rails must **never** touch each other.
 
   The drawing has − on the inside and + on the outside of each pair. Boards differ, so if yours is the other way round, follow the red (+) and blue (−) lines.
 - **Split rails:** look at the red/blue lines along the rails. If a line has a break in the middle of the board, that rail is split in two halves. Put a short jumper across the break on **all four** rails before you start (+ to +, − to −, on the same side only).
@@ -45,9 +45,10 @@ To change the drawings, edit and re-run `python3 schematic/make_diagrams.py`. Th
 | 2 | 100 µF electrolytic capacitors, ≥ 25 V (CA, CB: one per tile) |
 | 4 orange, 7 grey | short jumpers (any colour; ideally not green/black/blue/red, the motor colours) |
 | 8 | Dupont leads for the motor wires (4 per motor) |
-| 3 | Dupont leads to the ESP32-S3 (GND, GPIO1, GPIO2) |
-| 1 | E-paper display module, SPI, 8-pin (Waveshare / WeAct style, 3.3 V) |
-| 8 | female-female Dupont leads, ESP header ↔ e-paper |
+| 1 | small breadboard for the ESP32-S3 (it sits across the centre gap) |
+| 3 | jumpers from the tile board to the ESP board (GND, ADC_A → GPIO1, ADC_B → GPIO2) |
+| 1 | Waveshare 6" HD e-Paper HAT (IT8951 controller) + its 6" panel (1448×1072) |
+| 1 | the HAT's 8-pin SPI cable (+ up to 8 jumpers if its ends need extending into the ESP board) |
 | 8 (optional) | Dupont leads to extend the LEDs into the tile plates (2 per LED) |
 
 ### Short on diodes?
@@ -210,38 +211,52 @@ The ESP is **not** connected yet.
   - A meter is slow and misses the peak. If an ADC node ever reads above about 2 V, swap that tile's 10 kΩ (R1 or R3) for 15 kΩ (÷8.5) or 22 kΩ (÷12), and change that tile's ×6 factor in the firmware to match.
 - [ ] Each shaft should turn only a bit stiffer than with its motor unplugged. If one is **very** hard to turn, there is a short: see troubleshooting.
 
-## Step 12: connect the ESP32-S3 (it stays OFF the breadboard)
+## Step 12: the ESP32-S3 on its own breadboard + 3 wires to the tile board
 
 Unplug the ESP's USB while wiring.
 
-- [ ] **Grey:** ESP **GND** → top − rail (row 29). Shared ground for both tiles.
-- [ ] **Yellow:** ESP **GPIO1** (pin labelled `1`) ← `19a` (ADC_A, tile A).
-- [ ] **Cyan:** ESP **GPIO2** (pin labelled `2`) ← `43f` (ADC_B, tile B).
-- [ ] ESP **3V3**: **nothing on the board.** It goes only to the e-paper's VCC in step 13.
-- [ ] Plug the USB-C port labelled **COM / UART** into the laptop. This is the ESP's **only** power.
-- Never put any other motor-side wire on an ESP pin. The pin positions in the drawing are not to scale. Find `GND`, `1`, `2` on the board's silkscreen.
+- [ ] Put the ESP32-S3 on its own small breadboard, **across the centre gap**, both 20-pin headers in the board. Each wire below goes into a **free hole of the strip next to the ESP pin** (same row as the pin).
+- Header order (silkscreen), pin 1 at the USB end:
+  - left header: `GND, 19, 20, 21, 47, 48, 45, 0, 35*, 36*, 37*, 38, 39, 40, 41, 42, 2, 1, RX, TX`
+  - right header: `5V, 14, 13, 12, 11, 10, 9, 46, 3, 8, 18, 17, 16, 15, 7, 6, 5, 4, EN, 3V3`
+  - `*` = used by the PSRAM: don't use 35, 36, 37.
+- [ ] **Grey:** tile board **top − rail** (row 16) → the ESP's **GND** strip (left header, pin 1, by the USB). Shared ground for both tiles and the HAT.
+- [ ] **Yellow:** `19a` (ADC_A, tile A) → the strip of pin **`1`** (left header, pin 18).
+- [ ] **Cyan:** `43f` (ADC_B, tile B) → the strip of pin **`2`** (left header, pin 17).
+- [ ] ESP **3V3** (right header, last pin): **not connected to anything.**
+- [ ] Plug the USB-C port labelled **COM / UART** (the one by the GND / 19 side) into the laptop. This is the ESP's **only** power.
+- Never put any other motor-side wire on an ESP pin.
 - The firmware reads tile A on GPIO1 and tile B on GPIO2 and multiplies each by 6 (the divider).
 
-## Step 13: connect the e-paper (ESP unplugged)
+## Step 13: connect the e-paper HAT (ESP unplugged)
 
-The e-paper sits **OFF** the breadboard. Wire it straight to the ESP header with 8 female-female Dupont leads. It never touches the breadboard rails.
+Waveshare 6" HD e-Paper HAT, IT8951 controller, 1448×1072 panel. Its 8-pin SPI cable goes into the ESP board strips, **never** the tile board.
 
-| E-paper pin (other label) | ESP32-S3 pin |
-|---|---|
-| VCC | **3V3** |
-| GND | GND (a second GND pin on the ESP) |
-| DIN (SDA / MOSI) | GPIO21 |
-| CLK (SCL / SCK) | GPIO47 |
-| CS | GPIO41 |
-| DC (D/C) | GPIO42 |
-| RST (RES) | GPIO14 |
-| BUSY | GPIO3 |
+| HAT pin (silkscreen) | Cable colour | ESP32-S3 pin |
+|---|---|---|
+| 5V | grey | **5V** (right header, pin 1, by the USB) |
+| GND | brown | **GND** (left header, pin 1) |
+| MISO | blue | GPIO13 |
+| MOSI | yellow | GPIO11 |
+| SCK | orange | GPIO12 |
+| CS | green | GPIO10 |
+| RST | white | GPIO9 |
+| HRDY (labelled BUSY on some HATs) | purple | GPIO8 |
 
-- [ ] VCC · [ ] GND · [ ] DIN · [ ] CLK · [ ] CS · [ ] DC · [ ] RST · [ ] BUSY
-- **3V3 goes ONLY to the e-paper's VCC.** Never put 3V3 on the breadboard: the top + rail is VLED_B, and 3V3 there would back-feed the ESP from the motor side.
-- **Read the module's own pin labels.** The pin order differs between brands (Waveshare, WeAct, ...); go by the names, not the position.
-- VCC on **3V3**, not 5V, unless the module says 5 V is OK.
-- The firmware uses exactly these pins (SPI works on any pins via the GPIO matrix). Don't use GPIO1/GPIO2: they are the tile inputs.
+- [ ] 5V · [ ] GND · [ ] MISO · [ ] MOSI · [ ] SCK · [ ] CS · [ ] RST · [ ] HRDY
+- [ ] Set the HAT's **interface switch to SPI**.
+- The HAT runs from **5V**, not 3V3. 5V goes **only** to the HAT. 3V3 stays unconnected.
+- **Read the HAT's own labels** and go by the names. There is no DC pin. HRDY is the IT8951's ready line.
+- These are the firmware's pins (`firmware/include/config.h`, `PIN_MAP_DASHBOARD`). If the final wiring differs, change the pins there rather than rewiring. Never use GPIO1 / GPIO2 for the screen: they are the tile inputs.
+- The cable colours (grey, orange, yellow...) are the HAT cable's own. In the drawing they only run between the ESP board and the HAT, so they can't be mixed up with the tile board's orange VGEN or grey GND jumpers.
+
+### Bench checklist (from the as-built photos)
+
+- [ ] Trace each jumper from the ESP pin to its HAT wire and write down the pairs: HAT pin → wire colour(s) → ESP GPIO.
+- [ ] **SCK and MOSI may be swapped:** confirm SCK (orange) → GPIO **12** and MOSI (yellow) → GPIO **11**.
+- [ ] **HRDY read as floating on GPIO8:** confirm the wire on GPIO 8 really reaches the **purple** HRDY wire, in pin 8's strip.
+- [ ] **Ground may be one row off:** confirm the ground wire is in the **GND** strip (left header, pin 1), **not GPIO 19's**, and that it goes to the brown wire.
+- [ ] The HAT's interface switch is on **SPI**.
 
 ---
 
@@ -264,12 +279,12 @@ The e-paper sits **OFF** the breadboard. Wire it straight to the ESP header with
 | 51 / 57 | `a` 220 Ω (from top +) · `b` LED_B long leg | `i` LED_A long leg · `j` 220 Ω (from bottom +) |
 
 Rails:
-- top − (GND) = row 3, 23, 27, 29 (ESP GND), 54/60 (LED_B short legs), 61 (bridge), 25 (CB −)
+- top − (GND) = row 3, 16 (to the ESP's GND), 23, 27, 54/60 (LED_B short legs), 61 (bridge), 25 (CB −)
 - top + (VLED_B) = row 41 (from `43a`), 51/57 (220 Ω to LED_B), 25 (CB +)
 - bottom − (GND) = row 3, 27, 47, 54/60 (LED_A short legs), 61 (bridge), 25 (CA −)
 - bottom + (VLED_A) = row 21 (from `19j`), 51/57 (220 Ω to LED_A), 25 (CA +)
 
-E-paper (off the board, ESP header only): VCC ← 3V3 · GND ← GND · DIN ← 21 · CLK ← 47 · CS ← 41 · DC ← 42 · RST ← 14 · BUSY ← 3.
+ESP board (separate breadboard): GND strip ← tile top − rail (grey) + HAT GND (brown) · pin 1 strip ← `19a` (yellow) · pin 2 strip ← `43f` (cyan) · HAT: 5V ← 5V · MISO ← 13 · MOSI ← 11 · SCK ← 12 · CS ← 10 · RST ← 9 · HRDY ← 8 · 3V3: nothing.
 
 The diode bodies lie over a few holes in rows that are in use: `11c`, `7e`, `11h`, `7f`, `35c`, `31e`, `35h`, `31f`. Leave those empty.
 
@@ -287,12 +302,17 @@ The diode bodies lie over a few holes in rows that are in use: `11c`, `7e`, `11h
 - **Both tiles count on one step:** VGEN_A and VGEN_B are touching (a stray jumper between rows 15 and 39, or between top row 19 and bottom row 43), or the ESP GND wire is missing.
 - **Shaft very hard to turn, little or no output:** a short across a coil. Either both wires of a pair are in the same row, or a diode is backwards. Re-check every band against the tables.
 - **LEDs blink but the ESP sees nothing.**
-  - Check the ESP GND → top − rail wire (shared ground).
+  - Check the grey wire from the top − rail to the ESP's GND strip (shared ground).
   - Yellow `19a` → pin labelled **1**, cyan `43f` → pin labelled **2**.
   - Check the firmware reads GPIO1 (tile A) and GPIO2 (tile B).
 - **ESP counts steps when nothing moves (noise):** that tile's 2 kΩ or its GND jumper is missing (tile A: R2 `19c–23c` + `23a`; tile B: R4 `43h–47h` + `47j`), or the ground isn't shared.
 - **Spikes weaker than expected, or only one coil works:** check that tile's orange VGEN jumper (`15e ↔ 15f` / `39e ↔ 39f`) and its bottom-bridge GND jumper (`3j` / `27j`).
 - **An ADC node reads above ~2 V on the meter:** use a bigger R1/R3 (see step 11) before connecting the ESP.
 - **One end of the board is dead:** the rails are split. Jumper across the break on all four rails.
-- **E-paper stays blank / never refreshes:** check BUSY (GPIO3), RST (GPIO14) and DC (GPIO42) aren't swapped, DIN/CLK aren't swapped, and the module's own labels were followed (not the pin order). VCC must be on **3V3**, not 5V, unless the module says 5 V is OK. A stuck "busy" in the serial log = BUSY wire.
-- **Anything gets warm:** unplug the USB. Check the ESP's 3V3 goes only to the e-paper VCC (nothing on the board), that the motor's red/black wires are in strip holes (not rails), and that no jumper shorts a + rail to a − rail.
+- **E-paper stays blank / never refreshes:**
+  - HAT interface switch on **SPI**?
+  - HAT **5V** on the ESP's **5V** pin (not 3V3), and its brown GND in the ESP's **GND** strip, not GPIO 19's.
+  - **SCK / MOSI swapped?** SCK (orange) → 12, MOSI (yellow) → 11.
+  - **HRDY stuck / reads floating:** the GPIO 8 wire isn't reaching the purple HRDY wire, or it's one strip off.
+  - RST (white) → 9, CS (green) → 10, MISO (blue) → 13. Go by the HAT's labels, not the pin order.
+- **Anything gets warm:** unplug the USB. Check the ESP's 3V3 is connected to nothing and its 5V only to the HAT, that the motor's red/black wires are in strip holes (not rails), and that no jumper shorts a + rail to a − rail.

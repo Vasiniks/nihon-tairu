@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1400" viewBox="0 0 2000 1400">
-<title>StepTile - circuit schematic (2 tiles + e-paper) - Hack the Ridge 2026</title>
+<title>Nihon no Tairu - circuit schematic (2 tiles + e-paper) - Hack the Ridge 2026</title>
 <rect x="0" y="0" width="2000" height="1400" fill="#fcfcf9"/>
 <rect x="14" y="14" width="1972" height="1372" rx="8" fill="none" stroke="#cfcfc6" stroke-width="1.5"/>
-<text x="40" y="60" font-size="30" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">StepTile — circuit schematic (2 tiles)</text>
+<text x="40" y="60" font-size="30" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Nihon no Tairu: circuit schematic (2 tiles)</text>
 <text x="40" y="88" font-size="15" text-anchor="start" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Each footstep turns that tile's NEMA17 stepper (used as a generator) → its LEDs flash, and ONE ESP32-S3 counts every step on each tile from the voltage spike.</text>
-<text x="40" y="120" font-size="14" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">Each motor: NEMA17 17HS3401</tspan> (bipolar, 4 wires = 2 separate coils). Each coil gets its own bridge rectifier. Tile A and tile B are identical channels; they share only GND. An SPI e-paper screen hangs off the ESP.</text>
+<text x="40" y="120" font-size="14" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">Each motor: NEMA17 17HS3401</tspan> (bipolar, 4 wires = 2 separate coils). Each coil gets its own bridge rectifier. Tile A and tile B are identical channels; they share only GND. A 6" e-paper HAT hangs off the ESP.</text>
 <rect x="30" y="144" width="1210" height="436" rx="10" fill="#eef4fc" stroke="#1565c0" stroke-width="1.4"/>
 <text x="52" y="178" font-size="14.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#1565c0" font-size="20">TILE A</tspan><tspan fill="#333">    motor A → 2 bridges → VGEN_A → ÷6 divider → ADC_A → ESP GPIO1     ·     VGEN_A → D9 → VLED_A → LED_A1 + LED_A2</tspan></text>
 <polyline points="140,236 140,266" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
@@ -435,60 +435,62 @@
 <text x="1340" y="1019" font-size="12.5" text-anchor="start" font-weight="bold" fill="#00838f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">← tile B (ADC_B)</text>
 <text x="1344" y="828" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO1 + GPIO2 are both ADC1:</text>
 <text x="1344" y="845" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">they keep working with WiFi on.</text>
-<rect x="1790" y="560" width="174" height="382" rx="8" fill="#f4f3ee" stroke="#33475b" stroke-width="2.2"/>
-<text x="1877" y="586" font-size="15" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">E-paper display</text>
-<text x="1877" y="604" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">(SPI, 8-pin)</text>
-<line x1="1650" y1="620" x2="1674" y2="620" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1640" y="625" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3V3</text>
-<polyline points="1674,620 1766,620" fill="none" stroke="#c2185b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1720" y="614" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#c2185b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3.3 V</text>
-<line x1="1766" y1="620" x2="1790" y2="620" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1800" y="625" font-size="13" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">VCC</tspan></text>
-<line x1="1650" y1="656" x2="1674" y2="656" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1640" y="661" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND2</text>
-<polyline points="1674,656 1766,656" fill="none" stroke="#c2185b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1720" y="650" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#c2185b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
-<line x1="1766" y1="656" x2="1790" y2="656" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1800" y="661" font-size="13" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">GND</tspan></text>
-<line x1="1650" y1="692" x2="1674" y2="692" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1640" y="697" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO21</text>
-<polyline points="1674,692 1766,692" fill="none" stroke="#c2185b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1720" y="686" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#c2185b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">MOSI</text>
-<line x1="1766" y1="692" x2="1790" y2="692" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1800" y="697" font-size="13" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">DIN</tspan><tspan font-size="11.5"> (SDA/MOSI)</tspan></text>
-<line x1="1650" y1="728" x2="1674" y2="728" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1640" y="733" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO47</text>
-<polyline points="1674,728 1766,728" fill="none" stroke="#c2185b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1720" y="722" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#c2185b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">SCK</text>
-<line x1="1766" y1="728" x2="1790" y2="728" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1800" y="733" font-size="13" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">CLK</tspan><tspan font-size="11.5"> (SCL/SCK)</tspan></text>
-<line x1="1650" y1="764" x2="1674" y2="764" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1640" y="769" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO41</text>
-<polyline points="1674,764 1766,764" fill="none" stroke="#c2185b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1720" y="758" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#c2185b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">CS</text>
-<line x1="1766" y1="764" x2="1790" y2="764" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1800" y="769" font-size="13" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">CS</tspan></text>
+<rect x="1790" y="550" width="174" height="392" rx="8" fill="#e8f0fa" stroke="#33475b" stroke-width="2.2"/>
+<text x="1877" y="574" font-size="14" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Waveshare 6" HD</text>
+<text x="1877" y="591" font-size="14" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">e-Paper HAT</text>
+<text x="1877" y="608" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">IT8951 · 1448×1072</text>
+<line x1="1650" y1="630" x2="1674" y2="630" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1640" y="635" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">5V</text>
+<polyline points="1674,630 1766,630" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1720" y="624" font-size="11" text-anchor="middle" font-weight="normal" fill="#555" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">grey</text>
+<line x1="1766" y1="630" x2="1790" y2="630" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1800" y="635" font-size="13" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">5V</text>
+<line x1="1650" y1="664" x2="1674" y2="664" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1640" y="669" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
+<polyline points="1674,664 1766,664" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1720" y="658" font-size="11" text-anchor="middle" font-weight="normal" fill="#555" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">brown</text>
+<line x1="1766" y1="664" x2="1790" y2="664" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1800" y="669" font-size="13" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
+<line x1="1650" y1="698" x2="1674" y2="698" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1640" y="703" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO13</text>
+<polyline points="1674,698 1766,698" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1720" y="692" font-size="11" text-anchor="middle" font-weight="normal" fill="#555" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">blue</text>
+<line x1="1766" y1="698" x2="1790" y2="698" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1800" y="703" font-size="13" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">MISO</text>
+<line x1="1650" y1="732" x2="1674" y2="732" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1640" y="737" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO11</text>
+<polyline points="1674,732 1766,732" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1720" y="726" font-size="11" text-anchor="middle" font-weight="normal" fill="#555" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">yellow</text>
+<line x1="1766" y1="732" x2="1790" y2="732" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1800" y="737" font-size="13" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">MOSI</text>
+<line x1="1650" y1="766" x2="1674" y2="766" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1640" y="771" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO12</text>
+<polyline points="1674,766 1766,766" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1720" y="760" font-size="11" text-anchor="middle" font-weight="normal" fill="#555" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">orange</text>
+<line x1="1766" y1="766" x2="1790" y2="766" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1800" y="771" font-size="13" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">SCK</text>
 <line x1="1650" y1="800" x2="1674" y2="800" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1640" y="805" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO42</text>
-<polyline points="1674,800 1766,800" fill="none" stroke="#c2185b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1720" y="794" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#c2185b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">DC</text>
+<text x="1640" y="805" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO10</text>
+<polyline points="1674,800 1766,800" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1720" y="794" font-size="11" text-anchor="middle" font-weight="normal" fill="#555" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">green</text>
 <line x1="1766" y1="800" x2="1790" y2="800" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1800" y="805" font-size="13" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">DC</tspan><tspan font-size="11.5"> (D/C)</tspan></text>
-<line x1="1650" y1="836" x2="1674" y2="836" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1640" y="841" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO14</text>
-<polyline points="1674,836 1766,836" fill="none" stroke="#c2185b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1720" y="830" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#c2185b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">RST</text>
-<line x1="1766" y1="836" x2="1790" y2="836" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1800" y="841" font-size="13" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">RST</tspan><tspan font-size="11.5"> (RES)</tspan></text>
-<line x1="1650" y1="872" x2="1674" y2="872" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1640" y="877" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO3</text>
-<polyline points="1674,872 1766,872" fill="none" stroke="#c2185b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1720" y="866" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#c2185b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">BUSY</text>
-<line x1="1766" y1="872" x2="1790" y2="872" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1800" y="877" font-size="13" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">BUSY</tspan></text>
-<text x="1800" y="900" font-size="12" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3.3 V; SPI (any pins via</text>
-<text x="1800" y="915" font-size="12" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">the GPIO matrix)</text>
-<text x="1654" y="598" font-size="11.5" text-anchor="start" font-weight="bold" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">8 female-female leads</text>
+<text x="1800" y="805" font-size="13" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">CS</text>
+<line x1="1650" y1="834" x2="1674" y2="834" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1640" y="839" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO9</text>
+<polyline points="1674,834 1766,834" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1720" y="828" font-size="11" text-anchor="middle" font-weight="normal" fill="#555" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">white</text>
+<line x1="1766" y1="834" x2="1790" y2="834" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1800" y="839" font-size="13" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">RST</text>
+<line x1="1650" y1="868" x2="1674" y2="868" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1640" y="873" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO8</text>
+<polyline points="1674,868 1766,868" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1720" y="862" font-size="11" text-anchor="middle" font-weight="normal" fill="#555" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">purple</text>
+<line x1="1766" y1="868" x2="1790" y2="868" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1800" y="873" font-size="13" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">HRDY (BUSY)</text>
+<text x="1800" y="898" font-size="11.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">5 V supply · SPI: set the</text>
+<text x="1800" y="913" font-size="11.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">HAT's interface switch</text>
+<text x="1800" y="928" font-size="11.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">to SPI · no DC pin</text>
+<text x="1654" y="604" font-size="11.5" text-anchor="start" font-weight="bold" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">HAT's 8-pin cable</text>
 <rect x="1642" y="975" width="16" height="30" rx="4" fill="#8d8d8d" stroke="#555" stroke-width="1"/>
 <line x1="1658" y1="990" x2="1690" y2="990" stroke="#555" stroke-width="3" stroke-linecap="round"/>
 <text x="1698" y="977" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">USB-C port labelled COM / UART</text>
@@ -532,8 +534,8 @@
 <text x="80" y="1284" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Shared ground: ESP32-S3 GND = circuit GND of both tiles. Every ground symbol is the same node. Nothing</text>
 <text x="80" y="1303" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">else is shared between the tiles.</text>
 <text x="58" y="1330" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">5.</text>
-<text x="80" y="1330" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">The ESP32-S3 is powered ONLY by USB-C (the port labelled COM / UART) from the laptop. Its 3V3 pin</text>
-<text x="80" y="1349" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">feeds ONLY the e-paper's VCC, never the breadboard (the + rails are VLED_A / VLED_B).</text>
+<text x="80" y="1330" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">The ESP32-S3 is powered ONLY by USB-C (the port labelled COM / UART) from the laptop. Its 5V pin feeds</text>
+<text x="80" y="1349" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ONLY the e-paper HAT, and its 3V3 pin is NOT connected (the tile + rails are VLED_A / VLED_B).</text>
 <text x="830" y="1108" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">6.</text>
 <text x="852" y="1108" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D1–D9 and D11–D19: 1N4001 or 1N4007 (band = cathode). GPIO1 and GPIO2 are on ADC1, which keeps working</text>
 <text x="852" y="1127" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">with WiFi on (avoid GPIO11–20 = ADC2).</text>
@@ -543,14 +545,14 @@
 <text x="852" y="1181" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Test before connecting the ESP: flick each motor by hand. Only that tile's LEDs should blink, and its</text>
 <text x="852" y="1200" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC node must stay below 3 V on a multimeter. Discharge a cap through a 220 Ω before pulling it.</text>
 <text x="830" y="1227" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">9.</text>
-<text x="852" y="1227" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">E-paper (SPI, 8-pin, 3.3 V, own regulator): 8 female-female leads straight to the ESP header, never to</text>
-<text x="852" y="1246" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">the breadboard. DIN→GPIO21, CLK→GPIO47, CS→GPIO41, DC→GPIO42, RST→GPIO14, BUSY→GPIO3. Pin order</text>
-<text x="852" y="1265" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">differs between brands: read the module's labels.</text>
+<text x="852" y="1227" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">E-paper: Waveshare 6" HD HAT (IT8951), its 8-pin SPI cable into the ESP board strips, never the tile</text>
+<text x="852" y="1246" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">board. 5V→5V, GND→GND, MISO→13, MOSI→11, SCK→12, CS→10, RST→9, HRDY→8. HAT switch on SPI. Read the</text>
+<text x="852" y="1265" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">HAT's labels.</text>
 <rect x="1628" y="1240" width="336" height="132" rx="6" fill="#ffffff" stroke="#33475b" stroke-width="1.8"/>
-<text x="1642" y="1268" font-size="17" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">StepTile — Hack the Ridge 2026</text>
+<text x="1642" y="1268" font-size="17" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Nihon no Tairu — Hack the Ridge 2026</text>
 <line x1="1628" y1="1280" x2="1964" y2="1280" stroke="#33475b" stroke-width="1" stroke-linecap="round"/>
-<text x="1642" y="1300" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">2 footstep tiles, 1 ESP32-S3, e-paper: schematic</text>
-<text x="1642" y="1319" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Rev C · 2026-12-05 · sheet 1 of 1</text>
+<text x="1642" y="1300" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">2 footstep tiles, 1 ESP32-S3, e-paper HAT</text>
+<text x="1642" y="1319" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Rev D · 2026-12-05 · sheet 1 of 1</text>
 <text x="1642" y="1338" font-size="12" text-anchor="start" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Build guide: WIRING.md + breadboard_layout.svg</text>
 <text x="1642" y="1357" font-size="12" text-anchor="start" font-weight="normal" fill="#777" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Generated by schematic/make_diagrams.py</text>
 </svg>
