@@ -4,6 +4,10 @@ The dashboard is being redesigned with new styling. This document covers only th
 what shape it has, how the current page reads it, and what the new design has to keep working.
 Styling, layout and motion are open.
 
+> **Status (Dec 5):** the redesign is built on this branch: a Toronto map with the Spadina clusters and our own tiles as nodes
+> (see `dashboard/README.md`). Every item in the checklist below was re-checked against `tools/mock_tile.py`.
+> This document was first written against firmware 1.1.0; the facts below are corrected for firmware 2.0.1, which is on `main`.
+
 Reference implementation: `dashboard/index.html` on `main`.
 - Tile view: the first script.
 - Cluster and city views: the second script.
@@ -24,25 +28,26 @@ Feed contracts are also in `dashboard/README.md`. Background on how the current 
 | One tile over USB | default (no URL options) | Web Serial, 115200 baud, Chrome or Edge only |
 | One tile over WiFi | `?tile=<host>`, e.g. `?tile=192.168.4.1` | HTTP polling of `/api/state` |
 | Many tiles, polled directly | `?tiles=<h1>,<h2>,...` | HTTP polling of each tile's `/api/state` |
-| Many tiles, one feed | `?cluster=<host>` | HTTP polling of `/api/cluster` |
-| City simulator (planned) | `?city=<host>` | HTTP polling of `/api/city` |
+| Many tiles, one feed | `?cluster=<host>` (our two-tile ESP serves one: `?cluster=192.168.4.1`) | HTTP polling of `/api/cluster` |
+| City simulator | `?city=<host>`; simulated on the laptop until connected | HTTP polling of `/api/city` |
 | Simulated tile | `?demo=1` (`&start=1284` seeds the count, `&auto=0` stops random steps) | none |
 | Simulated cluster | `?view=cluster&demo=1&n=19` (1 to 600 tiles) | none |
 
 How the hosts are handled:
 - `<host>` can be a bare address (`http://` is added) or a full `http(s)://` URL.
 - The last host used for each source is kept in localStorage (`steptile.tile`, `steptile.cluster`, `steptile.tiles`, `steptile.city`), so switching views reconnects to the same source.
-- `?view=tile|cluster|city` forces a view. Otherwise the source implies it.
+- `?view=tile|cluster|city` forces a view. Otherwise the source implies it. In the redesign there is one map; `tile` and `cluster` open our tiles' panel with that kind of source, `city` opens nothing.
 
 ## The tile
 
-The tile is the ESP32-S3 running `firmware/steptile/steptile.ino`, version 1.1.0. It opens its own WiFi network, `StepTile` (open, no password), at `192.168.4.1`.
+The tile is the ESP32-S3 running `firmware/steptile/steptile.ino`, version 2.0.1: **two tiles**, A (GPIO1) and B (GPIO2), on one board. It opens its own WiFi network, `NihonNoTairu` (open, no password), at `192.168.4.1`.
 
 ### `GET /api/state`
 
 ```json
 { "count": 1284, "spm": 12, "last_peak_v": 6.42, "last_energy_mj": 31.200, "total_energy_mj": 40061.500,
-  "live_v": 0.02, "uptime_s": 1830, "source": "motor", "threshold_v": 0.50 }
+  "live_v": 0.02, "uptime_s": 1830, "source": "motor", "threshold_v": 0.50,
+  "tile": "B", "tiles": [{ "id": "A", "count": 640, "last_peak_v": 6.1, "live_v": 0.0, "total_energy_mj": 19980.2 }, { "id": "B", ... }] }
 ```
 
 | Field | Meaning |
@@ -56,10 +61,13 @@ The tile is the ESP32-S3 running `firmware/steptile/steptile.ino`, version 1.1.0
 | `uptime_s` | Seconds since the tile booted |
 | `source` | What detected the step: `"motor"` (the generator itself) or `"ir"` (the backup IR sensor) |
 | `threshold_v` | Voltage that counts as a step (tunable over serial) |
+| `tile` | The tile stepped on last, `"A"` or `"B"` (`null` before the first step) |
+| `tiles` | Per tile: `id`, `count`, `last_peak_v`, `live_v`, `total_energy_mj`. The top-level numbers are both tiles summed |
 
 ### Other endpoints
 
-- **`POST /api/sim`** adds one fake step. It drives the "Test step" button.
+- **`POST /api/sim`** adds one fake step. It drives the "Test step" button. `?id=A` or `?id=B` picks the tile; no id alternates.
+- **`GET /api/cluster`** serves tiles A and B side by side in the cluster format below.
 - **`POST /api/reset`** zeroes the count and energy.
 - **`GET /`** returns a JSON description of the device.
 - **CORS:** every route sends `Access-Control-Allow-Origin: *` and `Access-Control-Allow-Private-Network: true`, and answers `OPTIONS` preflight requests. The dashboard needs this because it reads a local http address from a file.
@@ -69,16 +77,16 @@ The tile is the ESP32-S3 running `firmware/steptile/steptile.ino`, version 1.1.0
 The tile prints one line per event at 115200 baud:
 
 ```
-HELLO,steptile,1.1.0          at boot and after a reset: the count starts again
-STEP,<count>,<peak_V>,<energy_mJ>     one per step, e.g. STEP,12,6.42,31.200
-V,<volts>                     live voltage every 50 ms, only while streaming is switched on (serial command v)
+HELLO,nihon-no-tairu,2.0.1    at boot and after a reset: the count starts again (older firmware: HELLO,steptile,...)
+STEP,<count>,<peak_V>,<energy_mJ>,<tile>   one per step, e.g. STEP,12,6.42,31.200,B (count is both tiles together)
+V,<A volts>,<B volts>         live voltage every 50 ms, only while streaming is switched on (serial command v)
 # ...                         human-readable comments
 ```
 
 The current parser (`parseLine` in `index.html`) has exact rules:
-- `count` must be a whole number ≥ 0 and `peak` a finite number. `energy` is optional.
+- `count` must be a whole number ≥ 0 and `peak` a finite number. `energy` and `tile` are optional; `tile` is returned only when sent.
 - Anything else is ignored: `V,` lines, `#` lines, other words, lowercase `step`.
-- `stepTile.selfTest()` holds 16 cases that pin these rules, including lines split across reads. Keep the parser and the tests together.
+- `stepTile.selfTest()` holds 18 cases that pin these rules (17 before the tile field), including lines split across reads. Keep the parser and the tests together.
 
 ## How the tile view reads the data
 
@@ -159,9 +167,9 @@ With `?tiles=`, each host's `/api/state` is polled on its own every 300 ms. A ti
 
 Scale: the current version handles 300 tiles at full frame rate. The feed contract has no limit, so the new design should expect hundreds of tiles.
 
-## The city (planned)
+## The city
 
-The city simulator is being built outside this repo. The dashboard has fixed the contract it will read:
+The city simulator is being built outside this repo. The dashboard reads this contract, and simulates it on the laptop until `?city=` is given:
 
 ```json
 {
@@ -174,9 +182,9 @@ The city simulator is being built outside this repo. The dashboard has fixed the
 }
 ```
 
-- `x` and `y` (0 to 1) place a district on the city map.
+- `x` and `y` (0 to 1) place a district on the map of downtown Toronto (frame and the Spadina stop positions in `dashboard/README.md`).
+- Optional `short` (map label) and `code` (station badge, e.g. `SP04`) were added for the redesign.
 - Polled every second, with the same CORS rules.
-- Today the city view only lists districts. The map is for the redesign or later.
 - If the simulator team needs more fields, add them to this contract and to `dashboard/README.md` together.
 
 ## Testing without hardware
@@ -185,8 +193,9 @@ The city simulator is being built outside this repo. The dashboard has fixed the
 python tools/mock_tile.py dashboard 8766
 ```
 
-This serves the dashboard and fakes both feeds:
-- `/api/state`: one tile with random walkers.
+This serves the dashboard and fakes all three feeds:
+- `/api/state`: the two-tile ESP (A and B) with random walkers.
+- `/api/city`: the six Spadina clusters.
 - `/api/cluster`: 19 tiles in two hex rings, NT-18 offline, people crossing in straight lines.
 - `/api/sim`, `/api/sim?id=` and `/api/reset`, all with CORS.
 
@@ -195,7 +204,7 @@ This serves the dashboard and fakes both feeds:
 | `http://127.0.0.1:8766/index.html?tile=127.0.0.1:8766` | One tile over WiFi |
 | `http://127.0.0.1:8766/index.html?cluster=127.0.0.1:8766` | Cluster feed |
 | `index.html?view=cluster&demo=1&n=300` | Scale |
-| `index.html?usb=1`, then `stepTile.feedSerial('HELLO,steptile,1.1.0\nSTEP,1,6.4,30\n')` in the console | USB path without a tile |
+| `index.html?usb=1`, then `stepTile.feedSerial('HELLO,nihon-no-tairu,2.0.1\nSTEP,1,6.4,30,A\n')` in the console | USB path without a tile |
 
 Keep these console hooks working; they're how the data paths are tested without hardware:
 
@@ -219,7 +228,7 @@ Keep these console hooks working; they're how the data paths are tested without 
 
 ## Open on the data side
 
-- Firmware 1.1.0 (JSON only, CORS) has not been compiled or flashed yet. Re-flash the tile and check `?tile=192.168.4.1`.
-- There's no gateway serving `/api/cluster` for real tiles. Today real multi-tile use means `?tiles=` with each ESP reachable on one network.
+- Firmware 2.x has not been checked against the dashboard on real hardware here. Flash it and check `?tile=192.168.4.1` and `?cluster=192.168.4.1`.
+- Our two-tile ESP serves `/api/cluster` for its own two tiles. There's no gateway collecting several ESPs; that still means `?tiles=` with each ESP reachable on one network.
   - Each tile opens its own `StepTile` network at the same `192.168.4.1` address, so several tiles need firmware that joins a shared network instead. That is not done.
 - The city feed exists only as a contract until the external simulator is ready.

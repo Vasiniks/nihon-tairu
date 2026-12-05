@@ -3,477 +3,396 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ECEDEA">
-<title>Nihon no Tairu live</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpolygon points='15.5,8 11.75,14.5 4.25,14.5 0.5,8 4.25,1.5 11.75,1.5' fill='%23FAFAF8' stroke='%231D2D4A' stroke-width='1.2'/%3E%3Ccircle cx='4' cy='8' r='1.6' fill='%23F0B416'/%3E%3Ccircle cx='10' cy='4.4' r='1.6' fill='%23C73E2B'/%3E%3C/svg%3E">
+<title>Nihon no Tairu</title>
+<meta name="description" content="Footstep energy from Nihon no Tairu tiles on Toronto streets.">
 <style>
-/*
-  Design: a patch of Japanese sidewalk. Grey concrete pavers, one yellow tactile warning block
-  (tenji block, 5 x 5 domes) that is the Nihon no Tairu tile. Indigo ink for text, vermilion only for "newest"
-  and alerts. Type is the Japanese universal-design gothic used on public signage; mincho appears
-  only in the three vertical kanji markers. Served offline from the ESP32, so system fonts only.
-*/
-:root{
-  --paper:#ECEDEA; --plate:#FAFAF8; --paver:#D6D7D2; --joint:#BCBEB8;
-  --kon:#1D2D4A; --kon-2:#545F75; --hair:#CDCFCA;
-  --tenji:#F0B416; --tenji-deep:#D99A08; --shu:#C73E2B; --ok:#2E7652;
-  --gothic:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","YuGothic","Noto Sans JP","Noto Sans CJK JP",Meiryo,system-ui,sans-serif;
-  --mincho:"BIZ UDPMincho","Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP","Noto Serif SC","Noto Serif CJK SC",serif;
-  --ease-out:cubic-bezier(.2,.8,.2,1);
-  --count-max:120px;
-  color-scheme:light;
+@font-face { font-family: "Archivo"; src: url(fonts/archivo-var.woff2) format("woff2-variations"), url(fonts/archivo-var.woff2) format("woff2");
+  font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+
+:root {
+  --paper: #FFFFFF;
+  --land: #EEF0EB;
+  --water: #CADDE6;
+  --park: #DCE8D3;
+  --casing: #D5DAD3;
+  --ink: #18212C;
+  --ink-2: #4E5A68;
+  --ink-3: #737E8B;
+  --rule: #DDE1DB;
+  --line: #0F8050;          /* the Spadina line: rail green */
+  --line-soft: #E3F1EA;
+  --here: #D7261E;          /* 現在地, as on Japanese public maps */
+  --amber: #F2B01E;
+  --jp: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+  --sans: "Archivo", var(--jp);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --panel-w: min(452px, 38vw);
+  --mast-h: 64px;
 }
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--kon);font:16px/1.6 var(--gothic);-webkit-font-smoothing:antialiased;font-feature-settings:"palt" 0}
-h1,h2,p,dl,dd{margin:0}
-button,input{font:inherit;color:inherit}
-.wrap{max-width:1320px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 24px max(18px,env(safe-area-inset-left))}
-
-/* ---------- header: a station name board (駅名標) ---------- */
-.ekimei{position:relative;background:var(--plate);border-radius:6px;box-shadow:0 0 0 1px var(--hair),0 1px 0 1px rgba(29,45,74,.05);overflow:hidden}
-.ekimei-board{display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 18px 12px}
-.ekimei-num{position:relative;flex:none;width:52px;height:46px;display:grid;place-items:center;text-align:center;color:var(--kon)}
-.ekimei-num svg{position:absolute;inset:0;width:100%;height:100%}
-.ekimei-num polygon{stroke-dasharray:1}
-.ekimei-num span{position:relative;font-weight:700;line-height:1;font-size:11px;letter-spacing:.04em}
-.ekimei-num b{display:block;font-size:17px;letter-spacing:0;margin-top:1px}
-.ekimei-name{display:flex;flex-direction:column;align-items:center;line-height:1}
-.ekimei-kana{font-size:12px;font-weight:700;letter-spacing:.5em;margin-right:-.5em;color:var(--kon-2)}
-.ekimei-kanji{font:700 34px/1.12 var(--gothic);letter-spacing:.14em;margin-right:-.14em}
-.ekimei-roma{font-size:13px;font-weight:700;letter-spacing:.18em;margin-right:-.18em;color:var(--kon-2)}
-.ekimei-line{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--kon);color:#fff;padding:7px 14px;font-size:13px;font-weight:700;transform-origin:0 50%}
-.ekimei-line b{font-size:15px;margin:0 .35em}
-.ekimei-line span{display:flex;align-items:baseline;white-space:nowrap}
-.ekimei-line .here{position:absolute;left:50%;top:-5px;width:12px;height:12px;margin-left:-6px;background:var(--shu);border:2px solid var(--plate);border-radius:50%}
-.subline{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;padding:14px 2px 22px}
-.tagline{font-size:15px;line-height:1.55;color:var(--kon-2);max-width:56ch}
-.status{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:700;white-space:nowrap;padding:7px 14px 7px 12px;border-radius:999px;background:var(--plate);border:1px solid var(--hair)}
-.status-dot{position:relative;width:9px;height:9px;border-radius:50%;background:var(--kon-2)}
-.status[data-state=live] .status-dot{background:var(--ok)}
-.status[data-state=live] .status-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid var(--ok);opacity:0;animation:beacon 2.4s var(--ease-out) infinite}
-.status[data-state=lost]{color:var(--shu);border-color:var(--shu)}
-.status[data-state=lost] .status-dot{background:var(--shu)}
-.status[data-state=demo] .status-dot{background:var(--tenji);box-shadow:inset 0 0 0 1.5px var(--tenji-deep)}
-.status[data-state=connecting] .status-dot{animation:breathe 1.2s ease-in-out infinite alternate}
-@keyframes beacon{0%{transform:scale(.6);opacity:.8}70%,100%{transform:scale(1.6);opacity:0}}
-@keyframes breathe{to{opacity:.25}}
-
-/* ---------- view switch: a route map with three stops ---------- */
-.route{display:flex;align-items:center;margin:0;padding:0;list-style:none}
-.route li{display:flex;align-items:center}
-.route li+li::before{content:"";width:22px;height:4px;background:var(--kon);margin:0 2px}
-.route a{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:999px;color:var(--kon-2);text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap;transition:background-color .2s,color .2s}
-.route a b{font-size:15px;color:var(--kon)}
-.route a i{width:14px;height:14px;border-radius:50%;background:var(--plate);border:3px solid var(--kon);flex:none;transition:background-color .2s,transform .2s}
-.route a[aria-current=page]{color:var(--kon)}
-.route a[aria-current=page] i{background:var(--shu);border-color:var(--shu);transform:scale(1.2)}
-@media (hover:hover){.route a:not([aria-current=page]):hover{background:#E3E4E0}}
-.subline-end{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
-body[data-view=tile] .view-cluster,body[data-view=tile] .view-city,
-body[data-view=cluster] .view-tile,body[data-view=cluster] .view-city,
-body[data-view=city] .view-tile,body[data-view=city] .view-cluster{display:none!important}
-
-/* ---------- cluster: a honeycomb of tiles ---------- */
-.hive{position:relative;width:100%;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--joint);touch-action:manipulation}
-.hive canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.c-side{display:flex;flex-direction:column;gap:22px;min-width:0}
-.c-count{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:start}
-.c-count .tate{grid-row:1 / span 2;font-size:26px}
-.c-count .count{font-size:min(var(--count-max),23vw)}
-.c-pace{display:flex;align-items:baseline;gap:14px 26px;flex-wrap:wrap}
-.c-top h3,.c-pick h3{font-size:15px;line-height:1.3;margin:0 0 10px;display:flex;align-items:baseline;gap:10px}
-.c-top h3 b,.c-pick h3 em{font:600 18px/1 var(--mincho);color:var(--kon)}
-.c-pick h3 em{font:700 13px/1 var(--gothic);color:var(--shu);font-style:normal}
-.c-top ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.c-top button{display:grid;grid-template-columns:minmax(64px,9em) minmax(0,1fr) 4.5em;align-items:center;gap:12px;width:100%;padding:6px 8px;border:0;border-radius:4px;background:transparent;cursor:pointer;text-align:left;font-size:14px;font-weight:700}
-.c-top button[aria-pressed=true]{background:var(--plate);box-shadow:inset 3px 0 0 var(--shu)}
-@media (hover:hover){.c-top button:hover{background:#E3E4E0}}
-.c-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.c-bar{height:10px;background:var(--hair);border-radius:2px;overflow:hidden}
-.c-bar i{display:block;height:100%;background:var(--tenji);transform-origin:0 50%;transition:transform .6s var(--ease-out)}
-.c-n{text-align:right;color:var(--kon-2);font-variant-numeric:tabular-nums}
-.c-top-empty{font-size:14px;color:var(--kon-2);padding:6px 8px}
-.c-pick{background:var(--plate);border-radius:6px;padding:14px 16px;box-shadow:0 0 0 1px var(--hair);min-height:92px}
-.c-pick dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media (min-width:640px){.c-pick dl{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.c-pick dt{color:var(--kon-2);font-size:12px}
-.c-pick dd{font-size:20px;text-shadow:none;margin:2px 0 0}
-.c-pick-empty{color:var(--kon-2);font-size:14px}
-.c-open{display:inline-block;margin-top:10px;font-size:14px;font-weight:700;color:var(--kon);text-underline-offset:3px}
-.banner code{font-size:.92em;background:var(--paper);padding:1px 5px;border-radius:3px}
-
-/* ---------- city: waiting for the simulator ---------- */
-.city{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;background:var(--plate);border-radius:6px;box-shadow:0 0 0 1px var(--hair);padding:26px 24px}
-.city .tate{font-size:44px}
-.city h2{font-size:22px;line-height:1.3;margin:0 0 8px}
-.city p{max-width:62ch;color:var(--kon-2);line-height:1.6;margin:0 0 10px}
-.city details{margin-top:14px;font-size:14px}
-.city a{color:var(--kon);font-weight:700;text-underline-offset:3px}
-.city summary{cursor:pointer;font-weight:700}
-.city pre{background:var(--paper);border-radius:4px;padding:12px 14px;overflow:auto;font-size:12.5px;line-height:1.5}
-.city table{border-collapse:collapse;width:100%;margin-top:16px;font-size:14px}
-.city th,.city td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--hair);font-variant-numeric:tabular-nums}
-.city thead th{color:var(--kon-2);font-size:12px}
-
-/* ---------- banner ---------- */
-.banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--plate);border-left:4px solid var(--kon);border-radius:2px 6px 6px 2px;padding:12px 16px;margin:0 0 22px;font-size:15px;line-height:1.5;box-shadow:0 0 0 1px var(--hair)}
-.banner[data-kind=alert]{border-left-color:var(--shu)}
-.banner[data-kind=alert] strong{color:var(--shu)}
-.banner p{flex:1 1 280px;max-width:72ch}
-.banner a{color:inherit;text-underline-offset:3px}
-.banner-actions{display:flex;gap:8px;flex-wrap:wrap}
-
-/* ---------- vertical kanji markers ---------- */
-.tate{writing-mode:vertical-rl;font:600 21px/1 var(--mincho);letter-spacing:.28em;color:var(--kon);flex:none;margin:0;padding-top:.1em}
-.marker-en{font-size:15px;font-weight:700;line-height:1.3;color:var(--kon-2)}
-
-/* ---------- hero: the street + the live numbers ---------- */
-.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
-body[data-conn=lost] .hero,body[data-conn=lost] .denko{opacity:.45;transition:opacity .4s}
-
-.street{position:relative;width:100%;aspect-ratio:5/3;border-radius:6px;overflow:hidden;background:var(--joint);isolation:isolate}
-.street svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hexpaver{fill:var(--paver)}.hexpaver.t1{fill:#D1D2CD}.hexpaver.t2{fill:#DBDCD7}
-.ring{fill:none;stroke:var(--kon);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center}
-.ring.warm{stroke:#FFC94A;stroke-width:4}
-.plate,.tileg{transform-box:view-box;transform-origin:50% 50%}
-.street .layer{opacity:0;will-change:opacity}
-.spill{position:absolute;left:50%;top:50%;width:86%;aspect-ratio:1;border-radius:50%;opacity:0;pointer-events:none;will-change:transform,opacity;
-  background:radial-gradient(circle,rgba(255,244,205,.9),rgba(255,226,140,.42) 36%,rgba(255,226,140,0) 70%);transform:translate(-50%,-50%)}
-.halo,.hot{opacity:0}
-.hexpaver,.glint{transform-box:fill-box;transform-origin:center}
-.glint{fill:#FFF4CC}
-.sparks{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
-.spark{position:absolute;left:0;top:0;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#FFC233;box-shadow:0 0 8px 2px rgba(255,194,51,.75);opacity:0;will-change:transform,opacity}
-.spark.red{background:#FF5A3C;box-shadow:0 0 8px 2px rgba(255,90,60,.65)}
-.plus{position:absolute;top:.2em;font-weight:700;font-size:30px;line-height:1;color:var(--shu);opacity:0;pointer-events:none;font-variant-numeric:tabular-nums;will-change:transform,opacity}
-.oto{position:absolute;z-index:4;pointer-events:none;font:800 38px/1 var(--gothic);color:var(--kon);letter-spacing:.02em;white-space:nowrap;
-  -webkit-text-stroke:7px var(--plate);paint-order:stroke fill;opacity:0;will-change:transform,opacity}
-.oto::before{content:"";position:absolute;left:50%;top:50%;width:2.6em;height:2.6em;margin:-1.3em 0 0 -1.3em;z-index:-1;background:#FFD34D;
-  clip-path:polygon(50% 0,59% 30%,85% 12%,72% 40%,100% 45%,73% 58%,90% 85%,60% 70%,50% 100%,41% 71%,12% 88%,28% 59%,0 50%,27% 41%,13% 14%,41% 30%)}
-.oto.big{font-size:52px;color:var(--shu)}
-.hanko{position:absolute;z-index:3;right:2%;top:30%;display:flex;align-items:center;justify-content:center;width:104px;height:104px;border:5px solid var(--shu);border-radius:12px;
-  color:var(--shu);background:rgba(250,250,248,.3);font:800 22px/1.05 var(--mincho);writing-mode:vertical-rl;letter-spacing:.06em;pointer-events:none;
-  box-shadow:inset 0 0 0 2px rgba(250,250,248,.6);opacity:0;will-change:transform,opacity}
-.hanko.long{font-size:19px}
-.hanko.short{font-size:36px;letter-spacing:.12em}
-.street-hint{position:absolute;left:14px;bottom:12px;z-index:3;font-size:13px;font-weight:700;color:var(--kon);background:rgba(250,250,248,.86);padding:4px 10px;border-radius:999px;transition:opacity .5s}
-
-.live{display:flex;flex-direction:column;gap:22px;min-width:0}
-.count-block{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:start}
-.count-block .tate{grid-row:1 / span 2;font-size:26px}
-.count{margin-top:6px;white-space:nowrap;overflow:hidden;font-weight:700;font-size:var(--count-max);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-#count{display:inline-flex;align-items:flex-start}
-.dg{display:inline-block;height:1.08em;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent)}
-.reel{display:block;transition:transform .8s var(--ease-out);will-change:transform}
-.reel i{display:block;height:1.08em;line-height:1.08em;font-style:normal;text-align:center}
-.sep{display:inline-block;line-height:1.08em;width:.26em;font-weight:400;color:var(--kon-2)}
-
-.pace{display:flex;align-items:baseline;gap:14px 26px;flex-wrap:wrap}
-.spm{display:flex;align-items:baseline;gap:8px}
-.spm b{font-size:44px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.spm span{font-size:15px;color:var(--kon-2);line-height:1.2}
-.source{font-size:14px;line-height:1.4;color:var(--kon-2)}
-
-.recent{min-width:0}
-.recent-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;line-height:1.3;color:var(--kon-2);margin-bottom:10px}
-.recent-head b{font-size:14px;color:var(--kon);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bars{position:relative;height:76px;border-bottom:1.5px solid var(--kon)}
-.track{position:absolute;inset:0 0 0 0;display:flex;align-items:flex-end;gap:3px}
-.bar{transform-origin:50% 100%;flex:1 1 0;min-width:0;height:0;background:#8E97A8;border-radius:2px 2px 0 0;transition:height .6s var(--ease-out),background-color .6s}
-.bar.is-new{background:var(--shu)}
-.thresh{position:absolute;left:0;right:0;bottom:10%;border-top:1px dashed var(--kon-2);pointer-events:none;transition:bottom .6s var(--ease-out);z-index:1}
-.thresh span,.scale{position:absolute;left:0;font-size:11px;line-height:1;color:var(--kon-2);background:var(--paper);padding:2px 6px 2px 0}
-.thresh span{bottom:3px}
-.scale{top:0;z-index:1}
-.bars-empty{position:absolute;inset:0 0 14px;display:grid;place-items:center;font-size:14px;color:var(--kon-2);text-align:center}
-
-/* ---------- readings: an amber LED station board (電光掲示板) ---------- */
-.denko{position:relative;margin-top:34px;background:#15223B;color:#FFB224;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 10px 30px -18px rgba(21,34,59,.6)}
-.denko::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,transparent 55%,rgba(21,34,59,.55) 62%) 0 0/3px 3px}
-.denko-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 18px 0;color:#8FA2C4;font-size:13px;font-weight:700}
-.denko-head b{color:#fff;font-size:15px;margin-right:.6em}
-.denko dl{display:grid;grid-template-columns:minmax(0,1fr);padding:4px 18px 10px}
-.denko dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px dashed rgba(143,162,196,.25)}
-.denko dl>div:last-child{border-bottom:0}
-dt{font-size:13px;font-weight:700;color:#8FA2C4;line-height:1.35}
-dt span{display:block;color:#C9D3E6;font-size:14px}
-dd{font-size:30px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 8px rgba(255,178,36,.55),0 0 1px #FFD27A}
-dd small{font-size:.5em;font-weight:700;color:#D99A2B;margin-left:5px}
-.ticker{position:relative;overflow:hidden;border-top:1px solid rgba(143,162,196,.22);padding:9px 0;font-size:15px;font-weight:700;white-space:nowrap;text-shadow:0 0 6px rgba(255,178,36,.5)}
-.ticker-track{display:inline-flex;animation:ticker 48s linear infinite;will-change:transform}
-.ticker-track span{padding-right:3em}
-.ticker-track i{font-style:normal;color:#8FA2C4;margin-left:.8em}
-@keyframes ticker{to{transform:translateX(-50%)}}
-
-/* ---------- footer ---------- */
-.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 20px;margin-top:30px;padding-top:16px;border-top:1px solid var(--hair);font-size:14px;color:var(--kon-2)}
-.foot-meta{display:flex;flex-wrap:wrap;gap:4px 22px}
-.foot-meta b{color:var(--kon);font-weight:700}
-.foot-actions{display:flex;gap:8px;align-items:center}
-.btn{font-weight:700;font-size:15px;line-height:1;min-height:44px;padding:0 16px;border-radius:4px;border:1.5px solid var(--kon);background:transparent;cursor:pointer;white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s,transform .12s}
-.btn:active{transform:scale(.96)}
-.btn-primary{background:var(--kon);color:#fff}
-.btn-quiet{border-color:transparent;color:var(--kon-2);text-decoration:underline;text-underline-offset:3px;padding:0 10px}
-.btn[data-confirm]{background:var(--shu);border-color:var(--shu);color:#fff}
-.btn:disabled{opacity:.5;cursor:default}
-@media (hover:hover){
-  .btn:not(.btn-primary):not([data-confirm]):hover{background:#E6E7E3}
-  .btn-primary:hover{background:#2A3E63}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 16px/1.5 var(--sans); font-kerning: normal;
+  min-height: 100vh; min-height: 100dvh;
+  display: grid; grid-template-rows: auto 1fr;
 }
-:focus-visible{outline:2.5px solid var(--kon);outline-offset:3px}
+[lang="ja"] { font-family: var(--jp); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-/* ---------- tablet ---------- */
-@media (min-width:640px){
-  .denko dl{grid-template-columns:repeat(3,minmax(0,1fr));padding:6px 4px 14px}
-  .denko dl>div{display:block;padding:4px 18px;border-bottom:0;border-left:1px dashed rgba(143,162,196,.25)}
-  .denko dl>div:first-child{border-left:0}
-  dd{font-size:40px;margin-top:8px}
-  .ekimei-kanji{font-size:44px}
-  .ekimei-line{font-size:14px;padding:8px 20px}
+/* ---------- masthead ---------- */
+.mast {
+  height: var(--mast-h); padding: 0 clamp(16px, 3vw, 40px);
+  display: flex; align-items: center; gap: 24px;
+  border-bottom: 1px solid var(--rule); background: var(--paper);
+  position: relative; z-index: 3;
 }
+.brand { display: flex; align-items: baseline; gap: 14px; color: inherit; text-decoration: none; }
+.brand-ja { font-size: 26px; font-weight: 700; letter-spacing: .06em; line-height: 1; }
+.brand-en { font-size: 16px; font-weight: 600; font-stretch: 92%; color: var(--ink-2); }
+.mast-note { margin: 0 0 0 auto; color: var(--ink-2); font-size: 15px; }
 
-/* ---------- laptop / projector ---------- */
-@media (min-width:960px){
-  :root{--count-max:210px}
-  .wrap{padding:24px 36px 24px}
-  .ekimei-board{padding:18px 24px 14px;gap:22px}
-  .ekimei-kanji{font-size:52px}
-  .ekimei-num{width:60px;height:53px}
-  .oto{font-size:46px}.oto.big{font-size:64px}
-  .hanko{width:124px;height:124px;font-size:26px}.hanko.long{font-size:22px}.hanko.short{font-size:44px}
-  .hero{grid-template-columns:minmax(340px,500px) minmax(0,1fr);gap:48px;align-items:stretch}
-  .street{aspect-ratio:1}
-  .live{justify-content:space-between;padding:4px 0 0}
-  .count-block .tate{font-size:30px}
-  .spm b{font-size:52px}
-  .bars{height:92px}
-  dd{font-size:46px}
-}
-@media (min-width:960px){
-  .c-hero{grid-template-columns:minmax(360px,560px) minmax(0,1fr);gap:48px;align-items:start}
-  .c-count .tate{font-size:30px}
-}
-@media (min-width:960px) and (max-height:820px){:root{--count-max:176px}.hero{grid-template-columns:minmax(320px,440px) minmax(0,1fr)}.bars{height:72px}}
+/* ---------- stage: map with a panel that flies out of it ---------- */
+.stage { position: relative; overflow: hidden; min-height: 520px; }
+.map { position: absolute; inset: 0; background: var(--land); overflow: hidden; }
+.map-move { position: absolute; inset: 0; transition: transform .6s var(--ease); }
+#mapSvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+.m-water { fill: var(--water); }
+.m-river { fill: none; stroke: var(--water); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.m-park { fill: var(--park); }
+.m-island { fill: var(--land); }
+.m-airport { fill: #E2E5E0; }
+.m-rail { fill: none; stroke: #B9BFB8; stroke-width: 2.5; stroke-dasharray: 10 6; }
+.m-st { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.m-st.case { stroke: var(--casing); stroke-width: 9; }
+.m-st.road { stroke: #FFFFFF; stroke-width: 6; }
+.m-st.case.minor { stroke-width: 6; }
+.m-st.road.minor { stroke-width: 3.5; }
+.m-st.case.hwy { stroke-width: 12; }
+.m-st.road.hwy { stroke: #F7F3E6; stroke-width: 8; }
+.m-line { fill: none; stroke: var(--line); stroke-width: 9; stroke-linecap: round; }
+.m-lbl { font: 500 12.5px var(--sans); fill: var(--ink-3); paint-order: stroke; stroke: var(--land); stroke-width: 4px; stroke-linejoin: round; }
+.m-lbl.water { fill: #5E7E90; stroke: var(--water); font-size: 15px; font-weight: 600; }
+.m-lbl.water tspan.ja { font-family: var(--jp); font-size: 13px; font-weight: 500; }
+.m-lbl.isl { font-size: 12px; }
 
-@media (prefers-reduced-motion:reduce){
-  .reel,.bar,.thresh,.street-hint,.btn{transition:none}
-  .btn:active{transform:none}
-  .ticker-track{animation:none}
-  .c-bar i,.route a,.route a i{transition:none}
-  .status[data-state=connecting] .status-dot,.status[data-state=live] .status-dot::after{animation:none}
-  body[data-conn=lost] .hero{transition:none}
+/* nodes on the map: real buttons laid over the drawing */
+.nodes { position: absolute; inset: 0; pointer-events: none; }
+.node {
+  position: absolute; pointer-events: auto; transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px; margin: 0; border: 0; background: none; cursor: pointer; text-align: left;
+  border-radius: 999px;
+}
+.node .dot {
+  flex: none; width: 20px; height: 20px; border-radius: 50%;
+  background: #FFFFFF; border: 5px solid var(--line);
+  transition: transform .25s var(--ease), background-color .25s;
+}
+.node .lbl {
+  position: absolute; left: 32px; top: 50%; transform: translateY(-50%);
+  display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  font-size: 14px; font-weight: 600; line-height: 1.2;
+  background: rgba(255,255,255,.92); padding: 3px 8px 3px 3px; border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(24,33,44,.08);
+}
+.code {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 30px; padding: 2px 4px 1px; border-radius: 5px; border: 2px solid var(--line);
+  color: var(--line); background: #FFFFFF; line-height: 1; font-weight: 700;
+}
+.code small { font-size: 9px; letter-spacing: .04em; }
+.code b { font-size: 13px; font-stretch: 88%; }
+.node:hover .dot, .node:focus-visible .dot { transform: scale(1.15); }
+.node[aria-pressed="true"] .dot { background: var(--line); transform: scale(1.2); }
+.node[aria-pressed="true"] .lbl { box-shadow: 0 0 0 2px var(--line); }
+.node.is-dim { opacity: .55; }
+/* 現在地: the physical tiles */
+.node.here .dot { width: 22px; height: 22px; background: var(--here); border: 4px solid #FFFFFF; box-shadow: 0 0 0 2px var(--here); }
+.node.here .lbl { flex-direction: column; align-items: flex-start; gap: 1px; padding: 4px 9px; left: 34px; }
+.here-ja { color: var(--here); font-family: var(--jp); font-size: 13px; font-weight: 700; letter-spacing: .08em; }
+.here-st { font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+.node.here[data-conn="off"] .dot { background: #FFFFFF; box-shadow: 0 0 0 2px var(--here); border-color: #FFFFFF; outline: 3px dashed var(--here); outline-offset: -1px; }
+.node.here[aria-pressed="true"] .lbl { box-shadow: 0 0 0 2px var(--here); }
+.node .ping { position: absolute; left: 6px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; border: 2px solid var(--here); opacity: 0; pointer-events: none; }
+
+.map-key {
+  position: absolute; left: clamp(16px, 3vw, 40px); bottom: 20px; z-index: 2; margin: 0; padding: 14px 16px;
+  background: rgba(255,255,255,.94); border-radius: 8px; box-shadow: 0 0 0 1px rgba(24,33,44,.08);
+  font-size: 14px; line-height: 1.4; max-width: 340px;
+  transition: opacity .3s;
+}
+.map-key p { margin: 0; }
+.map-key .k { display: flex; gap: 10px; align-items: center; }
+.map-key .k + .k { margin-top: 8px; }
+.key-line { flex: none; width: 28px; height: 6px; border-radius: 3px; background: var(--line); position: relative; }
+.key-line::after { content: ""; position: absolute; left: 8px; top: -4px; width: 14px; height: 14px; border-radius: 50%; background: #FFF; border: 3px solid var(--line); box-sizing: border-box; }
+.key-here { flex: none; width: 28px; display: flex; justify-content: center; }
+.key-here::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--here); border: 3px solid #FFF; box-shadow: 0 0 0 1.5px var(--here); }
+.map-key .note { margin-top: 10px; color: var(--ink-3); font-size: 13px; }
+.k-sub { color: var(--ink-2); }
+
+/* ---------- the panel ---------- */
+.panel {
+  position: absolute; top: 0; right: 0; bottom: 0; width: var(--panel-w); z-index: 4;
+  background: var(--paper); box-shadow: -1px 0 0 var(--rule), -24px 0 48px -32px rgba(24,33,44,.35);
+  display: flex; flex-direction: column;
+}
+.panel-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 28px 32px; }
+
+/* station name sign (駅名標) */
+.sign { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 22px 0 16px; }
+.badge {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 56px; height: 56px; border-radius: 10px; border: 4px solid var(--line); color: var(--line);
+  line-height: 1; font-weight: 700;
+}
+.badge small { font-size: 12px; letter-spacing: .04em; }
+.badge b { font-size: 24px; font-stretch: 84%; }
+.badge.here { border-color: var(--here); color: #FFFFFF; background: var(--here); font-family: var(--jp); font-size: 13px; letter-spacing: .06em; }
+.sign-ja { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .14em; color: var(--ink-2); }
+.sign h2 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 700; font-stretch: 88%; letter-spacing: -.005em; outline: none; }
+.sign-sub { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
+.close { align-self: start; width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--ink-2); }
+.close:hover { background: var(--land); color: var(--ink); }
+.sign-bar {
+  display: flex; justify-content: space-between; align-items: stretch; min-height: 40px;
+  background: var(--line); color: #FFFFFF; border-radius: 4px; margin: 0 -28px; padding: 0 12px;
+}
+.sign-bar.here { background: var(--here); }
+.nb { display: flex; align-items: center; gap: 8px; border: 0; background: none; color: #FFFFFF; cursor: pointer; padding: 6px 8px; font-size: 14px; font-weight: 600; }
+.nb[disabled] { visibility: hidden; }
+.nb:hover .nb-en { text-decoration: underline; text-underline-offset: 3px; }
+.nb:focus-visible { outline-color: #FFFFFF; outline-offset: -3px; }
+.nb::before, .nb.next::after { content: ""; border: 6px solid transparent; }
+.nb.prev::before { border-right: 8px solid currentColor; border-left: 0; }
+.nb.next::before { display: none; }
+.nb.next::after { border-left: 8px solid currentColor; border-right: 0; }
+.nb-ja { font-size: 13px; opacity: .85; }
+.bar-note { align-self: center; font-size: 14px; font-weight: 600; padding: 0 8px; }
+.bar-note [lang="ja"] { letter-spacing: .08em; margin-right: 8px; }
+
+/* the tiles, set into the street */
+.t3d { position: relative; height: clamp(230px, 34vh, 330px); margin: 0 -28px; overflow: hidden; perspective: 900px; background: var(--paper); }
+.plane, .fly .plane {
+  position: absolute; width: 170%; height: 230%; left: -35%; top: -65%;
+  transform: rotateX(54deg) rotateZ(-14deg); transform-origin: 50% 50%;
+  -webkit-mask-image: radial-gradient(closest-side, #000 34%, rgba(0,0,0,.55) 58%, transparent 86%);
+          mask-image: radial-gradient(closest-side, #000 34%, rgba(0,0,0,.55) 58%, transparent 86%);
+}
+.plane canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fly { position: fixed; z-index: 9; pointer-events: none; perspective: 900px; }
+.fly .plane { transform: none; }
+
+.status { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
+.status i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.status[data-state="live"] i { background: var(--line); }
+.status[data-state="sim"] i { background: transparent; box-shadow: inset 0 0 0 2px var(--line); }
+.status[data-state="lost"] i { background: var(--here); }
+
+.banner { margin: 14px 0 0; padding: 14px 16px; border-radius: 8px; background: #F3F5F2; border-left: 4px solid var(--ink-3); font-size: 15px; }
+.banner[data-kind="alert"] { background: #FCEFEE; border-left-color: var(--here); }
+.banner p { margin: 0; }
+.banner code { font-size: 13px; background: rgba(24,33,44,.06); padding: 1px 4px; border-radius: 3px; }
+.banner a { color: inherit; }
+.banner-act { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+.btn {
+  min-height: 42px; padding: 0 18px; border-radius: 6px; border: 2px solid var(--ink); background: var(--ink); color: #FFFFFF;
+  font-weight: 600; font-size: 15px; cursor: pointer;
+}
+.btn:hover { background: #2A3646; border-color: #2A3646; }
+.btn-quiet { background: transparent; color: var(--ink); }
+.btn-quiet:hover { background: var(--land); border-color: var(--ink); }
+.btn[data-confirm] { background: var(--here); border-color: var(--here); }
+
+/* essential figures */
+.key { margin-top: 22px; }
+.count-lbl, .trio dt, .more figcaption, .facts dt { font-size: 14px; color: var(--ink-2); }
+.count-lbl [lang="ja"], .trio dt [lang="ja"] { font-weight: 700; color: var(--ink); margin-right: 6px; letter-spacing: .06em; }
+.count-n {
+  display: block; font-size: clamp(56px, 6.2vw, 84px); line-height: 1; font-weight: 700; font-stretch: 82%;
+  letter-spacing: -.01em; font-variant-numeric: tabular-nums; margin-top: 4px; white-space: nowrap;
+}
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--rule); }
+.trio div { min-width: 0; }
+.trio dt { line-height: 1.3; }
+.trio dt [lang="ja"] { display: block; margin-bottom: 2px; }
+.trio dd { margin: 6px 0 0; font-size: 30px; line-height: 1; font-weight: 700; font-stretch: 88%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trio dd small { font-size: 15px; font-weight: 600; color: var(--ink-2); margin-left: 3px; font-stretch: 100%; }
+
+/* less important: kept small and quiet */
+.more { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.more figure { margin: 0 0 22px; }
+.more figcaption { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.more figcaption b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+#spark { display: block; width: 100%; height: 56px; overflow: visible; }
+.sp-area { fill: var(--line-soft); }
+.sp-line { fill: none; stroke: var(--line); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.sp-base { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.empty { margin: 0; font-size: 14px; color: var(--ink-3); }
+.peaks-box { position: relative; height: 48px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--rule); }
+.peaks-box i { flex: 1; background: #A9B1BA; border-radius: 1px 1px 0 0; min-height: 0; }
+.peaks-box i.is-new { background: var(--amber); }
+.peaks-box .thr { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--ink-3); }
+.facts { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0; font-size: 15px; }
+.facts dt { font-size: 15px; }
+.facts dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--rule); }
+
+/* ---------- narrow screens: the map above, the panel as a sheet ---------- */
+@media (max-width: 899px) {
+  :root { --mast-h: 56px; }
+  .brand-ja { font-size: 22px; }
+  .mast-note { display: none; }
+  .stage { min-height: 0; height: calc(100dvh - var(--mast-h)); }
+  .map-key { left: 12px; right: 12px; bottom: 12px; max-width: none; font-size: 13px; padding: 10px 12px; }
+  .map-key .note { display: none; }
+  .panel {
+    top: auto; left: 0; width: auto; height: min(80%, 760px);
+    border-radius: 14px 14px 0 0; box-shadow: 0 -1px 0 var(--rule), 0 -20px 40px -24px rgba(24,33,44,.4);
+  }
+  .panel-scroll { padding: 0 20px 28px; }
+  .sign-bar, .t3d { margin: 0 -20px; }
+  .sign { padding-top: 14px; }
+  .sign h2 { font-size: 26px; }
+  .trio dd { font-size: 24px; }
+  .m-lbl { font-size: 15px; }
+  .m-lbl.water { font-size: 17px; }
+  .node .lbl { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-move, .node .dot { transition: none; }
 }
 </style>
 </head>
-<body data-conn="connecting">
-<script>
-// The URL picks the view: ?view=tile|cluster|city, or the data source implies it (?cluster= / ?tiles= / ?city=).
-(function () {
-  var q = new URLSearchParams(location.search), v = q.get('view');
-  if (['tile', 'cluster', 'city'].indexOf(v) < 0) v = q.has('cluster') || q.has('tiles') ? 'cluster' : q.has('city') ? 'city' : 'tile';
-  document.body.dataset.view = v;
-})();
-</script>
-<div class="wrap">
-<header class="ekimei">
-  <div class="ekimei-board">
-    <span class="ekimei-num" aria-hidden="true"><svg viewBox="0 0 60 53"><polygon pathLength="1" points="58,26.5 44,51 16,51 2,26.5 16,2 44,2" fill="#FAFAF8" stroke="#1D2D4A" stroke-width="3" stroke-linejoin="round"/></svg><span>NT<b id="ekiNum">01</b></span></span>
-    <h1 class="ekimei-name"><span class="ekimei-kana" lang="ja">にほんのタイル</span><span class="ekimei-kanji" lang="ja">日本のタイル</span><span class="ekimei-roma">Nihon no Tairu</span></h1>
-  </div>
-  <div class="ekimei-line" aria-hidden="true">
-    <span>&larr;<b lang="ja">あるく</b>Aruku</span>
-    <i class="here"></i>
-    <span><b lang="ja">でんき</b>Denki&rarr;</span>
-  </div>
+<body>
+<header class="mast">
+  <a class="brand" href="./">
+    <span class="brand-ja" lang="ja">日本のタイル</span>
+    <span class="brand-en">Nihon no Tairu</span>
+  </a>
+  <p class="mast-note">Footstep energy on Toronto streets</p>
 </header>
-<div class="subline">
-  <p class="tagline view-tile">Nihon no Tairu: a sidewalk tile that lights itself and counts the people walking over it. No wiring, no batteries.</p>
-  <p class="tagline view-cluster">A street of Nihon no Tairu tiles. Every hex is a tile: it lights when someone steps on it and glows warmer the busier it gets.</p>
-  <p class="tagline view-city">Every district's tiles at once, from the city simulator.</p>
-  <div class="subline-end">
-  <nav aria-label="View"><ol class="route" id="route">
-    <li><a data-view="tile" href="?view=tile"><i></i><b lang="ja">一枚</b>Tile</a></li>
-    <li><a data-view="cluster" href="?view=cluster"><i></i><b lang="ja">群</b>Cluster</a></li>
-    <li><a data-view="city" href="?view=city"><i></i><b lang="ja">街</b>City</a></li>
-  </ol></nav>
-  <p class="status" id="status" data-state="connecting" role="status"><span class="status-dot" aria-hidden="true"></span><span id="statusText">Connecting to the tile</span></p>
-  </div>
-</div>
 
-<div class="banner" id="banner" hidden>
-  <p id="bannerText"></p>
-  <div class="banner-actions"><button type="button" class="btn btn-primary" id="usbBtn" hidden>Connect USB</button><button type="button" class="btn" id="wifiBtn" hidden>Use WiFi</button></div>
-</div>
-
-<main class="view-tile" id="tileMain">
-  <section class="hero" aria-label="Live from the tile">
-    <div class="street" id="street" aria-hidden="true">
-      <svg id="streetSvg" viewBox="-300 -300 600 600" preserveAspectRatio="xMidYMid slice"></svg>
-      <p class="street-hint" id="hint">Step on the white tile</p>
+<main class="stage" id="stage">
+  <section class="map" id="map" aria-label="Map of downtown Toronto with the tile clusters">
+    <div class="map-move" id="mapMove">
+      <svg id="mapSvg" viewBox="0 0 1000 720" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+        <!-- schematic, not to scale; the grid is drawn upright, as transit maps of Toronto do -->
+        <path class="m-water" d="M-3000 545 L20 545 L90 550 L140 560 L160 586 L200 593 L222 571 L242 556 L300 546 L360 540 L520 542 L600 540 L660 543 L720 548 L760 556 L792 561 L832 569 L846 602 L900 642 L962 652 L1000 641 L4000 641 L4000 4000 L-3000 4000 Z"/>
+        <path class="m-island" d="M262 590 L330 584 L345 600 L420 615 L520 628 L610 632 L690 628 L736 620 L745 633 L700 651 L600 668 L500 672 L420 664 L350 648 L300 630 L262 615 Z"/>
+        <path class="m-airport" d="M268 594 L326 589 L338 603 L330 616 L300 622 L270 611 Z"/>
+        <path class="m-river" d="M938 -40 C928 60 900 140 912 230 C924 320 902 400 914 470 C922 520 890 548 846 566"/>
+        <rect class="m-park" x="150" y="294" width="40" height="55" rx="3"/>
+        <ellipse class="m-park" cx="515" cy="168" rx="20" ry="42"/>
+        <rect class="m-park" x="448" y="295" width="26" height="17" rx="2"/>
+        <rect class="m-park" x="734" y="221" width="26" height="24" rx="2"/>
+        <rect class="m-park" x="770" y="354" width="30" height="20" rx="2"/>
+        <path class="m-rail" d="M-200 472 L300 468 L520 462 L640 458 L760 470 L1200 506"/>
+        <g id="streets"></g>
+        <path class="m-line" d="M359 523 L359 78"/>
+        <g id="labels">
+          <text class="m-lbl water" x="470" y="592">Lake Ontario <tspan class="ja" lang="ja" dx="6">オンタリオ湖</tspan></text>
+          <text class="m-lbl isl" x="430" y="652">Toronto Islands</text>
+        </g>
+      </svg>
+      <div class="nodes" id="nodes"></div>
     </div>
+    <div class="map-key" id="mapKey">
+      <p class="k"><span class="key-line" aria-hidden="true"></span><span>Spadina Ave clusters<span class="k-sub" id="cityState">, simulated</span></span></p>
+      <p class="k"><span class="key-here" aria-hidden="true"></span><span><span lang="ja">現在地</span> Our demo tiles, live from the hardware</span></p>
+      <p class="note">Select a cluster to see its tiles. Map is schematic, not to scale.</p>
+    </div>
+  </section>
 
-    <div class="live">
-      <div class="count-block">
-        <p class="tate" lang="ja" aria-hidden="true">歩数</p>
-        <h2 class="marker-en">Steps counted</h2>
-        <p class="count" id="countBox" role="img" aria-label="0"><span id="count"></span></p>
-      </div>
-      <div class="pace">
-        <p class="spm"><b id="spm">0</b><span>steps per minute</span></p>
-        <p class="source" id="source">Waiting for the first step</p>
-      </div>
-      <div class="recent">
-        <div class="recent-head"><span>Peak voltage of each recent step</span><b id="liveV"></b></div>
-        <div class="bars" id="bars">
-          <div class="track" id="track"></div>
-          <span class="scale" id="scale">10 V</span>
-          <div class="thresh" id="thresh"><span id="threshLabel">1.0 V step threshold</span></div>
-          <p class="bars-empty" id="barsEmpty">Each step shows up here as one bar.</p>
+  <aside class="panel" id="panel" hidden aria-labelledby="pName">
+    <div class="panel-scroll" id="panelScroll">
+      <header class="sign">
+        <span class="badge" id="pBadge"></span>
+        <div>
+          <p class="sign-ja" lang="ja" id="pJa"></p>
+          <h2 id="pName" tabindex="-1"></h2>
+          <p class="sign-sub" id="pSub"></p>
         </div>
+        <button type="button" class="close" id="pClose" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <nav class="sign-bar" id="pBar" aria-label="Neighbouring clusters">
+        <button type="button" class="nb prev" id="pPrev"><span class="nb-ja" lang="ja"></span><span class="nb-en"></span></button>
+        <span class="bar-note" id="pBarNote" hidden></span>
+        <button type="button" class="nb next" id="pNext"><span class="nb-ja" lang="ja"></span><span class="nb-en"></span></button>
+      </nav>
+
+      <div class="t3d" id="t3d" role="img" aria-label="">
+        <div class="plane" id="plane"><canvas id="cvS"></canvas><canvas id="cvL"></canvas></div>
+      </div>
+      <p class="status" id="pStatus" aria-live="polite"><i></i><span id="pStatusText"></span></p>
+      <div class="banner" id="banner" hidden>
+        <p id="bannerText"></p>
+        <div class="banner-act"><button type="button" class="btn" id="usbBtn">Connect USB</button><button type="button" class="btn btn-quiet" id="wifiBtn">Use WiFi</button></div>
+      </div>
+
+      <section class="key" aria-label="Main figures">
+        <p class="count-lbl" style="margin:0"><span lang="ja">歩数</span>Steps counted</p>
+        <span class="count-n" id="kCount">0</span>
+        <dl class="trio">
+          <div><dt><span lang="ja">毎分</span>Steps per minute</dt><dd id="kSpm">0</dd></div>
+          <div><dt><span lang="ja">発電</span>Power, last minute</dt><dd id="kPow">0</dd></div>
+          <div><dt><span lang="ja">累計</span>Energy collected</dt><dd id="kTot">0</dd></div>
+        </dl>
+      </section>
+
+      <section class="more" aria-label="More figures">
+        <figure>
+          <figcaption><span>Steps per minute, last 10 minutes</span><b id="sparkNow"></b></figcaption>
+          <svg id="spark" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <p class="empty" id="sparkEmpty">Collecting: one reading every 5 seconds.</p>
+        </figure>
+        <figure id="peaksFig" hidden>
+          <figcaption><span>Peak voltage of recent steps</span><b id="liveV"></b></figcaption>
+          <div class="peaks-box" id="peaks"><span class="thr" id="thr"></span></div>
+        </figure>
+        <dl class="facts" id="facts"></dl>
+      </section>
+
+      <div class="actions" id="actions" hidden>
+        <button type="button" class="btn btn-quiet" id="simBtn">Test step</button>
+        <button type="button" class="btn" id="resetBtn">Reset count</button>
       </div>
     </div>
-  </section>
-
-  <section class="denko" aria-label="Last step and totals">
-    <div class="denko-head"><span><b lang="ja">発電</b>Generated by the tile</span><span lang="ja">足元にご注意</span></div>
-    <dl>
-      <div><dt><span lang="ja">ピーク電圧</span>Last step peak</dt><dd id="peak">–</dd></div>
-      <div><dt><span lang="ja">発電量</span>Last step energy</dt><dd id="energy">–</dd></div>
-      <div><dt><span lang="ja">累計</span>Energy collected</dt><dd id="total">0<small>mJ</small></dd></div>
-    </dl>
-    <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
-  </section>
+  </aside>
 </main>
-
-<main class="view-cluster" id="clusterMain">
-  <section class="hero c-hero" aria-label="Live from the cluster">
-    <div class="hive" id="hive" role="img" aria-label="Honeycomb of tiles"><canvas id="hiveStatic"></canvas><canvas id="hiveLive"></canvas></div>
-    <div class="c-side">
-      <div class="c-count">
-        <p class="tate" lang="ja" aria-hidden="true">歩数</p>
-        <h2 class="marker-en">Steps across the cluster</h2>
-        <p class="count" role="img" aria-label="0 steps"><span id="cCount">0</span></p>
-      </div>
-      <div class="c-pace">
-        <p class="spm"><b id="cSpm">0</b><span>steps per minute</span></p>
-        <p class="source" id="cActive"></p>
-      </div>
-      <div class="c-top">
-        <h3><b lang="ja">混雑</b>Busiest tiles this minute</h3>
-        <ol id="cTop"></ol>
-        <p class="c-top-empty" id="cTopEmpty">Nobody has stepped on the cluster this minute.</p>
-      </div>
-      <div class="c-pick" id="cPick" aria-live="polite"></div>
-    </div>
-  </section>
-  <section class="denko" aria-label="Cluster totals">
-    <div class="denko-head"><span><b lang="ja">発電</b>Generated by the cluster</span><span lang="ja">足元にご注意</span></div>
-    <dl>
-      <div><dt><span lang="ja">稼働</span>Tiles online</dt><dd id="cOnline">–</dd></div>
-      <div><dt><span lang="ja">累計</span>Energy collected</dt><dd id="cTotal">–</dd></div>
-      <div><dt><span lang="ja">出力</span>Average power, last minute</dt><dd id="cPower">–</dd></div>
-    </dl>
-    <div class="ticker" aria-hidden="true"><div class="ticker-track" id="cTicker"></div></div>
-  </section>
-</main>
-
-<main class="view-city" id="cityMain">
-  <section class="city" aria-labelledby="cityHead">
-    <p class="tate" lang="ja" aria-hidden="true">街</p>
-    <div>
-      <h2 id="cityHead">Citywide view</h2>
-      <p>This view will map every district's tiles at once: where people walk, and how much power each part of the city makes.
-         It reads the city simulator's feed. Open it with <code>?city=&lt;simulator address&gt;</code>; until the map lands, districts are listed below.</p>
-      <p>Until then, <a href="?view=cluster&amp;demo=1">watch a simulated street of tiles</a> in the cluster view.</p>
-      <table id="cityTable" hidden>
-        <thead><tr><th scope="col">District</th><th scope="col">Tiles active</th><th scope="col">Steps</th><th scope="col">Per minute</th><th scope="col">Energy</th></tr></thead>
-        <tbody id="cityRows"></tbody>
-      </table>
-      <details>
-        <summary>What the simulator sends</summary>
-        <pre>GET /api/city
-{
-  "name": "Sim city",
-  "uptime_s": 3600,
-  "districts": [
-    { "id": "shibuya", "name": "Shibuya", "name_ja": "渋谷",
-      "x": 0.42, "y": 0.61,          // place on the map, 0..1
-      "tiles": 1200, "active_tiles": 860,
-      "count": 1843220, "spm": 5120, "total_energy_mj": 55296600 }
-  ]
-}</pre>
-      </details>
-    </div>
-  </section>
-</main>
-
-<div class="sparks view-tile" id="sparks" aria-hidden="true"></div>
-<footer class="foot">
-  <p class="foot-meta"><span>Nihon no Tairu, Hack the Ridge 2026</span><span>Mode <b id="modeLabel">WiFi</b></span><span id="uptime"></span></p>
-  <div class="foot-actions">
-    <button type="button" class="btn btn-quiet" id="simBtn">Test step</button>
-    <button type="button" class="btn" id="resetBtn">Reset count</button>
-  </div>
-</footer>
-</div>
 
 <script>
 (() => {
 'use strict';
-// the route map: each stop keeps the data source (and demo) of the view it leads to
-(function routeLinks() {
-  const q = new URLSearchParams(location.search), view = document.body.dataset.view;
-  const mem = (k) => { try { return localStorage.getItem('steptile.' + k); } catch (e) { return null; } };
-  ['tile', 'cluster', 'tiles', 'city'].forEach((k) => { if (q.has(k)) try { localStorage.setItem('steptile.' + k, q.get(k)); } catch (e) {} });
-  // a source in the URL wins; otherwise the last one used in that view, so hopping between views keeps each one connected
-  const keep = (k) => q.has(k) ? q.get(k) : (k === 'demo' ? null : mem(k));
-  const first = (keep('tiles') || '').split(',')[0];
-  const urls = {
-    tile: { tile: keep('tile') || first || null },
-    cluster: q.has('tiles') ? { tiles: q.get('tiles') } : { cluster: keep('cluster'), tiles: keep('cluster') ? null : keep('tiles') },
-    city: { city: keep('city') }
-  };
-  document.querySelectorAll('#route a').forEach((a) => {
-    const v = a.dataset.view, p = new URLSearchParams({ view: v });
-    Object.entries(urls[v]).forEach(([k, val]) => { if (val) p.set(k, val); });
-    if (keep('demo')) p.set('demo', keep('demo'));
-    a.href = '?' + p.toString();
-    if (v === view) a.setAttribute('aria-current', 'page');
-  });
-})();
-if (document.body.dataset.view !== 'tile') return;    // the cluster and city views run their own script below
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = () => reduceMQ.matches;
-
-const POLL_MS = 150, RETRY_MS = 1000, TIMEOUT_MS = 1500, BAR_SLOTS = 32;
-
-const S = { count: 0, spm: 0, peak: null, energy: null, totalMJ: 0, avgMJ: null, liveV: null,
-            uptime: null, source: null, threshold: 1.0, peaks: [], lastStepAt: null };
-let mode = 'wifi', conn = 'connecting';
-
-const el = {};
-['count','countBox','spm','source','liveV','bars','track','scale','thresh','threshLabel','barsEmpty','peak','energy','total',
- 'status','statusText','banner','bannerText','usbBtn','wifiBtn','modeLabel','uptime','simBtn','resetBtn',
- 'street','hint']
- .forEach((k) => { el[k] = $(k); });
-
-// ---------- formatting ----------
+const narrowMQ = matchMedia('(max-width: 899px)');
+const SQ3 = Math.sqrt(3);
 const nf = new Intl.NumberFormat('en-US');
 const fmtInt = (n) => nf.format(Math.round(n));
 const num = (v, d = null) => { if (v === null || v === undefined || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
-function fmtV(v) { return v == null ? null : [v < 10 ? v.toFixed(2) : v.toFixed(1), 'V']; }
+const clampInt = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+const rand = (a, b) => a + Math.random() * (b - a);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const hostUrl = (h, path) => (/^https?:\/\//.test(h) ? h : 'http://' + h).replace(/\/+$/, '') + path;
 function fmtMJ(mj) {
   if (mj == null) return null;
   if (mj === 0) return ['0', 'mJ'];
   if (mj < 1000) return [mj < 10 ? mj.toFixed(2) : mj < 100 ? mj.toFixed(1) : String(Math.round(mj)), 'mJ'];
   const j = mj / 1000;
+  if (j >= 1e6) return [(j / 1e6).toFixed(2), 'MJ'];
+  if (j >= 1e4) return [(j / 1000).toFixed(j >= 1e5 ? 0 : 1), 'kJ'];
   return [j < 10 ? j.toFixed(2) : j < 100 ? j.toFixed(1) : fmtInt(j), 'J'];
 }
+function fmtW(mw) { return mw < 1000 ? [mw < 10 ? mw.toFixed(2) : mw < 100 ? mw.toFixed(1) : String(Math.round(mw)), 'mW'] : [(mw / 1000).toFixed(2), 'W']; }
 function fmtDur(s) {
   s = Math.max(0, Math.floor(s));
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
@@ -481,408 +400,213 @@ function fmtDur(s) {
   if (m) return m + 'm ' + String(r).padStart(2, '0') + 's';
   return r + 's';
 }
-function setText(node, t) { if (node.textContent !== t) node.textContent = t; }
-function setVal(node, pair) {
+function setText(node, t) { if (node && node.textContent !== t) node.textContent = t; }
+function setPair(node, pair) {
   const key = pair ? pair.join(' ') : '–';
   if (node.dataset.v === key) return;
-  const had = node.dataset.v !== undefined;
   node.dataset.v = key;
-  if (had && !reduced() && node.animate)
-    node.animate([{ transform: 'translateY(45%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
   node.textContent = pair ? pair[0] : '–';
   if (pair) { const u = document.createElement('small'); u.textContent = pair[1]; node.appendChild(u); }
 }
+// every source the page last used is remembered, so "Use WiFi" and a plain reload reach the same tile
+['tile', 'cluster', 'tiles', 'city'].forEach((k) => { if (qs.has(k)) try { localStorage.setItem('steptile.' + k, qs.get(k)); } catch (e) {} });
+const mem = (k) => { try { return localStorage.getItem('steptile.' + k); } catch (e) { return null; } };
 
-// Numbers that change because of an input glide to their new value instead of jumping.
-const tweens = new WeakMap(), gliding = new Set();
-function busy(node, on) {             // aria-busy keeps screen readers from announcing every in-between value
-  const region = node.closest('[aria-live]');
-  if (!region) return;
-  if (on) gliding.add(node); else gliding.delete(node);
-  region.setAttribute('aria-busy', String([...gliding].some((n) => region.contains(n))));
+// =====================================================================
+// Nodes: everything on the map. One for our physical tiles (現在地), one per cluster from the city simulator.
+// A node's model is what the panel shows; the engines below fill it in.
+// =====================================================================
+const nodes = [];
+function addNode(o) {
+  const n = Object.assign({ hist: [], E: [], lastTotal: null, tiles: [], layoutKey: '', sim: false,
+    m: { count: 0, spm: 0, totalMJ: 0, facts: [], status: ['connecting', 'Connecting'], banner: null } }, o);
+  nodes.push(n);
+  return n;
 }
-function tweenTo(node, to, fmt, dur = 650) {
-  let st = tweens.get(node);
-  if (!st || reduced() || !Number.isFinite(st.v)) {
-    if (st) { cancelAnimationFrame(st.raf); busy(node, false); }
-    tweens.set(node, { v: to, to, raf: 0 }); setText(node, fmt(to)); return;
+// energy arriving, for power over the last minute (mJ over 60 s = mW)
+function noteEnergy(n, total) {
+  const now = performance.now();
+  if (n.Et0 == null) n.Et0 = now;
+  if (n.lastTotal !== null && total > n.lastTotal) n.E.push([now, total - n.lastTotal]);
+  if (n.lastTotal !== null && total < n.lastTotal) { n.E = []; n.Et0 = now; }
+  n.lastTotal = total;
+}
+function powerMW(n) {
+  const cut = performance.now() - 60000;
+  while (n.E.length && n.E[0][0] < cut) n.E.shift();
+  // until a full minute has been seen, divide by the time actually watched (at least 5 s), so it doesn't read low
+  const span = n.Et0 == null ? 60 : Math.min(60, Math.max(5, (performance.now() - n.Et0) / 1000));
+  return n.E.reduce((a, x) => a + x[1], 0) / span;
+}
+// tiles light up on the selected node's street; the 現在地 marker blinks on the map
+function nodeStep(n, tile, peak, at) {
+  if (!tile) return;
+  tile.flashAt = at || performance.now(); tile.flashPeak = Number.isFinite(peak) ? peak : 5;
+  if (n === sel) kick();
+  if (n.kind === 'lab') ping();
+}
+function changed(n) { if (n === sel) panelDirty = true; if (n.kind === 'lab') labMarker(); }
+
+// =====================================================================
+// Serial parsing (USB). Kept with its tests: stepTile.selfTest().
+// One line per step: STEP,<count>,<peak_volts>,<energy_mJ>[,<tile>]. Firmware 2.x adds the tile (A or B).
+// Boot: HELLO,nihon-no-tairu,<version> (older firmware: HELLO,steptile,...). Anything else is ignored.
+// =====================================================================
+function parseLine(line) {
+  const s = String(line).trim();
+  if (!s) return null;
+  const f = s.split(',').map((x) => x.trim());
+  if (f[0] === 'STEP' && f.length >= 3) {
+    const count = Number(f[1]), peak = Number(f[2]);
+    const energy = f.length >= 4 && f[3] !== '' ? Number(f[3]) : NaN;
+    if (f[1] === '' || !Number.isInteger(count) || count < 0 || f[2] === '' || !Number.isFinite(peak)) return null;
+    const out = { type: 'step', count, peak, energy: Number.isFinite(energy) ? energy : null };
+    if (f.length >= 5 && f[4] !== '') out.tile = f[4];
+    return out;
   }
-  if (st.to === to) return;
-  cancelAnimationFrame(st.raf);
-  const from = st.v, t0 = performance.now();
-  // large jumps (1,000 -> 50,000 people) read better on a log scale
-  const logy = from > 0 && to > 0 && Math.max(from, to) / Math.min(from, to) > 8;
-  st.to = to;
-  busy(node, true);
-  const tick = (t) => {
-    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-    st.v = k === 1 ? to : logy ? Math.exp(Math.log(from) + (Math.log(to) - Math.log(from)) * e) : from + (to - from) * e;
-    setText(node, fmt(st.v));
-    if (k < 1) st.raf = requestAnimationFrame(tick); else busy(node, false);
+  if (f[0] === 'HELLO' && (f[1] === 'nihon-no-tairu' || f[1] === 'steptile' || f[1] === 'steptile-epaper')) return { type: 'hello', version: f[2] || '' };
+  return null;
+}
+function lineSplitter(onLine) {
+  let buf = '';
+  return (chunk) => {
+    buf += chunk;
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) { onLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+    if (buf.length > 1024) buf = '';
   };
-  st.raf = requestAnimationFrame(tick);
+}
+function selfTest() {
+  const results = [];
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const check = (name, got, want) => results.push({ name, pass: eq(got, want), got, want });
+  check('basic STEP', parseLine('STEP,12,6.42,3.10'), { type: 'step', count: 12, peak: 6.42, energy: 3.1 });
+  check('CRLF', parseLine('STEP,12,6.42,3.10\r'), { type: 'step', count: 12, peak: 6.42, energy: 3.1 });
+  check('spaces', parseLine('  STEP, 1, 0.98, 0.00 '), { type: 'step', count: 1, peak: 0.98, energy: 0 });
+  check('no energy field', parseLine('STEP,7,5.5'), { type: 'step', count: 7, peak: 5.5, energy: null });
+  check('HELLO', parseLine('HELLO,steptile,1.2.0'), { type: 'hello', version: '1.2.0' });
+  check('HELLO new name', parseLine('HELLO,nihon-no-tairu,2.1.0'), { type: 'hello', version: '2.1.0' });
+  check('tile field (firmware 2.x)', parseLine('STEP,12,6.42,31.200,B'), { type: 'step', count: 12, peak: 6.42, energy: 31.2, tile: 'B' });
+  ['ADC,1234', 'STEP,abc,1,2', 'STEP,3', 'STEP,,1,2', 'STEP,-1,2,3', 'STEP,1.5,2,3', 'step,1,2,3', 'HELLO,other,1', '', 'debug: STEP,1,2,3']
+    .forEach((l) => check('ignore ' + JSON.stringify(l), parseLine(l), null));
+  const got = [];
+  const feed = lineSplitter((l) => { const m = parseLine(l); if (m) got.push(m); });
+  ['HELLO,stept', 'ile,1.0\r\nSTE', 'P,1,2.50,1.20\r\nnoise line\nSTEP,2,', '3.75,2.40\n', 'STEP,3,4.0,2.0'].forEach(feed);
+  check('chunked stream', got, [{ type: 'hello', version: '1.0' }, { type: 'step', count: 1, peak: 2.5, energy: 1.2 },
+                                { type: 'step', count: 2, peak: 3.75, energy: 2.4 }]);
+  return { pass: results.every((r) => r.pass), passed: results.filter((r) => r.pass).length, total: results.length,
+           failures: results.filter((r) => !r.pass) };
 }
 
-// ---------- the street: a kikko (hex) field of pavers around the real tile ----------
-// The tile is drawn as built: a white hexagonal plate with two LEDs, amber and red, near opposite corners.
-const NS = 'http://www.w3.org/2000/svg';
-const R = 96, SQ3 = Math.sqrt(3);
-const mk = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
-const hexPts = (r, cx = 0, cy = 0) => [0, 1, 2, 3, 4, 5].map((i) => { const a = Math.PI / 3 * i; return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ');
-const svg = $('streetSvg');
-const defs = mk('defs', {}, svg);
-function radial(id, stops) {
-  const g = mk('radialGradient', { id }, defs);
-  stops.forEach(([o, c, a]) => mk('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g));
-}
-radial('gAmber', [[0, '#FFFFFF', 1], [.18, '#FFE9A8', .95], [.45, '#FFC233', .5], [1, '#FFB000', 0]]);
-radial('gRed', [[0, '#FFFFFF', 1], [.18, '#FFC9BC', .95], [.45, '#FF5A3C', .5], [1, '#E8361C', 0]]);
-radial('gPlate', [[0, '#FFFFFF', 1], [1, '#EDEDE9', 1]]);
-const pavers = [], glints = [];
-for (let c = -4; c <= 4; c++) for (let r = -3; r <= 3; r++) {
-  if (!c && !r) continue;
-  const cx = c * 1.5 * R, cy = (r + (Math.abs(c) % 2) / 2) * SQ3 * R;
-  if (Math.abs(cx) > 420 || Math.abs(cy) > 400) continue;
-  const ring = Math.round(Math.hypot(cx, cy) / (SQ3 * R));        // 1 = touching the tile, 2 = next ring out
-  pavers.push({ ring, el: mk('polygon', { class: 'hexpaver' + ['', ' t1', ' t2'][Math.abs(c * 5 + r * 3) % 3], points: hexPts(R - 4, cx, cy) }, svg) });
-  if (ring <= 2) glints.push({ ring, pts: hexPts(R - 4, cx, cy) });
-}
-// Stacked layers, so a step never repaints the paver field: one overlay per paver ring (animated by opacity,
-// which the compositor handles), the light spill as an HTML gradient, then ripples and the tile in their own small SVGs.
-const layer = (cls) => { const l = mk('svg', { viewBox: '-300 -300 600 600', preserveAspectRatio: 'xMidYMid slice', class: cls || '' }); el.street.insertBefore(l, el.hint); return l; };
-const glintLayers = [layer('layer'), layer('layer')];
-glints.forEach((g) => mk('polygon', { class: 'glint', points: g.pts }, glintLayers[g.ring - 1]));
-const spill = document.createElement('div'); spill.className = 'spill'; el.street.insertBefore(spill, el.hint);
-const ripples = layer();
-const tileG = mk('g', { class: 'tileg' }, layer());
-mk('polygon', { points: hexPts(R - 4, 0, 9), fill: '#9EA19B' }, tileG);           // plate edge, seen as the plate sinks
-const plate = mk('g', { class: 'plate' }, tileG);
-mk('polygon', { points: hexPts(R - 4), fill: 'url(#gPlate)', stroke: '#FFFFFF', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, plate);
-const LEDS = [{ x: -R * .7, y: 0, dull: '#E0A93C', glow: 'url(#gAmber)' },
-              { x: R * .35, y: -R * .7 * SQ3 / 2, dull: '#C2412C', glow: 'url(#gRed)' }];
-const halos = [], hots = [];
-LEDS.forEach((d) => {
-  mk('circle', { cx: d.x, cy: d.y + 1.2, r: 7, fill: 'rgba(0,0,0,.18)' }, plate);
-  mk('circle', { cx: d.x, cy: d.y, r: 6.5, fill: d.dull }, plate);
-  mk('circle', { cx: d.x - 2, cy: d.y - 2.2, r: 2, fill: 'rgba(255,255,255,.7)' }, plate);
-  hots.push(mk('circle', { class: 'hot', cx: d.x, cy: d.y, r: 7, fill: '#FFFBEA' }, plate));
-  halos.push(mk('circle', { class: 'halo', cx: d.x, cy: d.y, r: R * .62, fill: d.glow }, plate));
-});
-const tile = tileG;
+// =====================================================================
+// 現在地: our physical tiles. The URL picks the source, as before:
+//   (none) USB  ·  ?tile=<host> one tile over WiFi  ·  ?demo=1 simulated
+//   ?cluster=<host> one /api/cluster feed  ·  ?tiles=<h1>,<h2> each tile polled  ·  ?view=cluster&demo=1&n=19
+// =====================================================================
+const viewQ = qs.get('view');
+const demoOn = qs.has('demo') && qs.get('demo') !== '0';
+const clusterHost = qs.get('cluster');
+const tileHosts = (qs.get('tiles') || '').split(',').map((h) => h.trim()).filter(Boolean);
+const labKind = viewQ === 'tile' ? 'tile' : (clusterHost || tileHosts.length || viewQ === 'cluster') ? 'cluster' : 'tile';
+const lab = addNode({ id: 'lab', kind: 'lab', name: 'Our demo tiles', short: 'Our demo tiles', ja: '実機', x: 470, y: 462 });
 
-function ripple(n, soft) {
-  if (reduced() || document.hidden || !svg.animate) return;
-  for (let i = 0; i < n; i++) {
-    const ring = mk('circle', { class: 'ring' + (i === 0 && !soft ? ' warm' : ''), r: R * .9, 'vector-effect': 'non-scaling-stroke' }, ripples);
-    const a = ring.animate(soft
-      ? [{ transform: 'scale(1)', opacity: .35 }, { transform: 'scale(2.3)', opacity: 0 }]
-      : [{ transform: 'scale(1)', opacity: i === 0 ? .9 : .5 }, { transform: 'scale(' + (2.5 + i * .7) + ')', opacity: 0 }],
-      { duration: soft ? 2400 : 1500 + i * 250, delay: i * 170, easing: 'cubic-bezier(.15,.6,.3,1)', fill: 'backwards' });
-    a.onfinish = () => ring.remove();
-    setTimeout(() => ring.remove(), 2600 + i * 450);    // finish events don't fire in hidden tabs
-  }
-}
+// ---------- one tile (USB, WiFi or demo): the original tile view's data loop, unchanged in behaviour ----------
+const POLL_MS = 150, RETRY_MS = 1000, TIMEOUT_MS = 1500, BAR_SLOTS = 32;
+const S = { count: 0, spm: 0, peak: null, energy: null, totalMJ: 0, avgMJ: null, liveV: null,
+            uptime: null, source: null, threshold: 1.0, peaks: [], lastStepAt: null };
+let mode = labKind === 'tile' ? 'wifi' : 'cluster', conn = 'connecting';
+const TILE_DEFAULT = '192.168.4.1';
+let tileHost = qs.get('tile') || (viewQ === 'tile' && tileHosts[0]) || mem('tile') || TILE_DEFAULT;
+const api = (path) => hostUrl(tileHost, path);
+const wifi = { prev: null, fails: 0, timer: 0, inflight: false, epoch: 0, tilePrev: null };
+const usb = { port: null, reader: null, lastEsp: null, base: 0, fakes: 0, since: 0, version: '' };
+const L = { times: [], eSteps: 0, t0: Date.now() };
+const hasSerial = 'serial' in navigator;
+const looksMobile = matchMedia('(pointer: coarse)').matches;
 
-let anims = [];
-function flash(opts = {}) {
-  if (!plate.animate) return;
-  anims.forEach((a) => a.cancel()); anims = [];
-  const reduce = reduced();
-  if (!reduce && !opts.intro) anims.push(plate.animate(
-    [{ transform: 'translateY(0)' }, { transform: 'translateY(7px)', offset: .16 }, { transform: 'translateY(0)' }],
-    { duration: 700, easing: 'cubic-bezier(.3,.7,.2,1)' }));
-  const lit = [{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: .85, offset: .45 }, { opacity: 0 }];
-  halos.forEach((h, i) => anims.push(h.animate(lit, { duration: reduce ? 900 : 1600, delay: reduce ? 0 : i * 60, easing: 'ease-out' })));
-  hots.forEach((h, i) => anims.push(h.animate(lit, { duration: reduce ? 900 : 1300, delay: reduce ? 0 : i * 60, easing: 'ease-out' })));
-  anims.push(spill.animate(reduce
-    ? [{ opacity: 0 }, { opacity: .8, offset: .15 }, { opacity: 0 }]
-    : [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.6)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .15 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.1)' }],
-    { duration: reduce ? 900 : 1700, easing: 'ease-out' }));
-  ripple(opts.intro ? 1 : 3);
-  if (!reduce && !opts.intro && !document.hidden) {
-    // kikko wave: the pavers touching the tile catch the light, then the next ring out
-    glintLayers.forEach((l, i) => l.animate([{ opacity: 0 }, { opacity: .5, offset: .25 }, { opacity: 0 }],
-      { duration: 850, delay: 40 + (i + 1) * 190, easing: 'ease-out' }));
-    sparks();
-    plusOne();
-    oto(opts.peak);
-  }
+// The two-tile ESP (firmware 2.x) reports tiles A and B; older firmware is one tile.
+function labTiles(ids) {
+  const key = ids.join(',');
+  if (lab.layoutKey === key) return;
+  const pos = [[0, 0], [1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+  lab.tiles = ids.map((id, i) => ({ id, q: (pos[i] || [i, 0])[0], r: (pos[i] || [i, 0])[1], online: true, spm: 0, flashAt: -1e9, flashPeak: 5 }));
+  lab.layoutKey = key;
+  if (sel === lab) t3.layoutDirty = true;
 }
-
-// manga sound effects: a stomp says ドン!, an ordinary step ピカッ or ビリッ, a light one トン
-function oto(peak) {
-  const v = Number.isFinite(peak) ? peak : 5;
-  const word = v >= 7 ? 'ドン!' : v >= 3.5 ? ['ピカッ', 'ビリッ', 'ポン'][Math.floor(Math.random() * 3)] : 'トン';
-  el.street.querySelectorAll('.oto').forEach((o) => o.remove());   // one word at a time
-  const n = document.createElement('span');
-  n.className = 'oto' + (v >= 7 ? ' big' : ''); n.textContent = word; n.lang = 'ja'; n.setAttribute('aria-hidden', 'true');
-  n.style.left = (56 + Math.random() * 10) + '%'; n.style.top = (10 + Math.random() * 10) + '%';
-  el.street.appendChild(n);
-  const r = (Math.random() * 24 - 12).toFixed(1);
-  n.animate([{ opacity: 0, transform: 'rotate(' + r + 'deg) scale(.3)' },
-             { opacity: 1, transform: 'rotate(' + r + 'deg) scale(1.18)', offset: .16 },
-             { opacity: 1, transform: 'rotate(' + r + 'deg) scale(1)', offset: .32 },
-             { opacity: 0, transform: 'translateY(-22px) rotate(' + r + 'deg) scale(1)' }],
-            { duration: 1150, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }).onfinish = () => n.remove();
-  setTimeout(() => n.remove(), 2000);
+let altTile = 0;
+function tileFor(id) {
+  let t = id != null ? lab.tiles.find((x) => x.id === String(id)) : null;
+  if (!t) { t = lab.tiles[altTile % lab.tiles.length]; altTile++; }
+  return t;
 }
-
-// hanko: every 100 steps a vermilion seal stamps the count, in kanji numerals (1,300 = 千三百歩)
-const KD = '〇一二三四五六七八九';
-function kanji4(n) {
-  let out = '';
-  [[1000, '千'], [100, '百'], [10, '十']].forEach(([u, c]) => { const d = Math.floor(n / u) % 10; if (d) out += (d === 1 ? '' : KD[d]) + c; });
-  return out + (n % 10 ? KD[n % 10] : '');
-}
-function kanjiNum(n) { const man = Math.floor(n / 10000); return ((man ? kanji4(man) + '万' : '') + kanji4(n % 10000)) || '〇'; }
-let lastHundred = null, stepped = false;   // only a step seen live can stamp; the first poll's jump to 1,284 cannot
-function milestone() {
-  const h = Math.floor(S.count / 100);
-  if (stepped && lastHundred !== null && h > lastHundred && S.count > 0) stamp(h * 100);
-  lastHundred = h; stepped = false;
-}
-function stamp(n) {
-  if (document.hidden) return;
-  const blk = el.countBox.parentElement;
-  blk.querySelectorAll('.hanko').forEach((x) => x.remove());
-  const seal = document.createElement('span');
-  const text = kanjiNum(n) + '歩';
-  seal.className = 'hanko' + (text.length > 4 ? ' long' : text.length <= 2 ? ' short' : ''); seal.textContent = text; seal.lang = 'ja';
-  seal.setAttribute('aria-hidden', 'true');
-  blk.appendChild(seal);
-  const tilt = 'rotate(' + (-8 - Math.random() * 6).toFixed(1) + 'deg)';
-  if (reduced() || !seal.animate) {
-    seal.style.opacity = '1'; seal.style.transform = tilt;
-    setTimeout(() => seal.remove(), 3500); return;
-  }
-  seal.animate([{ opacity: 0, transform: tilt + ' scale(2.4)' }, { opacity: 1, transform: tilt + ' scale(.9)', offset: .07 }, { opacity: 1, transform: tilt + ' scale(1)', offset: .12 },
-                { opacity: 1, transform: tilt + ' scale(1)', offset: .9 }, { opacity: 0, transform: tilt + ' scale(1.04)' }],
-               { duration: 3600, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both' }).onfinish = () => seal.remove();
-  blk.animate([{ transform: 'none' }, { transform: 'translateY(3px)', offset: .2 }, { transform: 'none' }], { duration: 240, delay: 200 });
-  setTimeout(() => seal.remove(), 4500);
-}
-
-// the LED board's ticker: station-announcement puns, in Japanese and English
-const TICKER = [['足元にご注意ください', 'Please watch your step'], ['次は でんき です', 'Next stop: electricity'],
-                ['ご歩行ありがとうございます', 'Thank you for walking'], ['この床は発電しています', 'This floor is making electricity'],
-                ['一歩 約30 mJ', 'One step, about 30 millijoules'], ['電池も配線もいりません', 'No batteries, no wiring']];
-(function buildTicker() {
-  const t = $('ticker');
-  for (let k = 0; k < 2; k++) TICKER.forEach(([ja, en]) => {
-    const sp = document.createElement('span'); sp.lang = 'ja'; sp.textContent = ja;
-    const i = document.createElement('i'); i.lang = 'en'; i.textContent = en; sp.appendChild(i); t.appendChild(sp);
-  });
-})();
-
-// sparks: the step's energy arcs from the tile into the count
-function sparks() {
-  const host = $('sparks');
-  const a = el.street.getBoundingClientRect(), b = el.count.getBoundingClientRect();
-  if (!host.animate || a.bottom < 0 || a.top > innerHeight || b.bottom < 0 || b.top > innerHeight || !b.width) return;
-  const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2;
-  const x1 = b.left + b.width * .55, y1 = b.top + b.height * .5;
-  const lift = Math.min(170, Math.hypot(x1 - x0, y1 - y0) * .4);
-  for (let i = 0; i < 9; i++) {
-    const d = document.createElement('i');
-    d.className = 'spark' + (i % 3 === 1 ? ' red' : '');
-    host.appendChild(d);
-    const cx = (x0 + x1) / 2 + (Math.random() - .5) * 120, cy = Math.min(y0, y1) - lift + (Math.random() - .5) * 60;
-    const frames = [];
-    for (let k = 0; k <= 8; k++) {
-      const t = k / 8, u = 1 - t;
-      const x = u * u * x0 + 2 * u * t * cx + t * t * x1, y = u * u * y0 + 2 * u * t * cy + t * t * y1;
-      frames.push({ transform: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + (1.3 - t * .8).toFixed(2) + ')',
-                    opacity: t === 0 ? 0 : t > .85 ? 0 : 1 });
-    }
-    d.animate(frames, { duration: 760 + i * 25, delay: 60 + i * 38, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'both' })
-      .onfinish = () => d.remove();
-    setTimeout(() => d.remove(), 1800);
-  }
-}
-// +1 floats off the end of the number
-function plusOne() {
-  const blk = el.countBox.parentElement, br = blk.getBoundingClientRect(), cr = el.count.getBoundingClientRect();
-  const p = document.createElement('span');
-  p.className = 'plus'; p.textContent = '+1'; p.setAttribute('aria-hidden', 'true');
-  p.style.left = Math.min(cr.right - br.left + 6, br.width - 40) + 'px';
-  p.style.top = (cr.top - br.top) + 'px';
-  blk.appendChild(p);
-  p.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)', offset: .25 }, { opacity: 0, transform: 'translateY(-34px)' }],
-            { duration: 1100, delay: 380, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }).onfinish = () => p.remove();
-  setTimeout(() => p.remove(), 2000);
-}
-
-// ---------- the count: an odometer ----------
-let countStr = null, prevN = 0;
-function buildReel(start) {
-  const dg = document.createElement('span'); dg.className = 'dg';
-  const reel = document.createElement('span'); reel.className = 'reel';
-  for (let d = 0; d < 20; d++) { const i = document.createElement('i'); i.textContent = d % 10; reel.appendChild(i); }
-  reel.dataset.d = start;
-  reel.style.transform = 'translateY(' + (-start * 5) + '%)';
-  reel.addEventListener('transitionend', () => {   // after rolling past 9, jump back to the first set unseen
-    const d = Number(reel.dataset.d);
-    if (reel.dataset.wrap) { delete reel.dataset.wrap; reel.style.transition = 'none'; reel.style.transform = 'translateY(' + (-d * 5) + '%)'; void reel.offsetHeight; reel.style.transition = ''; }
-  });
-  dg.appendChild(reel);
-  return dg;
-}
-function renderCount(n) {
-  const s = fmtInt(n);
-  if (s === countStr) return;
-  el.countBox.setAttribute('aria-label', s + (n === 1 ? ' step' : ' steps'));
-  const prev = countStr; countStr = s;
-  const digits = s.replace(/,/g, '');
-  if (!prev || prev.length !== s.length) {
-    // rebuild; each reel starts on the digit that was in the same place (from the right), so it still rolls
-    const old = (prev || '').replace(/,/g, '');
-    el.count.textContent = '';
-    let di = 0;
-    for (const ch of s) {
-      if (ch === ',') { const c = document.createElement('span'); c.className = 'sep'; c.textContent = ','; el.count.appendChild(c); continue; }
-      const fromRight = digits.length - 1 - di;
-      const o = old[old.length - 1 - fromRight];
-      el.count.appendChild(buildReel(o === undefined ? 0 : Number(o)));
-      di++;
-    }
-    void el.count.offsetWidth;   // commit the start positions so the change below animates
-    fitCount(true);
-  }
-  const up = n >= prevN; prevN = n;
-  el.count.querySelectorAll('.reel').forEach((r, i) => {
-    const d = Number(digits[i]), was = Number(r.dataset.d);
-    if (d === was && !r.dataset.wrap) return;
-    const wrap = up && d < was && !reduced();
-    if (wrap) r.dataset.wrap = '1'; else delete r.dataset.wrap;
-    r.dataset.d = d;
-    r.style.transform = 'translateY(' + (-(wrap ? d + 10 : d) * 5) + '%)';
-  });
-}
-function fitCount(force) {
-  el.count.style.fontSize = '';
-  const w = el.countBox.clientWidth, sw = el.count.offsetWidth;
-  if (sw > w && sw > 0) {
-    const max = parseFloat(getComputedStyle(el.countBox).fontSize);
-    el.count.style.fontSize = Math.floor(max * w / sw) + 'px';
-  }
-}
-let fitRaf = 0;
-addEventListener('resize', () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => fitCount(true)); });
-
-// ---------- recent pulses: bars slide left as new ones arrive ----------
-let barEls = [];
-for (let i = 0; i < BAR_SLOTS; i++) { const b = document.createElement('div'); b.className = 'bar'; el.track.appendChild(b); barEls.push(b); }
-function barTop() { return Math.max(10, Math.ceil(Math.max(S.threshold || 0, ...S.peaks) / 5) * 5); }
-function renderBars() {
-  const n = S.peaks.length, top = barTop();
-  for (let i = 0; i < BAR_SLOTS; i++) {
-    const v = S.peaks[n - BAR_SLOTS + i];
-    barEls[i].style.height = v == null ? '0' : 'max(3px,' + (Math.min(v, top) / top * 100).toFixed(1) + '%)';
-    barEls[i].classList.toggle('is-new', v != null && i === BAR_SLOTS - 1);
-  }
-  setText(el.scale, top + ' V');
-  el.thresh.style.bottom = (Math.min(S.threshold || 0, top) / top * 100) + '%';
-  setText(el.threshLabel, (S.threshold || 0).toFixed(1) + ' V step threshold');
-  el.barsEmpty.hidden = n > 0;
-}
-function slideBars() {
-  if (reduced() || document.hidden || !el.track.animate) return;
-  const old = barEls.shift();
-  const ease = { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' };
-  old.animate([{ flexGrow: 1, opacity: 1 }, { flexGrow: 0, opacity: 0, marginRight: '-3px' }], ease).onfinish = () => old.remove();
-  setTimeout(() => old.remove(), 800);
-  const nb = document.createElement('div'); nb.className = 'bar';
-  el.track.appendChild(nb); barEls.push(nb);
-  nb.animate([{ flexGrow: 0 }, { flexGrow: 1 }], ease);
-  void nb.offsetHeight;
-}
-
-function newStep(peak) {
+function newStep(peak, tileId) {
   S.lastStepAt = Date.now();
   S.peaks.push(Number.isFinite(peak) ? peak : 0);
   if (S.peaks.length > BAR_SLOTS) S.peaks.splice(0, S.peaks.length - BAR_SLOTS);
-  slideBars();
-  renderBars();
-  flash({ peak });
-  stepped = true;
-  el.hint.style.opacity = '0';
+  if (tileId !== false) nodeStep(lab, tileFor(tileId), peak);
 }
-function clearHistory() { S.peaks = []; S.lastStepAt = null; renderBars(); el.hint.style.opacity = ''; }
+function clearHistory() { S.peaks = []; S.lastStepAt = null; }
 
-// ---------- render ----------
-function sourceText() {
-  if (!S.count) return mode === 'usb' && conn !== 'live' ? 'Connect the tile to start counting' : 'Waiting for the first step';
-  const via = S.source === 'motor' ? 'sensed by the generator itself' : S.source === 'ir' ? 'sensed by the backup IR sensor' : '';
-  const ago = S.lastStepAt ? Math.round((Date.now() - S.lastStepAt) / 1000) : -1;
-  const when = ago < 0 ? '' : ago < 2 ? ' just now' : ' ' + fmtDur(ago) + ' ago';
-  return ago < 0 && !via ? 'Counting' : 'Last step' + when + (via ? (when ? ', ' : ' ') + via : '');
-}
-function clampInt(v, lo, hi, d) { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; }
-function renderUptime() {
-  let t = '';
-  if (mode === 'wifi' && S.uptime != null) t = 'Tile up ' + fmtDur(S.uptime);
-  else if (mode === 'usb' && usb.since) t = 'Connected ' + fmtDur((Date.now() - usb.since) / 1000);
-  else if (mode === 'demo') t = 'Running ' + fmtDur((Date.now() - L.t0) / 1000);
-  setText(el.uptime, t);
-}
-function render() {
-  renderCount(S.count);
-  tweenTo(el.spm, S.spm, fmtInt, 450);
-  setText(el.source, sourceText());
-  setVal(el.peak, fmtV(S.peak));
-  setVal(el.energy, fmtMJ(S.energy));
-  setVal(el.total, fmtMJ(S.totalMJ || 0));
-  setText(el.liveV, S.liveV == null ? '' : 'Now ' + S.liveV.toFixed(2) + ' V');
-  renderUptime();
-  milestone();
-}
-
-// ---------- connection status + banner ----------
 const STATUS = {
   wifi: { connecting: 'Connecting to the tile', live: 'Live over WiFi', lost: 'No signal' },
   usb:  { connecting: 'USB not connected', live: 'Live over USB', lost: 'USB disconnected' },
-  demo: { demo: 'Demo data' }
+  demo: { demo: 'Simulated steps' }
 };
-function setConn(state) {
+function setConn(state, text) {
   conn = state;
-  el.status.dataset.state = state;
-  setText(el.statusText, (STATUS[mode] && STATUS[mode][state]) || state);
-  document.body.dataset.conn = state;
-  setText(el.modeLabel, mode === 'wifi' ? 'WiFi, ' + tileHost : mode === 'usb' ? 'USB' : 'Demo');
+  const st = state === 'demo' ? 'sim' : state;
+  lab.m.status = [st, text || (STATUS[mode] && STATUS[mode][state]) || state];
+  changed(lab);
 }
-function banner(kind, html, btnLabel, wifiLabel) {
-  if (!kind) { el.banner.hidden = true; return; }
-  const wasHidden = el.banner.hidden;
-  el.banner.hidden = false; el.banner.dataset.kind = kind;
-  el.bannerText.innerHTML = html;
-  el.usbBtn.hidden = !btnLabel;
-  el.wifiBtn.hidden = !wifiLabel;
-  if (wifiLabel) el.wifiBtn.textContent = wifiLabel;
-  if (btnLabel) el.usbBtn.textContent = btnLabel;
-  if (wasHidden && !reduced() && el.banner.animate)
-    el.banner.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+function banner(kind, html, usbLabel, wifiLabel) {
+  lab.m.banner = kind ? { kind, html, usb: usbLabel || null, wifi: wifiLabel || null } : null;
+  changed(lab);
 }
 let noticeTimer = 0;
 function notice(msg) {
   clearTimeout(noticeTimer);
-  banner('alert', '<strong>' + msg + '</strong>');
+  banner('alert', '<strong>' + esc(msg) + '</strong>');
   noticeTimer = setTimeout(() => { if (mode === 'wifi' && conn === 'live') banner(null); }, 4000);
 }
+function render() {               // the tile engine's numbers -> the 現在地 node
+  noteEnergy(lab, S.totalMJ);
+  Object.assign(lab.m, { count: S.count, spm: S.spm, totalMJ: S.totalMJ });
+  const v = S.peak == null ? null : S.peak.toFixed(2) + ' V';
+  const e = fmtMJ(S.energy);
+  const ago = S.lastStepAt ? Math.round((Date.now() - S.lastStepAt) / 1000) : -1;
+  const facts = [
+    ['Average per step', S.avgMJ == null ? '–' : fmtMJ(S.avgMJ).join(' ')],
+    ['Last step', ago < 0 ? '–' : (ago < 2 ? 'just now' : fmtDur(ago) + ' ago') + (v ? ', ' + v : '') + (e ? ', ' + e.join(' ') : '')]
+  ];
+  if (S.source) facts.push(['Sensed by', S.source === 'motor' ? 'the generator' : S.source === 'ir' ? 'the backup IR sensor' : S.source]);
+  facts.push(['Connection', mode === 'wifi' ? 'WiFi, ' + tileHost : mode === 'usb' ? 'USB' + (usb.version ? ', firmware ' + usb.version : '') : 'Simulated']);
+  const up = mode === 'wifi' && S.uptime != null ? ['Tile up', fmtDur(S.uptime)] : mode === 'usb' && usb.since ? ['Connected for', fmtDur((Date.now() - usb.since) / 1000)]
+    : mode === 'demo' ? ['Running for', fmtDur((Date.now() - L.t0) / 1000)] : null;
+  if (up) facts.push(up);
+  lab.m.facts = facts;
+  lab.m.peaks = S.peaks; lab.m.threshold = S.threshold; lab.m.liveV = S.liveV;
+  lab.m.actions = { sim: true, reset: true };
+  changed(lab);
+}
 
-// ---------- mode 1: WiFi (the dashboard reads the tile's JSON; the tile does not host this page) ----------
-// Open with ?tile=192.168.4.1 (the tile's own network) or any other address the tile is reachable at.
-const TILE_DEFAULT = '192.168.4.1';
-let tileHost = qs.get('tile') || (() => { try { return localStorage.getItem('steptile.tile'); } catch (e) { return null; } })() || TILE_DEFAULT;
-const api = (path) => (/^https?:\/\//.test(tileHost) ? tileHost : 'http://' + tileHost).replace(/\/+$/, '') + path;
-const wifi = { prev: null, fails: 0, timer: 0, inflight: false, epoch: 0 };
-const hasSerial = 'serial' in navigator;
-const looksMobile = matchMedia('(pointer: coarse)').matches;
+// ---------- WiFi: the dashboard reads the tile's JSON; the tile does not host this page ----------
 function applyState(j) {
   const c = Math.max(0, Math.round(num(j.count, 0)));
-  if (wifi.prev === null) { if (c > 0 && !S.peaks.length) { S.peaks.push(num(j.last_peak_v, 0)); renderBars(); } }
-  else if (c > wifi.prev) newStep(num(j.last_peak_v, 0));
+  // firmware 2.x: per-tile counts say which tile was stepped on
+  const per = Array.isArray(j.tiles) ? j.tiles.filter((t) => t && t.id != null) : null;
+  if (per && per.length) labTiles(per.map((t) => String(t.id)));
+  if (wifi.prev === null) {                       // the first poll is a baseline, never a step, and its energy isn't "arriving"
+    if (c > 0 && !S.peaks.length) S.peaks.push(num(j.last_peak_v, 0));
+    lab.lastTotal = Math.max(0, num(j.total_energy_mj, 0)); lab.E = []; lab.Et0 = null;
+  }
+  else if (c > wifi.prev) {
+    let lit = false;
+    if (per && wifi.tilePrev) per.forEach((t) => { const was = wifi.tilePrev[t.id]; if (was != null && num(t.count, 0) > was) { nodeStep(lab, tileFor(t.id), num(t.last_peak_v, 5)); lit = true; } });
+    newStep(num(j.last_peak_v, 0), lit ? false : j.tile);
+  }
   else if (c < wifi.prev) clearHistory();
   wifi.prev = c;
+  if (per) { wifi.tilePrev = {}; per.forEach((t) => { wifi.tilePrev[t.id] = num(t.count, 0); }); }
   S.count = c;
   S.spm = Math.max(0, Math.round(num(j.spm, 0)));
   S.peak = c > 0 ? num(j.last_peak_v) : null;
@@ -893,7 +617,7 @@ function applyState(j) {
   S.uptime = num(j.uptime_s);
   S.source = typeof j.source === 'string' ? j.source : null;
   const th = num(j.threshold_v);
-  if (th !== null && th !== S.threshold) { S.threshold = th; renderBars(); }
+  if (th !== null) S.threshold = th;
   render();
 }
 async function poll() {
@@ -917,9 +641,9 @@ async function poll() {
     if (wifi.fails >= 2 && conn !== 'lost') {
       setConn('lost');
       const https = location.protocol === 'https:' && !/^https:/.test(tileHost);
-      banner('alert', '<strong>No signal from the tile at ' + escapeHtml(tileHost) + '.</strong> ' + (https
+      banner('alert', '<strong>No signal from the tile at ' + esc(tileHost) + '.</strong> ' + (https
         ? 'This page was opened over https, and browsers block it from reading the tile’s plain http address. Open the dashboard file on this laptop instead.'
-        : 'Retrying every second. Check that this device is on the NihonNoTairu WiFi network.'),
+        : 'Retrying every second. Check that this laptop is on the tile’s WiFi network.'),
              hasSerial && !looksMobile ? 'Use USB instead' : null);
     }
   } finally {
@@ -941,15 +665,13 @@ function switchToWifi() {
   if (usb.port) return;                        // reading over USB already
   try { localStorage.setItem('steptile.tile', tileHost); } catch (e) {}
   S.uptime = null; S.liveV = null; S.source = null; localReset();
-  wifi.prev = null; wifi.fails = 0; wifi.epoch++;
+  wifi.prev = null; wifi.tilePrev = null; wifi.fails = 0; wifi.epoch++;
   banner(null); startWifi();
 }
-function escapeHtml(t) { return String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'); }
 
 // ---------- shared local engine (USB + demo) ----------
-const L = { times: [], eSteps: 0, t0: Date.now() };
 function localSpm() { const cut = Date.now() - 60000; while (L.times.length && L.times[0] < cut) L.times.shift(); S.spm = L.times.length; }
-function localStep(peak, energyMJ, count) {
+function localStep(peak, energyMJ, count, tileId) {
   S.count = count != null ? count : S.count + 1;
   L.times.push(Date.now());
   S.peak = Number.isFinite(peak) ? peak : null;
@@ -957,7 +679,7 @@ function localStep(peak, energyMJ, count) {
   if (S.energy != null) { S.totalMJ += S.energy; L.eSteps++; }
   S.avgMJ = L.eSteps && S.totalMJ > 0 ? S.totalMJ / L.eSteps : null;
   localSpm();
-  newStep(S.peak);
+  newStep(S.peak, tileId);
   render();
 }
 function localReset() {
@@ -966,50 +688,24 @@ function localReset() {
   usb.base = usb.lastEsp == null ? 0 : usb.lastEsp; usb.fakes = 0;
   clearHistory(); render();
 }
-const rand = (a, b) => a + Math.random() * (b - a);
 
-// ---------- mode 2: USB (Web Serial, 115200 baud) ----------
-const usb = { port: null, reader: null, lastEsp: null, base: 0, fakes: 0, since: 0, version: '' };
-
-// One line per step: STEP,<count>,<peak_volts>,<energy_mJ>. Boot: HELLO,nihon-no-tairu,<version> (older firmware: HELLO,steptile,...). Anything else is ignored.
-function parseLine(line) {
-  const s = String(line).trim();
-  if (!s) return null;
-  const f = s.split(',').map((x) => x.trim());
-  if (f[0] === 'STEP' && f.length >= 3) {
-    const count = Number(f[1]), peak = Number(f[2]);
-    const energy = f.length >= 4 && f[3] !== '' ? Number(f[3]) : NaN;
-    if (f[1] === '' || !Number.isInteger(count) || count < 0 || f[2] === '' || !Number.isFinite(peak)) return null;
-    return { type: 'step', count, peak, energy: Number.isFinite(energy) ? energy : null };
-  }
-  if (f[0] === 'HELLO' && (f[1] === 'nihon-no-tairu' || f[1] === 'steptile' || f[1] === 'steptile-epaper')) return { type: 'hello', version: f[2] || '' };
-  return null;
-}
-function lineSplitter(onLine) {
-  let buf = '';
-  return (chunk) => {
-    buf += chunk;
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) { onLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
-    if (buf.length > 1024) buf = '';
-  };
-}
+// ---------- USB (Web Serial, 115200 baud) ----------
 function handleLine(line) {
   const m = parseLine(line);
   if (!m) return;
   if (m.type === 'hello') {               // the tile (re)booted: its count starts again
     usb.version = m.version; usb.lastEsp = 0; localReset();
-    if (conn === 'live') setText(el.statusText, 'Live over USB' + (m.version ? ', firmware ' + m.version : ''));
+    if (conn === 'live') setConn('live', 'Live over USB' + (m.version ? ', firmware ' + m.version : ''));
     return;
   }
   if (usb.lastEsp !== null && m.count < usb.lastEsp) { usb.lastEsp = 0; localReset(); }
   usb.lastEsp = m.count;
-  localStep(m.peak, m.energy == null ? NaN : m.energy, Math.max(0, m.count - usb.base + usb.fakes));
+  localStep(m.peak, m.energy == null ? NaN : m.energy, Math.max(0, m.count - usb.base + usb.fakes), m.tile);
 }
 function usbBanner(state) {
-  if (state === 'unsupported') banner('alert', '<strong>This browser can’t open USB ports.</strong> Use Chrome or Edge on a laptop, or join the NihonNoTairu WiFi network and read the tile over WiFi. You can also <a href="?demo=1">watch it with simulated steps</a>.', null, 'Use WiFi');
+  if (state === 'unsupported') banner('alert', '<strong>This browser can’t open USB ports.</strong> Use Chrome or Edge on a laptop, or join the tile’s WiFi network and read it over WiFi. You can also <a href="?demo=1#lab">watch simulated steps</a>.', null, 'Use WiFi');
   else if (state === 'lost') banner('alert', '<strong>USB disconnected.</strong> Plug the cable back in and it reconnects by itself, or choose the port again.', 'Reconnect USB');
-  else if (state === 'idle') banner('info', '<strong>Plug the tile into this laptop</strong>, then connect to read its steps over the USB cable. On the NihonNoTairu WiFi network you can read it over WiFi instead.', 'Connect USB', 'Use WiFi');
+  else if (state === 'idle') banner('info', '<strong>Plug the tiles into this laptop</strong>, then connect to read their steps over the USB cable. On the tile’s WiFi network you can read it over WiFi instead.', 'Connect USB', 'Use WiFi');
   else banner(null);
 }
 async function usbOpen(port) {
@@ -1058,192 +754,43 @@ function startUsb() {
 }
 if (hasSerial) navigator.serial.addEventListener('connect', (e) => { if (mode === 'usb' && !usb.port) usbOpen(e.target); });
 
-// ---------- mode 3: demo (?demo=1) ----------
+// ---------- demo (?demo=1): the two-tile hardware, simulated ----------
 let demoLive = null;
 function demoStep() {
   const p = rand(2, 9);
   demoLive = { peak: p, t: performance.now() };
-  localStep(p, rand(0.5, 6));
+  localStep(p, rand(15, 45), null, Math.random() < .5 ? 'A' : 'B');
 }
 function demoLoop() { demoStep(); setTimeout(demoLoop, rand(1400, 4200)); }
 function startDemo() {
   mode = 'demo';
-  const seed = clampInt(qs.get('start') || 0, 0, 1000000, 0);   // optional: ?demo=1&start=1284 to begin mid-session
+  const seed = clampInt(qs.get('start') || 0, 0, 1000000, 0);   // ?demo=1&start=1284 begins mid-session
   if (seed) {
     let total = 0;
-    for (let i = 0; i < seed; i++) total += rand(0.5, 6);
+    for (let i = 0; i < seed; i++) total += rand(15, 45);
     S.count = seed; S.totalMJ = total; L.eSteps = seed; S.avgMJ = total / seed;
     const now = Date.now();
     for (let i = Math.min(seed, 14); i > 0; i--) L.times.push(now - i * 4000);
     for (let i = 0; i < Math.min(seed, BAR_SLOTS); i++) S.peaks.push(rand(2, 9));
-    S.peak = S.peaks[S.peaks.length - 1]; S.energy = rand(0.5, 6); S.lastStepAt = now - 1500;
+    S.peak = S.peaks[S.peaks.length - 1]; S.energy = rand(15, 45); S.lastStepAt = now - 1500;
     localSpm();
-    el.hint.style.opacity = '0';
   }
   S.liveV = 0.01;
-  setConn('demo'); renderBars(); render();
+  lab.lastTotal = S.totalMJ;
+  setConn('demo'); render();
   if (qs.get('auto') !== '0') setTimeout(demoLoop, 2400);   // ?auto=0 stops the simulated walkers (screenshots)
   setInterval(() => {
     const v = demoLive ? demoLive.peak * Math.exp(-(performance.now() - demoLive.t) / 90) : 0;
     S.liveV = Math.max(v, 0) + Math.random() * 0.02;
-    setText(el.liveV, 'Now ' + S.liveV.toFixed(2) + ' V');
+    lab.m.liveV = S.liveV; if (sel === lab) setLiveV();
   }, 150);
 }
 
-// ---------- controls ----------
-let resetArm = 0;
-el.resetBtn.addEventListener('click', async () => {
-  if (!resetArm) {                         // two presses, so nobody resets mid-demo by accident
-    el.resetBtn.dataset.confirm = '1'; el.resetBtn.textContent = 'Confirm reset';
-    resetArm = setTimeout(disarm, 3000);
-    return;
-  }
-  disarm();
-  if (mode === 'wifi') {
-    try {
-      await post('/api/reset');
-      clearTimeout(wifi.timer); wifi.timer = 0; wifi.epoch++;
-      wifi.prev = null; clearHistory(); poll();
-    }
-    catch (e) { notice('Reset failed: no connection to the tile.'); }
-  } else localReset();
-});
-function disarm() { clearTimeout(resetArm); resetArm = 0; delete el.resetBtn.dataset.confirm; el.resetBtn.textContent = 'Reset count'; }
-el.simBtn.addEventListener('click', async () => {
-  if (mode === 'wifi') { try { await post('/api/sim'); } catch (e) { notice('Test step failed: no connection to the tile.'); } }
-  else if (mode === 'demo') demoStep();
-  else { usb.fakes++; localStep(rand(2, 9), NaN); }   // local only; adds no energy to the totals
-});
-el.usbBtn.addEventListener('click', usbConnectClick);
-el.wifiBtn.addEventListener('click', switchToWifi);
-setInterval(() => { if (mode !== 'wifi') localSpm(); render(); }, 1000);
-
-// ---------- boot: the one orchestrated moment ----------
-function intro() {
-  if (reduced() || !tile.animate) return;
-  const E = 'cubic-bezier(.2,.9,.25,1)';
-  pavers.forEach((p) => p.el.animate([{ opacity: 0, transform: 'scale(.72)' }, { opacity: 1, transform: 'none' }],
-    { duration: 750, delay: 80 + p.ring * 95, easing: E, fill: 'backwards' }));
-  const mark = document.querySelector('.ekimei-num polygon');
-  const line = document.querySelector('.ekimei-line');
-  if (line) line.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 900, delay: 150, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'backwards' });
-  if (mark) mark.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 1200, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'backwards' });
-  barEls.forEach((b, i) => b.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 650, delay: 450 + i * 20, easing: E, fill: 'backwards' }));
-  [['.count-block', 120], ['.pace', 240], ['.recent', 320], ['.denko', 520], ['.foot', 700]]
-    .forEach(([sel, d]) => { const n = document.querySelector(sel); if (n) n.animate(
-      [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 750, delay: d, easing: E, fill: 'backwards' }); });
-  tile.animate([{ transform: 'translateY(-10px) scale(1.06)', opacity: 0, boxShadow: '0 18px 30px rgba(29,45,74,.25)' },
-                { transform: 'none', opacity: 1 }],
-               { duration: 900, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' });
-  setTimeout(() => flash({ intro: true }), 750);
-}
-// idle invitation: with nobody stepping, the tile sends out a soft ripple now and then
-const bootAt = Date.now();
-setInterval(() => { if (Date.now() - (S.lastStepAt || bootAt) > 10000) ripple(1, true); }, 4500);
-
-const demoOn = qs.has('demo') && qs.get('demo') !== '0';
-if (demoOn) startDemo();
-else if (qs.has('tile')) startWifi();
-else startUsb();                               // the tile streams over USB by default; ?tile=<address> reads it over WiFi
-renderBars();
-intro();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCount(true));
-
-// ---------- test hooks (browser console) ----------
-function selfTest() {
-  const results = [];
-  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const check = (name, got, want) => results.push({ name, pass: eq(got, want), got, want });
-  check('basic STEP', parseLine('STEP,12,6.42,3.10'), { type: 'step', count: 12, peak: 6.42, energy: 3.1 });
-  check('CRLF', parseLine('STEP,12,6.42,3.10\r'), { type: 'step', count: 12, peak: 6.42, energy: 3.1 });
-  check('spaces', parseLine('  STEP, 1, 0.98, 0.00 '), { type: 'step', count: 1, peak: 0.98, energy: 0 });
-  check('no energy field', parseLine('STEP,7,5.5'), { type: 'step', count: 7, peak: 5.5, energy: null });
-  check('HELLO', parseLine('HELLO,steptile,1.2.0'), { type: 'hello', version: '1.2.0' });
-  check('HELLO new name', parseLine('HELLO,nihon-no-tairu,2.1.0'), { type: 'hello', version: '2.1.0' });
-  ['ADC,1234', 'STEP,abc,1,2', 'STEP,3', 'STEP,,1,2', 'STEP,-1,2,3', 'STEP,1.5,2,3', 'step,1,2,3', 'HELLO,other,1', '', 'debug: STEP,1,2,3']
-    .forEach((l) => check('ignore ' + JSON.stringify(l), parseLine(l), null));
-  const got = [];
-  const feed = lineSplitter((l) => { const m = parseLine(l); if (m) got.push(m); });
-  ['HELLO,stept', 'ile,1.0\r\nSTE', 'P,1,2.50,1.20\r\nnoise line\nSTEP,2,', '3.75,2.40\n', 'STEP,3,4.0,2.0'].forEach(feed);
-  check('chunked stream', got, [{ type: 'hello', version: '1.0' }, { type: 'step', count: 1, peak: 2.5, energy: 1.2 },
-                                { type: 'step', count: 2, peak: 3.75, energy: 2.4 }]);
-  return { pass: results.every((r) => r.pass), passed: results.filter((r) => r.pass).length, total: results.length,
-           failures: results.filter((r) => !r.pass) };
-}
-// Push raw serial text through the real USB handler (only in USB mode, e.g. ?usb=1).
-function feedSerial(text) {
-  if (mode !== 'usb') return 'not in USB mode; open with ?usb=1';
-  if (conn !== 'live') { usb.since = Date.now(); setConn('live'); usbBanner(null); }
-  lineSplitter(handleLine)(text);
-  return { count: S.count, spm: S.spm, peak: S.peak, energy: S.energy, totalMJ: S.totalMJ, avgMJ: S.avgMJ };
-}
-window.stepTile = { parseLine, selfTest, feedSerial, state: S, get mode() { return mode; } };
-})();
-</script>
-<script>
-// ===================== cluster + city views =====================
-// The tile view above handles one tile. These views read many: a cluster of tiles on one street,
-// and (later) a whole simulated city. Each view owns its data loop; the URL picks the view.
-(() => {
-'use strict';
-const VIEW = document.body.dataset.view;
-if (VIEW === 'tile') return;
-const $ = (id) => document.getElementById(id);
-const qs = new URLSearchParams(location.search);
-const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
-const reduced = () => reduceMQ.matches;
-const nf = new Intl.NumberFormat('en-US');
-const fmtInt = (n) => nf.format(Math.round(n));
-const num = (v, d = null) => { if (v === null || v === undefined || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
-const clampInt = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
-const rand = (a, b) => a + Math.random() * (b - a);
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-const hostUrl = (h, path) => (/^https?:\/\//.test(h) ? h : 'http://' + h).replace(/\/+$/, '') + path;
-function fmtMJ(mj) {
-  if (mj == null) return null;
-  if (mj === 0) return ['0', 'mJ'];
-  if (mj < 1000) return [mj < 10 ? mj.toFixed(2) : mj < 100 ? mj.toFixed(1) : String(Math.round(mj)), 'mJ'];
-  const j = mj / 1000;
-  return [j < 10 ? j.toFixed(2) : j < 100 ? j.toFixed(1) : fmtInt(j), 'J'];
-}
-function fmtW(mw) { return mw < 1000 ? [mw < 10 ? mw.toFixed(2) : mw < 100 ? mw.toFixed(1) : String(Math.round(mw)), 'mW'] : [(mw / 1000).toFixed(2), 'W']; }
-function fmtDur(s) {
-  s = Math.max(0, Math.floor(s));
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-  if (h) return h + 'h ' + String(m).padStart(2, '0') + 'm';
-  if (m) return m + 'm ' + String(r).padStart(2, '0') + 's';
-  return r + 's';
-}
-function setText(node, t) { if (node && node.textContent !== t) node.textContent = t; }
-function setVal(node, pair) {
-  const key = pair ? pair.join(' ') : '–';
-  if (node.dataset.v === key) return;
-  const had = node.dataset.v !== undefined;
-  node.dataset.v = key;
-  if (had && !reduced() && node.animate)
-    node.animate([{ transform: 'translateY(45%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  node.textContent = pair ? pair[0] : '–';
-  if (pair) { const u = document.createElement('small'); u.textContent = pair[1]; node.appendChild(u); }
-}
-const status = $('status'), statusText = $('statusText');
-function setConn(state, text) {
-  status.dataset.state = state; document.body.dataset.conn = state === 'demo' ? 'live' : state;
-  setText(statusText, text);
-}
-function banner(kind, html) {
-  const b = $('banner');
-  if (!kind) { b.hidden = true; return; }
-  b.hidden = false; b.dataset.kind = kind; $('bannerText').innerHTML = html;
-}
-$('resetBtn').hidden = true;      // resetting a whole street of tiles from one screen is too easy to do by accident
-
-if (VIEW === 'city') { city(); return; }
-
-// ---------- cluster model ----------
-// A tile record, whatever the source: { id, label, q, r, host, count, spm, peak, energy, totalMJ, online }.
-// q, r are axial hex coordinates (flat-top). Tiles without coordinates are placed in a spiral from the centre.
+// ---------- many tiles (cluster feed, several tiles, or demo): the cluster view's data loop ----------
+// A tile record: { id, label, q, r, host, count, spm, peak, energy, totalMJ, online }. q, r are axial hex
+// coordinates (flat-top); tiles without them fill a spiral from the centre, in the order sent.
 const T = new Map();
-let order = [];                                  // tiles in placement order
+let order = [];
 const used = new Set();
 const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
 function* spiral() {
@@ -1254,11 +801,10 @@ function* spiral() {
   }
 }
 const slots = spiral();
-const ringOf = (q, r) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
-let layoutDirty = true;
-const E = [];                                    // [time, mJ] of energy arriving, for the last-minute power
-const steps = [];                                // step times across the cluster, for the cluster's steps per minute
-
+const cSteps = [];                                // step times across the cluster, for its steps per minute
+const SRC = { kind: 'none', spmFromTiles: false };
+let cFails = 0, feedName = null, feedUptime = null;
+const cT0 = Date.now();
 function upsert(id, d) {
   let t = T.get(id);
   if (!t) {
@@ -1267,266 +813,68 @@ function upsert(id, d) {
     let q = num(d.q), r = num(d.r);
     if (q === null || r === null || used.has(q + ',' + r)) { do { [q, r] = slots.next().value; } while (used.has(q + ',' + r)); }
     t.q = q; t.r = r; used.add(q + ',' + r);
-    T.set(id, t); order.push(t); layoutDirty = true;
+    T.set(id, t); order.push(t);
+    lab.tiles = order; lab.layoutKey = 'c' + order.length;
+    if (sel === lab) t3.layoutDirty = true;
   }
   if (d.label) t.label = d.label;
   const online = d.online !== false;
-  if (online !== t.online) { t.online = online; dirty = true; }
+  if (online !== t.online) { t.online = online; if (sel === lab) t3.layoutDirty = true; }
   if (!online) return t;
   const c = Math.max(0, Math.round(num(d.count, t.count)));
   const total = Math.max(0, num(d.total_energy_mj, t.totalMJ));
-  if (t.seen && c > t.count) {
+  if (t.seen && c > t.count) {                     // a step = count went up; a jump records up to 8
     const now = performance.now();
-    for (let i = t.count; i < c && i < t.count + 8; i++) { steps.push(now); t.times.push(now); }
-    if (total > t.totalMJ) E.push([now, total - t.totalMJ]);
-    flash(t, num(d.last_peak_v, 5));
+    for (let i = t.count; i < c && i < t.count + 8; i++) { cSteps.push(now); t.times.push(now); }
+    nodeStep(lab, t, num(d.last_peak_v, 5));
   }
   t.count = c; t.totalMJ = total;
   t.spm = d.spm != null ? Math.max(0, Math.round(num(d.spm, 0))) : t.times.length;
   t.peak = c ? num(d.last_peak_v) : null; t.energy = c ? num(d.last_energy_mj) : null;
-  t.seen = true; dirty = true;
+  t.seen = true;
   return t;
 }
-function flash(t, peak) { t.flashAt = performance.now(); t.flashPeak = peak; kick(); }
-
-// ---------- the honeycomb: two stacked canvases ----------
-// The static layer (street pavers and tile plates) redraws only on resize or when tiles join.
-// The live layer redraws each frame while a step is glowing and stops when everything is still.
-const hive = $('hive'), cvS = $('hiveStatic'), cvL = $('hiveLive');
-const gS = cvS.getContext('2d'), gL = cvL.getContext('2d');
-let G = { size: 40, ox: 0, oy: 0, w: 0, h: 0, dpr: 1 };
-let glowSprite = null, dirty = true, raf = 0, selected = null, introAt = -1e9;
-const SQ3 = Math.sqrt(3);
-const center = (t) => [G.ox + G.size * 1.5 * t.q, G.oy + G.size * SQ3 * (t.r + t.q / 2)];
-function hexPath(g, x, y, r) {
-  g.beginPath();
-  for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; g[i ? 'lineTo' : 'moveTo'](x + r * Math.cos(a), y + r * Math.sin(a)); }
-  g.closePath();
-}
-function layout() {
-  const rect = hive.getBoundingClientRect();
-  if (!rect.width) return;
-  G.dpr = Math.min(window.devicePixelRatio || 1, 2);
-  G.w = rect.width; G.h = rect.height;
-  [cvS, cvL].forEach((c) => { c.width = Math.round(G.w * G.dpr); c.height = Math.round(G.h * G.dpr); });
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  order.forEach((t) => { const x = 1.5 * t.q, y = SQ3 * (t.r + t.q / 2); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
-  if (!order.length) { x0 = x1 = y0 = y1 = 0; }
-  const pad = Math.min(G.w, G.h) * .08;
-  G.size = Math.max(6, Math.min(74, (G.w - pad * 2) / (x1 - x0 + 2), (G.h - pad * 2) / (y1 - y0 + SQ3)));
-  G.ox = G.w / 2 - G.size * (x0 + x1) / 2; G.oy = G.h / 2 - G.size * (y0 + y1) / 2;
-  // one glow sprite per size: a soft amber disc, drawn with drawImage + globalAlpha instead of a new gradient per tile per frame
-  const gr = Math.ceil(G.size * 1.7 * G.dpr);
-  glowSprite = document.createElement('canvas'); glowSprite.width = glowSprite.height = gr * 2;
-  const sg = glowSprite.getContext('2d'), rg = sg.createRadialGradient(gr, gr, 0, gr, gr, gr);
-  rg.addColorStop(0, 'rgba(255,236,170,.95)'); rg.addColorStop(.38, 'rgba(255,200,74,.5)'); rg.addColorStop(1, 'rgba(255,200,74,0)');
-  sg.fillStyle = rg; sg.fillRect(0, 0, gr * 2, gr * 2);
-  drawStatic(); layoutDirty = false; dirty = true; draw(performance.now());
-}
-function drawStatic() {
-  const g = gS, s = G.size;
-  g.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
-  g.fillStyle = '#BCBEB8'; g.fillRect(0, 0, G.w, G.h);
-  const tones = ['#D6D7D2', '#D1D2CD', '#DBDCD7'];
-  const qn = Math.ceil(G.w / (s * 1.5)) + 2, rn = Math.ceil(G.h / (s * SQ3)) + 2;
-  const q0 = Math.round(-G.ox / (s * 1.5)) - 1;
-  for (let q = q0; q <= q0 + qn; q++) {
-    const r0 = Math.round((-G.oy / (s * SQ3)) - q / 2) - 1;
-    for (let r = r0; r <= r0 + rn; r++) {
-      const x = G.ox + s * 1.5 * q, y = G.oy + s * SQ3 * (r + q / 2);
-      g.fillStyle = tones[((q * 7 + r * 13) % 3 + 3) % 3];
-      hexPath(g, x, y, s * .93); g.fill();
-    }
-  }
-  order.forEach((t) => {
-    const [x, y] = center(t);
-    g.fillStyle = '#9EA19B'; hexPath(g, x, y + s * .07, s * .9); g.fill();          // plate edge
-    const pg = g.createLinearGradient(x, y - s, x, y + s);
-    pg.addColorStop(0, '#FFFFFF'); pg.addColorStop(1, '#ECEDE8');
-    g.fillStyle = pg; hexPath(g, x, y, s * .9); g.fill();
-  });
-}
-const LED = [[-.63, 0, '#E0A93C', '#FFC233'], [.32, -.55, '#C2412C', '#FF5A3C']];
-function kick() { if (!raf) raf = requestAnimationFrame(frame); }
-function frame(now) { raf = 0; if (draw(now)) raf = requestAnimationFrame(frame); }
-// returns true while something is still moving
-function draw(now) {
-  if (layoutDirty) { layout(); return false; }   // layout() draws; a hidden hive waits for the ResizeObserver
-  const g = gL, s = G.size, FL = reduced() ? 500 : 950;
-  g.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
-  g.clearRect(0, 0, G.w, G.h);
-  let moving = false;
-  const label = s >= 30;
-  for (const t of order) {
-    const [x, y] = center(t);
-    const sinceIntro = now - introAt - ringOf(t.q, t.r) * 70;
-    if (sinceIntro < 0) { moving = true; }
-    if (!t.online) {
-      g.fillStyle = 'rgba(84,95,117,.55)'; hexPath(g, x, y, s * .9); g.fill();
-      g.strokeStyle = 'rgba(250,250,248,.5)'; g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(x - s * .35, y - s * .35); g.lineTo(x + s * .35, y + s * .35); g.stroke();
-      continue;
-    }
-    // how busy the tile has been this minute: a warm tint that deepens with steps per minute
-    const busy = Math.min(1, t.spm / 30);
-    if (busy > 0) { g.fillStyle = 'rgba(240,180,22,' + (busy * .32).toFixed(3) + ')'; hexPath(g, x, y, s * .9); g.fill(); }
-    const f = Math.max(0, 1 - (now - t.flashAt) / FL);
-    if (f > 0) {
-      moving = true;
-      const k = Math.min(1, .55 + t.flashPeak / 14);
-      g.globalAlpha = f * k;
-      const gr = glowSprite.width / G.dpr / 2;
-      g.drawImage(glowSprite, x - gr, y - gr, gr * 2, gr * 2);
-      g.globalAlpha = 1;
-      if (!reduced()) {
-        g.strokeStyle = 'rgba(29,45,74,' + (f * .45).toFixed(3) + ')'; g.lineWidth = 1.5;
-        hexPath(g, x, y, s * (.92 + (1 - f) * .9)); g.stroke();
-      }
-    }
-    if (s >= 14) LED.forEach(([lx, ly, dull, lit]) => {
-      g.fillStyle = f > .05 ? lit : dull;
-      g.beginPath(); g.arc(x + lx * s, y + ly * s, Math.max(1.6, s * .075), 0, Math.PI * 2); g.fill();
-    });
-    if (label) {
-      g.fillStyle = '#545F75'; g.font = '700 ' + Math.round(s * .26) + 'px ' + getComputedStyle(document.body).fontFamily;
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(fmtInt(t.count), x + s * .08, y + s * .4);
-    }
-    if (t === selected) { g.strokeStyle = '#C73E2B'; g.lineWidth = 3; hexPath(g, x, y, s * .96); g.stroke(); }
-  }
-  dirty = false;
-  return moving;
-}
-new ResizeObserver(() => { layoutDirty = true; kick(); }).observe(hive);
-function tileAt(px, py) {
-  let best = null, bd = Infinity;
-  for (const t of order) { const [x, y] = center(t); const d = (x - px) ** 2 + (y - py) ** 2; if (d < bd) { bd = d; best = t; } }
-  return best && bd < (G.size * .9) ** 2 ? best : null;
-}
-hive.addEventListener('click', (e) => {
-  const r = hive.getBoundingClientRect();
-  select(tileAt(e.clientX - r.left, e.clientY - r.top));
-});
-hive.addEventListener('pointermove', (e) => {
-  const r = hive.getBoundingClientRect();
-  hive.style.cursor = tileAt(e.clientX - r.left, e.clientY - r.top) ? 'pointer' : '';
-});
-function select(t) { selected = t === selected ? null : t; renderPick(); dirty = true; kick(); }
-
-// ---------- the numbers beside the honeycomb ----------
-const cCount = $('cCount'), cSpm = $('cSpm'), cActive = $('cActive'), cTop = $('cTop'), cPick = $('cPick');
-let shownCount = null, countTween = 0;
-function glideCount(to) {
-  const from = shownCount == null ? to : shownCount;
-  shownCount = to;
-  cancelAnimationFrame(countTween);
-  if (reduced() || from === to || Math.abs(to - from) > 5000) { setCount(to); return; }
-  const t0 = performance.now(), D = 600;
-  const step = (now) => {
-    const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3);
-    setCount(Math.round(from + (to - from) * e));
-    if (p < 1) countTween = requestAnimationFrame(step);
-  };
-  countTween = requestAnimationFrame(step);
-}
-function setCount(n) {
-  const t = fmtInt(n);
-  if (cCount.textContent === t) return;
-  const grew = t.length !== cCount.textContent.length;
-  cCount.textContent = t;
-  cCount.parentElement.setAttribute('aria-label', t + ' steps');
-  if (grew) fitCount();
-}
-function fitCount() {        // a city-sized number shrinks to fit its column instead of overflowing
-  const box = cCount.parentElement;
-  box.style.fontSize = '';
-  const over = cCount.getBoundingClientRect().width / box.clientWidth;
-  if (over > 1) box.style.fontSize = (parseFloat(getComputedStyle(box).fontSize) / over * .98) + 'px';
-}
-addEventListener('resize', fitCount);
-const rows = new Map();
-function renderTop() {
-  const live = order.filter((t) => t.online);
-  const top = live.slice().sort((a, b) => b.spm - a.spm || b.count - a.count).slice(0, 5);
-  const max = Math.max(1, ...top.map((t) => t.spm));
-  // rows are kept and reordered rather than rebuilt, so a tile climbing the list slides into place
-  const first = new Map(); rows.forEach((li, id) => first.set(id, li.getBoundingClientRect().top));
-  const keep = new Set(top.map((t) => t.id));
-  rows.forEach((li, id) => { if (!keep.has(id)) { li.remove(); rows.delete(id); } });
-  top.forEach((t, i) => {
-    let li = rows.get(t.id);
-    if (!li) {
-      li = document.createElement('li');
-      li.innerHTML = '<button type="button"><span class="c-name"></span><span class="c-bar"><i></i></span><span class="c-n"></span></button>';
-      li.firstChild.addEventListener('click', () => select(T.get(t.id)));
-      rows.set(t.id, li);
-    }
-    if (cTop.children[i] !== li) cTop.insertBefore(li, cTop.children[i] || null);
-    setText(li.querySelector('.c-name'), t.label);
-    setText(li.querySelector('.c-n'), t.spm + '/min');
-    li.querySelector('i').style.transform = 'scaleX(' + (t.spm / max).toFixed(3) + ')';
-    li.firstChild.setAttribute('aria-pressed', t === selected ? 'true' : 'false');
-  });
-  if (!reduced()) rows.forEach((li, id) => {
-    const was = first.get(id); if (was == null) return;
-    const dy = was - li.getBoundingClientRect().top;
-    if (Math.abs(dy) > 1) li.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  });
-  $('cTopEmpty').hidden = top.some((t) => t.spm > 0);
-}
-function renderPick() {
-  const t = selected;
-  if (!t) { cPick.innerHTML = '<p class="c-pick-empty">Tap a tile to see its numbers.</p>'; return; }
-  const v = t.peak == null ? '–' : t.peak.toFixed(2) + ' V', e = fmtMJ(t.energy);
-  cPick.innerHTML = '<h3>' + esc(t.label) + (t.online ? '' : ' <em>offline</em>') + '</h3>' +
-    '<dl><div><dt>Steps</dt><dd>' + fmtInt(t.count) + '</dd></div><div><dt>Per minute</dt><dd>' + t.spm + '</dd></div>' +
-    '<div><dt>Last peak</dt><dd>' + v + '</dd></div><div><dt>Last step</dt><dd>' + (e ? e.join(' ') : '–') + '</dd></div></dl>' +
-    (t.host ? '<a class="c-open" href="?tile=' + encodeURIComponent(t.host) + '">Open in tile view</a>' : '');
-}
-function renderAll() {
+function renderCluster() {
   const now = performance.now(), cut = now - 60000;
-  while (steps.length && steps[0] < cut) steps.shift();
-  while (E.length && E[0][0] < cut) E.shift();
+  while (cSteps.length && cSteps[0] < cut) cSteps.shift();
   order.forEach((t) => { while (t.times.length && t.times[0] < cut) t.times.shift(); });
   const live = order.filter((t) => t.online);
-  const total = live.reduce((a, t) => a + t.count, 0);
-  glideCount(total);
-  const spm = SRC.spmFromTiles ? live.reduce((a, t) => a + t.spm, 0) : steps.length;
-  setText(cSpm, fmtInt(spm));
+  const total = live.reduce((a, t) => a + t.totalMJ, 0);
+  // tiles joining or coming back online add their stored energy to the sum: a new baseline, not power
+  const key = live.filter((t) => t.seen).map((t) => t.id).join(',');
+  if (key !== lab.liveKey) { lab.liveKey = key; lab.lastTotal = total; }
+  else noteEnergy(lab, total);
+  lab.m.count = live.reduce((a, t) => a + t.count, 0);
+  lab.m.spm = SRC.spmFromTiles ? live.reduce((a, t) => a + t.spm, 0) : cSteps.length;
+  lab.m.totalMJ = total;
   const active = live.filter((t) => t.spm > 0).length;
-  setText(cActive, active + ' of ' + order.length + ' tiles stepped on in the last minute');
-  setVal($('cOnline'), [String(live.length), '/ ' + order.length]);
-  setVal($('cTotal'), fmtMJ(live.reduce((a, t) => a + t.totalMJ, 0)));
-  const mJmin = E.reduce((a, x) => a + x[1], 0);
-  setVal($('cPower'), fmtW(mJmin / 60));                                  // mJ over 60 s = mW
-  const n = $('ekiNum'); if (n) setText(n, String(order.length).padStart(2, '0'));
-  $('hive').setAttribute('aria-label', 'Honeycomb of ' + order.length + ' tiles; ' + active + ' stepped on in the last minute');
-  renderTop();
-  if (selected) renderPick();
-  if (dirty) kick();
+  const busiest = live.slice().sort((a, b) => b.spm - a.spm || b.count - a.count)[0];
+  const src = SRC.kind === 'cluster' ? 'Cluster feed' + (feedName ? ' “' + feedName + '”' : '') + ', ' + clusterHost
+    : SRC.kind === 'tiles' ? order.length + ' tiles over WiFi' : SRC.kind === 'demo' ? 'Simulated, ' + order.length + ' tiles' : 'Not connected';
+  lab.m.facts = [
+    ['Tiles online', live.length + ' of ' + order.length],
+    ['Stepped on, last minute', active + (active === 1 ? ' tile' : ' tiles')],
+    ['Busiest tile', busiest && busiest.spm > 0 ? busiest.label + ', ' + busiest.spm + ' a minute' : '–'],
+    ['Average per step', lab.m.count ? fmtMJ(total / lab.m.count).join(' ') : '–'],
+    ['Source', src],
+    [feedUptime != null ? 'Feed up' : 'Running for', fmtDur(feedUptime != null ? feedUptime : (Date.now() - cT0) / 1000)]
+  ];
+  lab.m.actions = { sim: !!SRC.stepRandom, reset: false };   // no reset: wiping a whole street from one screen is too easy
+  changed(lab);
 }
-
-// ---------- sources ----------
-// ?cluster=<host>     one feed for the whole cluster: GET <host>/api/cluster  (a gateway, or the simulator)
-// ?tiles=<h1>,<h2>... each tile polled on its own: GET <host>/api/state     (works with today's firmware)
-// ?demo=1             simulated people walking across a cluster (?n=19 tiles)
-const SRC = { kind: 'demo', spmFromTiles: false, label: '' };
-const clusterHost = qs.get('cluster'), tileHosts = (qs.get('tiles') || '').split(',').map((h) => h.trim()).filter(Boolean);
-const demoOn = qs.has('demo') && qs.get('demo') !== '0';
-const t0 = Date.now();
-let fails = 0, feedName = null, feedUptime = null;
-
 async function getJSON(url, ms) {
   const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), ms);
   try { const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
   finally { clearTimeout(to); }
 }
-function noSignal(where) {
-  setConn('lost', 'No signal');
-  const https = location.protocol === 'https:';
-  banner('alert', '<strong>No answer from ' + esc(where) + '.</strong> ' + (https
+function httpsNote() {
+  return location.protocol === 'https:'
     ? 'This page was opened over https, and browsers block it from reading plain http addresses. Open the dashboard file on this laptop instead.'
-    : 'Retrying every second. Check that this laptop is on the same network.'));
+    : 'Retrying every second. Check that this laptop is on the same network.';
+}
+function clusterLost(where) {
+  setConn('lost', 'No signal');
+  banner('alert', '<strong>No answer from ' + esc(where) + '.</strong> ' + httpsNote());
 }
 async function pollCluster() {
   let next = 250;
@@ -1535,9 +883,9 @@ async function pollCluster() {
     const list = Array.isArray(j.tiles) ? j.tiles : [];
     list.forEach((d, i) => upsert(d.id != null ? String(d.id) : 'tile-' + i, d));
     feedName = typeof j.name === 'string' ? j.name : null; feedUptime = num(j.uptime_s);
-    if (fails || status.dataset.state !== 'live') { banner(null); setConn('live', 'Live, ' + order.length + ' tiles'); }
-    fails = 0;
-  } catch (e) { if (++fails === 2) noSignal(clusterHost); next = 1000; }
+    if (cFails || conn !== 'live') { banner(null); setConn('live', 'Live, ' + order.length + ' tiles'); }
+    cFails = 0;
+  } catch (e) { if (++cFails === 2) clusterLost(clusterHost); next = 1000; }
   setTimeout(pollCluster, document.hidden ? 1000 : next);
 }
 function pollTile(host, i) {
@@ -1550,12 +898,12 @@ function pollTile(host, i) {
     } catch (e) { if (++miss >= 2) upsert(host, { host, online: false }); }
     const up = order.filter((t) => t.online).length;
     if (up) { banner(null); setConn('live', up === order.length ? 'Live, ' + up + ' tiles' : up + ' of ' + order.length + ' tiles live'); }
-    else if (miss >= 2) noSignal(tileHosts.length > 1 ? 'any of the tiles' : host);
-    setTimeout(go, miss ? 1000 : 300);
+    else if (miss >= 2) clusterLost(tileHosts.length > 1 ? 'any of the tiles' : host);
+    setTimeout(go, document.hidden ? 1000 : miss ? 1000 : 300);
   };
   setTimeout(go, i * 40);
 }
-function startDemo() {
+function startClusterDemo() {
   const n = clampInt(qs.get('n') || 19, 1, 600, 19);
   const seed = clampInt(qs.get('start') || 0, 0, 10000000, 0);
   const sim = [];
@@ -1564,10 +912,11 @@ function startDemo() {
     sim.push({ id: 'NT-' + String(i + 1).padStart(2, '0'), count: base, total_energy_mj: base * 30, last_peak_v: rand(2, 9), last_energy_mj: rand(15, 45) });
   }
   sim.forEach((d) => upsert(d.id, Object.assign({ label: d.id }, d)));
+  lab.lastTotal = order.reduce((a, t) => a + t.totalMJ, 0);
   const byPos = new Map(order.map((t, i) => [t.q + ',' + t.r, sim[i]]));
   const stepOn = (d) => {
     d.count++; d.last_peak_v = rand(2.2, 9); d.last_energy_mj = rand(15, 45); d.total_energy_mj += d.last_energy_mj;
-    upsert(d.id, d); renderAll();
+    upsert(d.id, d);
   };
   SRC.stepRandom = () => stepOn(sim[Math.floor(Math.random() * sim.length)]);
   // walkers enter at the edge and cross in a straight line, stepping on each tile they pass
@@ -1579,87 +928,601 @@ function startDemo() {
     const walk = () => { const d = byPos.get(q + ',' + r); if (!d) return; stepOn(d); q += dir[0]; r += dir[1]; setTimeout(walk, pace); };
     walk();
   };
-  setConn('demo', 'Demo cluster');
+  setConn('demo', 'Simulated cluster');
   if (qs.get('auto') !== '0') {
     const loop = () => { if (!document.hidden) walker(); setTimeout(loop, rand(500, 1800) * Math.max(.25, 19 / Math.max(19, n)) ** .5); };
     setTimeout(loop, 1400);
   }
 }
 
-if (clusterHost) { SRC.kind = 'cluster'; SRC.spmFromTiles = true; setConn('connecting', 'Connecting to the cluster'); pollCluster();
-  SRC.stepRandom = () => { const t = order[Math.floor(Math.random() * order.length)]; return fetch(hostUrl(clusterHost, '/api/sim' + (t ? '?id=' + encodeURIComponent(t.id) : '')), { method: 'POST' }); }; }
-else if (tileHosts.length) { SRC.kind = 'tiles'; SRC.spmFromTiles = true; setConn('connecting', 'Connecting to the tiles'); tileHosts.forEach(pollTile);
-  SRC.stepRandom = () => { const up = order.filter((t) => t.online); const t = up[Math.floor(Math.random() * up.length)]; if (t) return fetch(hostUrl(t.host, '/api/sim'), { method: 'POST' }); }; }
-else if (demoOn) { SRC.kind = 'demo'; startDemo(); }
-else {
-  setConn('connecting', 'No cluster connected');
-  banner('info', '<strong>No cluster connected.</strong> Open with <code>?cluster=&lt;gateway address&gt;</code> for a cluster feed, ' +
-    '<code>?tiles=192.168.4.1,192.168.4.2</code> to read several tiles directly, or <a href="?view=cluster&amp;demo=1">watch a simulated cluster</a>.');
-}
-
-$('simBtn').addEventListener('click', async () => {
-  try { if (SRC.stepRandom) await SRC.stepRandom(); } catch (e) { banner('alert', '<strong>Test step failed: no connection.</strong>'); }
-});
-function modeText() {
-  if (SRC.kind === 'cluster') return 'Cluster feed' + (feedName ? ' "' + feedName + '"' : '') + ', ' + clusterHost;
-  if (SRC.kind === 'tiles') return order.length + ' tiles over WiFi';
-  return demoOn ? 'Demo, ' + order.length + ' tiles' : 'Not connected';
-}
-setInterval(() => {
-  renderAll();
-  setText($('modeLabel'), modeText());
-  setText($('uptime'), feedUptime != null ? 'Feed up ' + fmtDur(feedUptime) : 'Running ' + fmtDur((Date.now() - t0) / 1000));
-}, 1000);
-renderPick(); renderAll(); setText($('modeLabel'), modeText());
-
-// ---------- ticker + intro ----------
-const TICK = [['この通りは発電しています', 'This street is making electricity'], ['みんなで歩けば でんき', 'Walk together, make power'],
-              ['足元にご注意ください', 'Please watch your step'], ['次は でんき です', 'Next stop: electricity'],
-              ['一歩 約30 mJ', 'One step, about 30 millijoules'], ['電池も配線もいりません', 'No batteries, no wiring']];
-const tk = $('cTicker');
-for (let k = 0; k < 2; k++) TICK.forEach(([ja, en]) => {
-  const sp = document.createElement('span'); sp.lang = 'ja'; sp.textContent = ja;
-  const i = document.createElement('i'); i.lang = 'en'; i.textContent = en; sp.appendChild(i); tk.appendChild(sp);
-});
-if (!reduced() && document.body.animate) {
-  const EZ = 'cubic-bezier(.2,.9,.25,1)';
-  introAt = performance.now() + 250;
-  // the honeycomb lights from the centre outwards, one ring at a time
-  setTimeout(() => { const now = performance.now(); order.forEach((t) => { t.flashAt = now + ringOf(t.q, t.r) * 90; t.flashPeak = 4; }); kick(); }, 300);
-  const line = document.querySelector('.ekimei-line');
-  if (line) line.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 900, delay: 150, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'backwards' });
-  [['#hive', 0], ['.c-count', 120], ['.c-pace', 220], ['.c-top', 320], ['.c-pick', 400], ['#clusterMain .denko', 520], ['.foot', 700]]
-    .forEach(([sel, d]) => { const n = document.querySelector(sel); if (n) n.animate(
-      [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 750, delay: d, easing: EZ, fill: 'backwards' }); });
-}
-window.stepTile = { view: VIEW, tiles: T, get source() { return SRC.kind; } };
-
-// ---------- city: the shape the city simulator will send ----------
-// GET <host>/api/city -> { name, uptime_s, districts: [{ id, name, name_ja, x, y, tiles, active_tiles, count, spm, total_energy_mj }] }
-// x and y place the district on the city map (0..1). The map itself comes with the simulator; until then this view lists districts.
-function city() {
-  const host = qs.get('city');
-  $('simBtn').hidden = true;
-  setText($('modeLabel'), host ? 'City feed, ' + host : 'Not connected');
-  if (!host) { setConn('connecting', 'City simulator not connected'); return; }
-  setConn('connecting', 'Connecting to the city');
-  const body = $('cityRows');
-  let miss = 0;
-  const go = async () => {
+// ---------- controls (only the 現在地 panel has them) ----------
+let resetArm = 0;
+$('resetBtn').addEventListener('click', async () => {
+  if (!resetArm) {                         // two presses, so nobody resets mid-demo by accident
+    $('resetBtn').dataset.confirm = '1'; $('resetBtn').textContent = 'Press again to reset';
+    resetArm = setTimeout(disarm, 3000);
+    return;
+  }
+  disarm();
+  if (mode === 'wifi') {
     try {
-      const j = await getJSON(hostUrl(host, '/api/city'), 2500);
-      miss = 0;
+      await post('/api/reset');
+      clearTimeout(wifi.timer); wifi.timer = 0; wifi.epoch++;
+      wifi.prev = null; wifi.tilePrev = null; clearHistory(); poll();
+    }
+    catch (e) { notice('Reset failed: no connection to the tile.'); }
+  } else localReset();
+});
+function disarm() { clearTimeout(resetArm); resetArm = 0; delete $('resetBtn').dataset.confirm; $('resetBtn').textContent = 'Reset count'; }
+$('simBtn').addEventListener('click', async () => {
+  if (mode === 'cluster') { try { if (SRC.stepRandom) await SRC.stepRandom(); } catch (e) { banner('alert', '<strong>Test step failed: no connection.</strong>'); } return; }
+  if (mode === 'wifi') { try { await post('/api/sim'); } catch (e) { notice('Test step failed: no connection to the tile.'); } }
+  else if (mode === 'demo') demoStep();
+  else { usb.fakes++; localStep(rand(2, 9), NaN); }   // local only; adds no energy to the totals
+});
+$('usbBtn').addEventListener('click', usbConnectClick);
+$('wifiBtn').addEventListener('click', switchToWifi);
+
+// =====================================================================
+// The city: clusters on Spadina Avenue. Read from the city simulator (?city=<host>, GET /api/city),
+// or simulated until it exists. District x, y (0..1) place a cluster on this map.
+// =====================================================================
+const MAP_W = 1000, MAP_H = 720;
+const SPADINA = [
+  ['queens-quay', 'Queens Quay', 'クイーンズ・キー', 523, 180, 900],
+  ['king', 'King', 'キング', 398, 240, 1400],
+  ['queen', 'Queen', 'クイーン', 351, 260, 1700],
+  ['dundas', 'Dundas', 'ダンダス', 289, 320, 2100],
+  ['college', 'College', 'カレッジ', 218, 200, 1100],
+  ['bloor', 'Bloor', 'ブロア', 78, 220, 1300]
+];
+const cityHost = qs.get('city');
+const city = { live: false, fails: 0, name: null, uptime: null, t0: Date.now() };
+// a predefined layout for every cluster: a strip of sidewalk three hexes deep
+const PATCH = [];
+for (let q = -6; q <= 6; q++) for (let r = -10; r <= 10; r++) { const v = r + q / 2; if (v >= -1 && v <= 1) PATCH.push([q, r]); }
+function districtNode(id) {
+  let n = nodes.find((x) => x.kind === 'district' && x.id === 'd-' + id);
+  if (!n) {
+    n = addNode({ id: 'd-' + id, kind: 'district', did: id });
+    n.tiles = PATCH.map(([q, r], i) => ({ id: i, q, r, online: true, busy: false, flashAt: -1e9, flashPeak: 5, h: (i * 2654435761 % 1000) / 1000 }));
+    n.layoutKey = 'patch';
+  }
+  return n;
+}
+function applyDistrict(d, i) {
+  const id = d.id != null ? String(d.id) : 'district-' + i;
+  const n = districtNode(id);
+  n.name = d.name ? String(d.name) : id;
+  n.short = d.short || n.name;
+  n.ja = d.name_ja || '';
+  n.num = i + 1;
+  n.code = typeof d.code === 'string' ? d.code : null;
+  n.x = Math.min(1, Math.max(0, num(d.x, .5))) * MAP_W;
+  n.y = Math.min(1, Math.max(0, num(d.y, .5))) * MAP_H;
+  const c = Math.max(0, Math.round(num(d.count, 0)));
+  const total = Math.max(0, num(d.total_energy_mj, 0));
+  const tilesN = Math.max(0, Math.round(num(d.tiles, 0))), act = Math.max(0, Math.round(num(d.active_tiles, 0)));
+  // steps since the last reading light random tiles of the strip, spread over the next second
+  if (n.seen && c > n.m.count && !document.hidden) {
+    const k = Math.min(14, c - n.m.count), now = performance.now();
+    for (let s = 0; s < k; s++) nodeStep(n, n.tiles[Math.floor(Math.random() * n.tiles.length)], rand(3, 9), now + rand(0, 950));
+  }
+  if (c < n.m.count) { n.E = []; n.Et0 = null; }
+  n.seen = true;
+  noteEnergy(n, total);
+  const share = tilesN ? act / tilesN : 0;
+  n.tiles.forEach((t) => { t.busy = t.h < share; });
+  Object.assign(n.m, { count: c, spm: Math.max(0, Math.round(num(d.spm, 0))), totalMJ: total });
+  n.m.facts = [
+    ['Tiles in this cluster', fmtInt(tilesN)],
+    ['Stepped on, last minute', fmtInt(act) + (tilesN ? ' (' + Math.round(share * 100) + '%)' : '')],
+    ['Average per step', c ? fmtMJ(total / c).join(' ') : '–'],
+    ['Source', cityHost ? 'City simulator, ' + cityHost : 'Simulated on this laptop'],
+    [cityHost && city.uptime != null ? 'Simulator up' : 'Running for', fmtDur(cityHost && city.uptime != null ? city.uptime : (Date.now() - city.t0) / 1000)]
+  ];
+  n.m.actions = null;
+  changed(n);
+  return n;
+}
+function cityStatus(state, text) {
+  nodes.forEach((n) => { if (n.kind === 'district') { n.m.status = [state, text]; changed(n); } });
+  setText($('cityState'), ', ' + text.charAt(0).toLowerCase() + text.slice(1));
+}
+function pollCity() {
+  const go = async () => {
+    let next = 1000;
+    try {
+      const j = await getJSON(hostUrl(cityHost, '/api/city'), 2500);
       const ds = Array.isArray(j.districts) ? j.districts : [];
-      body.innerHTML = ds.map((d) => '<tr><th scope="row">' + esc(d.name || d.id) + (d.name_ja ? ' <span lang="ja">' + esc(d.name_ja) + '</span>' : '') + '</th><td>' +
-        fmtInt(num(d.active_tiles, 0)) + ' / ' + fmtInt(num(d.tiles, 0)) + '</td><td>' + fmtInt(num(d.count, 0)) + '</td><td>' + fmtInt(num(d.spm, 0)) +
-        '</td><td>' + (fmtMJ(num(d.total_energy_mj, 0)) || []).join(' ') + '</td></tr>').join('');
-      $('cityTable').hidden = !ds.length;
-      setConn('live', 'City feed live, ' + ds.length + ' districts'); banner(null);
-    } catch (e) { if (++miss === 2) noSignal(host); }
-    setTimeout(go, miss ? 2000 : 1000);
+      city.name = typeof j.name === 'string' ? j.name : null; city.uptime = num(j.uptime_s);
+      const seen = new Set(ds.map((d, i) => applyDistrict(d, i)));
+      for (let i = nodes.length - 1; i >= 0; i--) if (nodes[i].kind === 'district' && !seen.has(nodes[i])) { if (sel === nodes[i]) closePanel(); nodes.splice(i, 1); }
+      city.fails = 0;
+      cityStatus('live', 'Live from the city simulator');
+      placeNodes();
+    } catch (e) { if (++city.fails === 2) cityStatus('lost', 'No answer from the city simulator at ' + cityHost); next = 2000; }
+    setTimeout(go, next);
   };
+  cityStatus('connecting', 'Connecting to the city simulator');
   go();
 }
+// Simulated Spadina, in the shape /api/city will send, so the real feed drops in without other changes.
+function simCity() {
+  const ds = SPADINA.map(([id, name, ja, y, tiles, base], i) => {
+    const hours = rand(5, 9);
+    return { id, name: 'Spadina at ' + name, short: name, name_ja: 'スパダイナ・' + ja, code: 'SP' + String(i + 1).padStart(2, '0'),
+             x: 359 / MAP_W, y: y / MAP_H, tiles, base, w: rand(.85, 1.1), spm: base,
+             count: Math.round(base * 60 * hours), active_tiles: 0, total_energy_mj: 0 };
+  });
+  ds.forEach((d) => { d.total_energy_mj = d.count * 30.2; });
+  // ten minutes of history, so the trend line has something to show at once
+  const drift = (d) => { d.w += (1 - d.w) * .08 + rand(-.05, .05); d.w = Math.min(1.35, Math.max(.6, d.w)); return Math.round(d.base * d.w); };
+  ds.forEach((d) => { const n = districtNode(d.id); for (let k = 0; k < 120; k++) n.hist.push(drift(d)); });
+  const tick = () => {
+    ds.forEach((d) => {
+      d.spm = drift(d);
+      const steps = Math.max(0, Math.round(d.spm / 60 + rand(-1.5, 1.5)));
+      d.count += steps; d.total_energy_mj += steps * rand(24, 36);
+      d.active_tiles = Math.round(d.tiles * Math.min(.95, .38 + .3 * d.w));
+    });
+    ds.forEach((d, i) => applyDistrict(d, i));
+  };
+  tick();
+  setInterval(tick, 1000);
+  ds.forEach((d) => { const n = districtNode(d.id); n.sim = true; });
+  cityStatus('sim', 'Simulated until the city simulator is connected');
+  setText($('cityState'), ', simulated');
+}
+function districts() { return nodes.filter((n) => n.kind === 'district'); }
+
+// =====================================================================
+// The map
+// =====================================================================
+(function drawStreets() {
+  const g = $('streets'), NS = 'http://www.w3.org/2000/svg';
+  // [d, kind] in map units; major streets of downtown Toronto, schematic
+  const S2 = [
+    ['M-200 78 L1200 78', ''], ['M-200 148 L505 148', 'minor'], ['M-200 218 L1200 218', ''], ['M-200 289 L1200 289', ''],
+    ['M-200 351 L1200 351', ''], ['M-200 398 L1200 398', ''], ['M150 437 L1200 437', ''], ['M-200 498 L1200 498', 'hwy'],
+    ['M232 523 L770 523', 'minor'],
+    ['M47 -200 L47 515', ''], ['M234 -200 L234 518', ''], ['M359 -200 L359 523', ''], ['M515 437 L515 210', ''],
+    ['M515 210 C490 196 490 140 515 126 C540 140 540 196 515 210', ''], ['M515 126 L515 -200', ''],
+    ['M632 -200 L632 530', ''], ['M726 -200 L726 498', 'minor'], ['M843 -200 L843 498', 'minor'],
+    ['M359 168 C342 172 342 204 359 208 C376 204 376 172 359 168', 'minor']
+  ];
+  ['case', 'road'].forEach((layer) => S2.forEach(([d, k]) => {
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', 'm-st ' + layer + (k ? ' ' + k : '')); g.appendChild(p);
+  }));
+  const L2 = [['Bloor St W', 250, 73], ['College St', 250, 213], ['Dundas St W', 250, 284], ['Queen St W', 250, 346], ['King St W', 250, 393],
+              ['Front St', 250, 432], ['Gardiner Expy', 560, 516]];
+  const V2 = [['Bathurst St', 229, 262], ['Spadina Ave', 352, 140], ['University Ave', 510, 400], ['Yonge St', 627, 262], ['Ossington Ave', 42, 262]];
+  const lg = $('labels');
+  L2.forEach(([t, x, y]) => { const e = document.createElementNS(NS, 'text'); e.setAttribute('class', 'm-lbl'); e.setAttribute('x', x); e.setAttribute('y', y); e.textContent = t; lg.appendChild(e); });
+  V2.forEach(([t, x, y]) => { const e = document.createElementNS(NS, 'text'); e.setAttribute('class', 'm-lbl'); e.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(-90)'); e.textContent = t; lg.appendChild(e); });
+})();
+const mapEl = $('map'), mapMove = $('mapMove'), svg = $('mapSvg'), nodesEl = $('nodes');
+let VB = [0, 0, MAP_W, MAP_H];
+function setViewBox() {
+  // on a phone, crop to the Spadina corridor so labels stay readable
+  VB = narrowMQ.matches ? [195, 40, 470, 560] : [0, 0, MAP_W, MAP_H];
+  svg.setAttribute('viewBox', VB.join(' '));
+}
+function project(x, y) {
+  const W = mapEl.clientWidth, H = mapEl.clientHeight, s = Math.min(W / VB[2], H / VB[3]);
+  return [(W - VB[2] * s) / 2 + (x - VB[0]) * s, (H - VB[3] * s) / 2 + (y - VB[1]) * s];
+}
+function nodeButton(n) {
+  if (n.el) return n.el;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'node' + (n.kind === 'lab' ? ' here' : '');
+  b.setAttribute('aria-pressed', 'false');
+  if (n.kind === 'lab') b.innerHTML = '<i class="ping"></i><i class="dot"></i><span class="lbl"><span class="here-ja" lang="ja">現在地</span><span class="here-nm"></span><span class="here-st"></span></span>';
+  else b.innerHTML = '<i class="dot"></i><span class="lbl"><span class="code"></span><span class="nm"></span></span>';
+  b.addEventListener('click', () => (sel === n ? closePanel() : openNode(n)));
+  nodesEl.appendChild(b);
+  n.el = b;
+  return b;
+}
+function codeHTML(n) {
+  const m = /^([A-Za-z]+)\s*(\d+)$/.exec(n.code || '');
+  return m ? '<small>' + esc(m[1]) + '</small><b>' + esc(m[2]) + '</b>' : '<b>' + esc(n.code || String(n.num).padStart(2, '0')) + '</b>';
+}
+function placeNodes() {
+  nodes.forEach((n) => {
+    const b = nodeButton(n);
+    const [x, y] = project(n.x, n.y);
+    b.style.left = x + 'px'; b.style.top = y + 'px';
+    if (n.kind === 'district') {
+      const c = b.querySelector('.code'), html = codeHTML(n);
+      if (c.innerHTML !== html) c.innerHTML = html;
+      setText(b.querySelector('.nm'), n.short || n.name);
+      b.setAttribute('aria-label', (n.code ? n.code + ', ' : '') + n.name + ', ' + fmtInt(n.m.spm) + ' steps a minute');
+      b.style.transform = 'translate(' + -16 + 'px, -50%)';
+    } else b.style.transform = 'translate(' + -17 + 'px, -50%)';
+  });
+  nodes.forEach((n) => { if (n.el) n.el.classList.toggle('is-dim', !!sel && sel !== n); });
+  // nodes the city feed dropped
+  [...nodesEl.children].forEach((b) => { if (!nodes.some((n) => n.el === b)) b.remove(); });
+  shiftMap();
+}
+function labMarker() {
+  const b = nodeButton(lab), on = conn === 'live' || conn === 'demo';
+  b.dataset.conn = on ? 'on' : 'off';
+  setText(b.querySelector('.here-nm'), lab.name);
+  setText(b.querySelector('.here-st'), lab.m.status[1]);
+  b.setAttribute('aria-label', '現在地, ' + lab.name + ': ' + lab.m.status[1]);
+}
+let pingAt = 0;
+function ping() {
+  const b = lab.el; if (!b || reduced() || document.hidden || !b.animate) return;
+  const now = performance.now(); if (now - pingAt < 400) return; pingAt = now;
+  b.querySelector('.ping').animate([{ opacity: .9, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(2.6)' }], { duration: 900, easing: 'cubic-bezier(.2,.7,.3,1)' });
+}
+// keep the selected node in view beside the panel
+function shiftMap() {
+  let dx = 0;
+  if (sel && narrowMQ.matches) {         // the sheet covers the lower part: slide the map so the chosen node sits above it
+    const H = mapEl.clientHeight, [, y] = project(sel.x, sel.y), room = H - $('panel').offsetHeight;
+    const dy = Math.max(0, y - Math.max(36, room * .5));
+    mapMove.style.transform = dy ? 'translateY(' + (-dy).toFixed(0) + 'px)' : '';
+    return;
+  }
+  if (sel && !narrowMQ.matches) {
+    const W = mapEl.clientWidth, pw = $('panel').offsetWidth || 452, free = W - pw;
+    const [x] = project(sel.x, sel.y);
+    if (x + 200 > free) dx = Math.min(x - free * .45, pw);
+  }
+  mapMove.style.transform = dx ? 'translateX(' + (-dx).toFixed(0) + 'px)' : '';
+}
+
+// =====================================================================
+// The tiles, set into the street. One canvas pair on a plane tilted in CSS 3D:
+// static (street and tile plates, redrawn on resize or when the layout changes) and live (glows, only while something glows).
+// =====================================================================
+const plane = $('plane'), cvS = $('cvS'), cvL = $('cvL');
+const gS = cvS.getContext('2d'), gL = cvL.getContext('2d');
+const t3 = { size: 30, ox: 0, oy: 0, w: 0, h: 0, dpr: 1, layoutDirty: true, raf: 0, sprite: null, key: '' };
+const TILT = 'rotateX(54deg) rotateZ(-14deg)';
+const street = (() => {          // concrete: a seeded speckle texture, so it never shimmers between redraws
+  const c = document.createElement('canvas'); c.width = c.height = 192;
+  const g = c.getContext('2d');
+  g.fillStyle = '#C5C8C2'; g.fillRect(0, 0, 192, 192);
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 2600; i++) {
+    const v = rnd(); g.fillStyle = v < .5 ? 'rgba(80,86,82,' + (rnd() * .16).toFixed(3) + ')' : 'rgba(255,255,255,' + (rnd() * .22).toFixed(3) + ')';
+    const r = rnd() * 1.6 + .4; g.fillRect(rnd() * 192, rnd() * 192, r, r);
+  }
+  return c;
+})();
+function hexPath(g, x, y, r) {
+  g.beginPath();
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; g[i ? 'lineTo' : 'moveTo'](x + r * Math.cos(a), y + r * Math.sin(a)); }
+  g.closePath();
+}
+const center = (t) => [t3.ox + t3.size * 1.5 * t.q, t3.oy + t3.size * SQ3 * (t.r + t.q / 2)];
+function t3Layout() {
+  const n = sel; if (!n) return;
+  const w = plane.offsetWidth, h = plane.offsetHeight;
+  if (!w || !h) return;
+  t3.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  t3.w = w; t3.h = h;
+  [cvS, cvL].forEach((c) => { c.width = Math.round(w * t3.dpr); c.height = Math.round(h * t3.dpr); });
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  n.tiles.forEach((t) => { const x = 1.5 * t.q, y = SQ3 * (t.r + t.q / 2); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  if (!n.tiles.length) x0 = x1 = y0 = y1 = 0;
+  // the tiles sit in the middle of the plane; the street around them fades out
+  t3.size = Math.max(3, Math.min(n.tiles.length <= 2 ? 64 : 44, (w * .5) / (x1 - x0 + 2), (h * .34) / (y1 - y0 + SQ3)));
+  t3.ox = w / 2 - t3.size * (x0 + x1) / 2; t3.oy = h / 2 - t3.size * (y0 + y1) / 2;
+  const gr = Math.ceil(t3.size * 1.6 * t3.dpr);
+  t3.sprite = document.createElement('canvas'); t3.sprite.width = t3.sprite.height = gr * 2;
+  const sg = t3.sprite.getContext('2d'), rg = sg.createRadialGradient(gr, gr, 0, gr, gr, gr);
+  rg.addColorStop(0, 'rgba(255,240,190,.95)'); rg.addColorStop(.35, 'rgba(255,196,64,.55)'); rg.addColorStop(1, 'rgba(255,196,64,0)');
+  sg.fillStyle = rg; sg.fillRect(0, 0, gr * 2, gr * 2);
+  t3Static(); t3.layoutDirty = false; t3Draw(performance.now());
+}
+function t3Static() {
+  const g = gS, s = t3.size, n = sel;
+  g.setTransform(t3.dpr, 0, 0, t3.dpr, 0, 0);
+  g.fillStyle = g.createPattern(street, 'repeat'); g.fillRect(0, 0, t3.w, t3.h);
+  // saw-cut joints between sidewalk slabs
+  const slab = Math.max(60, s * 3.4);
+  g.strokeStyle = 'rgba(74,80,76,.22)'; g.lineWidth = 1.2;
+  g.beginPath();
+  for (let x = (t3.ox % slab); x < t3.w; x += slab) { g.moveTo(x, 0); g.lineTo(x, t3.h); }
+  for (let y = (t3.oy % slab); y < t3.h; y += slab) { g.moveTo(0, y); g.lineTo(t3.w, y); }
+  g.stroke();
+  n.tiles.forEach((t) => {
+    const [x, y] = center(t);
+    // the socket: the tile is set into the street, its top flush with the concrete
+    g.fillStyle = '#7C817C'; hexPath(g, x, y, s * .99); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)'; hexPath(g, x + s * .03, y + s * .04, s * .97); g.fill();
+    g.fillStyle = '#7C817C'; hexPath(g, x, y, s * .95); g.fill();
+    if (!t.online) {
+      g.fillStyle = '#9DA4AB'; hexPath(g, x, y, s * .9); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = Math.max(1, s * .06);
+      g.beginPath(); g.moveTo(x - s * .35, y - s * .35); g.lineTo(x + s * .35, y + s * .35); g.stroke();
+      return;
+    }
+    const pg = g.createLinearGradient(x - s, y - s, x + s, y + s);
+    pg.addColorStop(0, '#FFFFFF'); pg.addColorStop(1, '#E6E8E3');
+    g.fillStyle = pg; hexPath(g, x, y, s * .9); g.fill();
+    if (s >= 7) LED.forEach(([lx, ly, dull]) => {
+      g.fillStyle = dull; g.beginPath(); g.arc(x + lx * s, y + ly * s, Math.max(1.2, s * .07), 0, Math.PI * 2); g.fill();
+    });
+  });
+}
+// two LEDs per plate, amber and red near opposite corners, as in the renders
+const LED = [[-.62, 0, '#D9A43A', '#FFC233'], [.32, -.55, '#B9412E', '#FF5A3C']];
+function kick() { if (!t3.raf && !document.hidden && sel) t3.raf = requestAnimationFrame(t3Frame); }
+function t3Frame(now) { t3.raf = 0; if (t3Draw(now)) kick(); }
+function t3Draw(now) {
+  if (!sel) return false;
+  if (t3.layoutDirty) { t3Layout(); return false; }
+  const g = gL, s = t3.size, FL = reduced() ? 500 : 1000;
+  g.setTransform(t3.dpr, 0, 0, t3.dpr, 0, 0);
+  g.clearRect(0, 0, t3.w, t3.h);
+  let moving = false;
+  for (const t of sel.tiles) {
+    if (!t.online) continue;
+    const [x, y] = center(t);
+    // a warm tint on the tiles people have stepped on this minute
+    const busy = sel.kind === 'district' ? (t.busy ? .55 : 0) : Math.min(1, (t.spm || 0) / 30);
+    if (busy > 0) { g.fillStyle = 'rgba(242,176,30,' + (busy * .28).toFixed(3) + ')'; hexPath(g, x, y, s * .9); g.fill(); }
+    if (t.flashAt > now) { moving = true; continue; }
+    const f = Math.max(0, 1 - (now - t.flashAt) / FL);
+    if (f <= 0) continue;
+    moving = true;
+    g.fillStyle = 'rgba(24,33,44,' + (f * .1).toFixed(3) + ')'; hexPath(g, x, y, s * .9); g.fill();    // the plate gives a little underfoot
+    g.globalAlpha = f * Math.min(1, .55 + t.flashPeak / 14);
+    const gr = t3.sprite.width / t3.dpr / 2;
+    g.drawImage(t3.sprite, x - gr, y - gr, gr * 2, gr * 2);
+    g.globalAlpha = 1;
+    if (s >= 7) LED.forEach(([lx, ly, , lit]) => {
+      g.fillStyle = lit; g.beginPath(); g.arc(x + lx * s, y + ly * s, Math.max(1.4, s * .085), 0, Math.PI * 2); g.fill();
+    });
+  }
+  return moving;
+}
+new ResizeObserver(() => { t3.layoutDirty = true; kick(); }).observe(plane);
+
+// =====================================================================
+// The panel
+// =====================================================================
+let sel = null, panelDirty = false, lastBtn = null;
+const panel = $('panel');
+function neighbours(n) {
+  if (n.kind !== 'district') return [null, null];
+  const line = districts().slice().sort((a, b) => b.y - a.y || a.num - b.num);       // south to north, as the line runs
+  const i = line.indexOf(n);
+  return [line[i - 1] || null, line[i + 1] || null];
+}
+function fillNb(btn, n) {
+  btn.disabled = !n;
+  if (!n) return;
+  setText(btn.querySelector('.nb-ja'), (n.ja || '').replace(/^スパダイナ・/, ''));
+  setText(btn.querySelector('.nb-en'), n.short || n.name);
+  btn.setAttribute('aria-label', (btn.classList.contains('prev') ? 'Previous: ' : 'Next: ') + n.name);
+  btn.onclick = () => openNode(n);
+}
+function renderSign() {
+  const n = sel, badge = $('pBadge'), bar = $('pBar');
+  if (n.kind === 'lab') {
+    badge.className = 'badge here'; badge.innerHTML = '<span lang="ja">現在地</span>';
+    setText($('pJa'), '実機タイル');
+    setText($('pName'), n.name);
+    setText($('pSub'), labKind === 'cluster' ? 'The tiles on our own feed, live' : 'The two tiles we built, live from the hardware');
+    bar.className = 'sign-bar here';
+    $('pPrev').disabled = true; $('pNext').disabled = true;
+    $('pBarNote').hidden = false;
+    $('pBarNote').innerHTML = '<span lang="ja">現在地</span>You are here';
+  } else {
+    badge.className = 'badge'; badge.innerHTML = codeHTML(n);
+    setText($('pJa'), n.ja || '');
+    setText($('pName'), n.name);
+    setText($('pSub'), fmtInt(n.tiles.length) + ' of its tiles shown, as laid in the sidewalk');
+    bar.className = 'sign-bar';
+    $('pBarNote').hidden = true;
+    const [prev, next] = neighbours(n);
+    fillNb($('pPrev'), prev); fillNb($('pNext'), next);
+  }
+}
+function setLiveV() { setText($('liveV'), sel && sel.m.liveV != null ? 'Now ' + sel.m.liveV.toFixed(2) + ' V' : ''); }
+let peakEls = [];
+function renderPeaks() {
+  const m = sel.m, box = $('peaks');
+  if (!peakEls.length) for (let i = 0; i < BAR_SLOTS; i++) { const b = document.createElement('i'); box.appendChild(b); peakEls.push(b); }
+  const ps = m.peaks || [], top = Math.max(10, Math.ceil(Math.max(m.threshold || 0, ...ps) / 5) * 5);
+  for (let i = 0; i < BAR_SLOTS; i++) {
+    const v = ps[ps.length - BAR_SLOTS + i];
+    peakEls[i].style.height = v == null ? '0' : 'max(2px,' + (Math.min(v, top) / top * 100).toFixed(1) + '%)';
+    peakEls[i].classList.toggle('is-new', v != null && i === BAR_SLOTS - 1);
+  }
+  $('thr').style.bottom = (Math.min(m.threshold || 0, top) / top * 100) + '%';
+  $('thr').title = (m.threshold || 0).toFixed(1) + ' V counts as a step';
+  setLiveV();
+}
+function renderSpark() {
+  const h = sel.hist, sv = $('spark');
+  $('sparkEmpty').hidden = h.length >= 2;
+  setText($('sparkNow'), h.length ? 'now ' + fmtInt(sel.m.spm) + ', high ' + fmtInt(Math.max(...h)) : '');
+  if (h.length < 2) { sv.innerHTML = ''; return; }
+  const max = Math.max(1, ...h) * 1.1, N = 119;
+  const pts = h.map((v, i) => [(i + (N + 1 - h.length)) / N * 300, 56 - v / max * 52]);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  sv.innerHTML = '<line class="sp-base" x1="0" y1="56" x2="300" y2="56"/><path class="sp-area" d="' + d + ' L300 56 L' + pts[0][0].toFixed(1) + ' 56 Z"/><path class="sp-line" d="' + d + '"/>';
+}
+// the count glides to its new value rather than jumping
+let shown = null, tw = 0;
+function glide(to) {
+  const el = $('kCount'), from = shown == null ? to : shown;
+  shown = to; cancelAnimationFrame(tw);
+  if (reduced() || from === to || Math.abs(to - from) > 5000) { setText(el, fmtInt(to)); return; }
+  const t0 = performance.now(), D = 600;
+  const step = (now) => { const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3); setText(el, fmtInt(from + (to - from) * e)); if (p < 1) tw = requestAnimationFrame(step); };
+  tw = requestAnimationFrame(step);
+}
+function renderPanel() {
+  panelDirty = false;
+  const n = sel; if (!n) return;
+  const m = n.m;
+  glide(m.count);
+  $('kCount').setAttribute('aria-label', fmtInt(m.count) + ' steps');
+  setText($('kSpm'), fmtInt(m.spm));
+  setPair($('kPow'), fmtW(powerMW(n)));
+  setPair($('kTot'), fmtMJ(m.totalMJ || 0));
+  const st = $('pStatus'); st.dataset.state = m.status[0]; setText($('pStatusText'), m.status[1]);
+  const b = m.banner, bn = $('banner');
+  if (!b) bn.hidden = true;
+  else {
+    bn.hidden = false; bn.dataset.kind = b.kind;
+    if ($('bannerText').innerHTML !== b.html) $('bannerText').innerHTML = b.html;
+    $('usbBtn').hidden = !b.usb; if (b.usb) setText($('usbBtn'), b.usb);
+    $('wifiBtn').hidden = !b.wifi; if (b.wifi) setText($('wifiBtn'), b.wifi);
+  }
+  const facts = m.facts.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('');
+  if ($('facts').innerHTML !== facts) $('facts').innerHTML = facts;
+  const showPeaks = n.kind === 'lab' && labKind === 'tile';
+  $('peaksFig').hidden = !showPeaks;
+  if (showPeaks) renderPeaks();
+  renderSpark();
+  const a = m.actions;
+  $('actions').hidden = !a;
+  if (a) { $('simBtn').hidden = !a.sim; $('resetBtn').hidden = !a.reset; }
+  $('t3d').setAttribute('aria-label', n.tiles.length + (n.tiles.length === 1 ? ' tile' : ' tiles') + ' set into the sidewalk; they light up when stepped on');
+}
+
+const EZ = 'cubic-bezier(.2,.8,.2,1)';
+function openNode(n, opts = {}) {
+  const from = n.el, wasOpen = !panel.hidden, prevSel = sel;
+  if (sel && sel.el) sel.el.setAttribute('aria-pressed', 'false');
+  sel = n; lastBtn = from;
+  if (from) from.setAttribute('aria-pressed', 'true');
+  panel.hidden = false;
+  disarm();
+  renderSign(); renderPanel();
+  if (!opts.keepScroll) $('panelScroll').scrollTop = 0;
+  t3.layoutDirty = true; t3Layout();
+  placeNodes();
+  try { history.replaceState(null, '', '#' + n.id); } catch (e) {}
+  $('mapKey').style.opacity = narrowMQ.matches ? '0' : '';
+  if (!opts.quiet) $('pName').focus({ preventScroll: true });
+  if (opts.quiet || reduced() || !panel.animate) return;
+  if (!wasOpen) panel.animate(narrowMQ.matches
+    ? [{ transform: 'translateY(48px)', opacity: 0 }, { transform: 'none', opacity: 1 }]
+    : [{ transform: 'translateX(32px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: EZ });
+  if (prevSel !== n) flyOut(n, from);
+}
+// The one orchestrated moment: the street flies out of the map, top-down like the map, and tilts into 3D as it lands.
+function flyOut(n, from) {
+  const stage = $('t3d');
+  if (!from) return;
+  const r = stage.getBoundingClientRect(), b = from.querySelector('.dot').getBoundingClientRect();
+  if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
+  const fly = document.createElement('div'); fly.className = 'fly';
+  Object.assign(fly.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  const pl = document.createElement('div'); pl.className = 'plane';
+  const c = document.createElement('canvas'); c.width = cvS.width; c.height = cvS.height;
+  Object.assign(c.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' });
+  const g = c.getContext('2d'); g.drawImage(cvS, 0, 0); g.drawImage(cvL, 0, 0);
+  pl.appendChild(c); fly.appendChild(pl); document.body.appendChild(fly);
+  stage.style.visibility = 'hidden';
+  const dx = (b.left + b.width / 2) - (r.left + r.width / 2), dy = (b.top + b.height / 2) - (r.top + r.height / 2);
+  fly.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.08)', opacity: 0 }, { opacity: 1, offset: .2 },
+               { transform: 'none', opacity: 1 }], { duration: 640, easing: 'cubic-bezier(.3,.7,.15,1)', fill: 'both' });
+  const done = () => { stage.style.visibility = ''; fly.remove(); };
+  pl.animate([{ transform: 'none' }, { transform: 'none', offset: .5 }, { transform: TILT }],
+             { duration: 1180, easing: 'cubic-bezier(.55,0,.2,1)', fill: 'both' }).onfinish = done;
+  setTimeout(done, 1600);              // finish events don't fire in hidden tabs
+  ['.key', '.more'].forEach((s, i) => { const e = panel.querySelector(s); e.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 500, delay: 520 + i * 90, easing: EZ, fill: 'backwards' }); });
+}
+function closePanel() {
+  if (!sel) return;
+  if (sel.el) sel.el.setAttribute('aria-pressed', 'false');
+  const back = sel.el;
+  sel = null; cancelAnimationFrame(t3.raf); t3.raf = 0;
+  const hide = () => { if (!sel) panel.hidden = true; };
+  if (!reduced() && panel.animate) panel.animate(narrowMQ.matches
+    ? [{ transform: 'none', opacity: 1 }, { transform: 'translateY(48px)', opacity: 0 }]
+    : [{ transform: 'none', opacity: 1 }, { transform: 'translateX(32px)', opacity: 0 }], { duration: 260, easing: 'ease-in' }).onfinish = hide;
+  else hide();
+  setTimeout(hide, 400);
+  $('mapKey').style.opacity = '';
+  placeNodes();
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (back) back.focus({ preventScroll: true });
+}
+$('pClose').addEventListener('click', closePanel);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && sel) closePanel(); });
+
+// =====================================================================
+// Clocks: the panel refreshes once a second; every node keeps 10 minutes of steps per minute, one reading every 5 s
+// =====================================================================
+setInterval(() => {
+  if (mode !== 'wifi' && mode !== 'cluster' && labKind === 'tile') localSpm();
+  if (labKind === 'tile') render(); else renderCluster();
+  if (sel && !document.hidden) { renderPanel(); kick(); }
+  placeNodes();
+}, 1000);
+setInterval(() => { nodes.forEach((n) => { n.hist.push(n.m.spm); if (n.hist.length > 120) n.hist.shift(); }); }, 5000);
+(function loop() { if (panelDirty && sel && !document.hidden) renderPanel(); requestAnimationFrame(loop); })();
+addEventListener('resize', () => { setViewBox(); placeNodes(); });
+narrowMQ.addEventListener('change', () => { setViewBox(); placeNodes(); });
+
+// =====================================================================
+// Boot
+// =====================================================================
+setViewBox();
+if (labKind === 'tile') {
+  labTiles(['A', 'B']);            // the hardware: two tiles on one ESP32-S3
+  if (demoOn) startDemo();
+  else if (qs.has('tile') || viewQ === 'tile' && tileHosts.length) startWifi();
+  else startUsb();                 // USB by default; ?tile=<address> reads it over WiFi
+} else {
+  if (clusterHost) { SRC.kind = 'cluster'; SRC.spmFromTiles = true; setConn('connecting', 'Connecting to the cluster'); pollCluster();
+    SRC.stepRandom = () => { const t = order[Math.floor(Math.random() * order.length)]; return fetch(hostUrl(clusterHost, '/api/sim' + (t ? '?id=' + encodeURIComponent(t.id) : '')), { method: 'POST' }); }; }
+  else if (tileHosts.length) { SRC.kind = 'tiles'; SRC.spmFromTiles = true; setConn('connecting', 'Connecting to the tiles'); tileHosts.forEach(pollTile);
+    SRC.stepRandom = () => { const up = order.filter((t) => t.online); const t = up[Math.floor(Math.random() * up.length)]; if (t) return fetch(hostUrl(t.host, '/api/sim'), { method: 'POST' }); }; }
+  else if (demoOn) { SRC.kind = 'demo'; startClusterDemo(); }
+  else {
+    setConn('connecting', 'No cluster connected');
+    banner('info', '<strong>No cluster connected.</strong> Open with <code>?cluster=&lt;address&gt;</code> for a cluster feed (our two-tile ESP serves one: <code>?cluster=192.168.4.1</code>), ' +
+      '<code>?tiles=192.168.4.1,192.168.4.2</code> to read several tiles directly, or <a href="?view=cluster&amp;demo=1#lab">watch a simulated cluster</a>.');
+  }
+  renderCluster();
+}
+if (cityHost) pollCity(); else simCity();
+placeNodes(); labMarker();
+
+// which node opens first: the one in the address (#lab, #d-dundas), else ours when the URL names a hardware source
+const hashNode = nodes.find((n) => '#' + n.id === location.hash);
+const wantsLab = viewQ === 'tile' || viewQ === 'cluster' || (viewQ !== 'city' && ['tile', 'tiles', 'cluster', 'usb', 'demo'].some((k) => qs.has(k)));
+if (hashNode) openNode(hashNode, { quiet: true });
+else if (wantsLab) openNode(lab, { quiet: true });
+if (!reduced() && document.body.animate) {
+  // first load: the line draws up Spadina, then the stations appear in order along it
+  const line = svg.querySelector('.m-line'), len = 445;
+  line.style.strokeDasharray = len; line.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 900, delay: 150, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'backwards' });
+  districts().slice().sort((a, b) => b.y - a.y).forEach((n, i) => n.el && n.el.animate([{ opacity: 0, transform: n.el.style.transform + ' scale(.6)' }, { opacity: 1, transform: n.el.style.transform }],
+    { duration: 380, delay: 250 + i * 110, easing: EZ, fill: 'backwards' }));
+}
+
+// ---------- test hooks (browser console) ----------
+// Push raw serial text through the real USB handler (only in USB mode, e.g. ?usb=1).
+function feedSerial(text) {
+  if (mode !== 'usb') return 'not in USB mode; open with ?usb=1';
+  if (conn !== 'live') { usb.since = Date.now(); setConn('live'); usbBanner(null); }
+  lineSplitter(handleLine)(text);
+  return { count: S.count, spm: S.spm, peak: S.peak, energy: S.energy, totalMJ: S.totalMJ, avgMJ: S.avgMJ };
+}
+window.stepTile = {
+  parseLine, selfTest, feedSerial, state: S, tiles: T, nodes,
+  get mode() { return mode; },
+  get view() { return sel === lab ? labKind : 'city'; },
+  get source() { return labKind === 'cluster' ? SRC.kind : mode; },
+  open: (id) => { const n = nodes.find((x) => x.id === id); if (n) openNode(n); return !!n; }
+};
 })();
 </script>
 </body>

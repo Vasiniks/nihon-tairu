@@ -9,12 +9,32 @@ For the URL options and the JSON feeds, see `dashboard/README.md`.
 | Path | What |
 |---|---|
 | `dashboard/index.html` | The whole dashboard: one file, no build step, opened on the laptop |
-| `dashboard/README.md` | Views, URL options, and the tile / cluster / city JSON contracts |
-| `dashboard/screenshots/` | Tile view (desktop, phone) and cluster view screenshots |
-| `firmware/steptile/steptile.ino` | Firmware 2.0.0: two tiles on one ESP (A on GPIO1, B on GPIO2), JSON API only, with CORS, plus `/api/cluster` |
-| `tools/mock_tile.py` | A fake tile and a fake 19-tile cluster, for working without hardware |
+| `dashboard/fonts/` | Archivo (variable, OFL), shipped next to the page so it works offline |
+| `dashboard/README.md` | The map, URL options, and the tile / cluster / city JSON contracts |
+| `dashboard/screenshots/` | The map (desktop), our tiles' panel, and a cluster on a phone |
+| `docs/dashboard-redesign-handoff.md` | The data rules the redesign had to keep, with its checklist |
+| `firmware/steptile/steptile.ino` | Firmware 2.0.1: two tiles on one ESP (A on GPIO1, B on GPIO2), JSON API only, with CORS, plus `/api/cluster` |
+| `tools/mock_tile.py` | A fake two-tile ESP, a fake 19-tile cluster and a fake Spadina city feed, for working without hardware |
 
-## Decisions
+## The map redesign (Dec 5, later the same day)
+
+The three views were replaced by one page. What it is and why:
+
+- **One map, every source a node.** A schematic map of downtown Toronto (drawn in SVG in the page; no tiles, no internet).
+  The city simulator's clusters on Spadina Ave are stations SP01 (Queens Quay) to SP06 (Bloor), numbered south to north as the 510 streetcar runs.
+  Our physical tiles are a separate red 現在地 (you are here) node, as on Japanese public maps. The data loops of the old tile and cluster views were kept as they were; only their output changed.
+- **Selecting a node flies its street out of the map.** The street patch leaves the node top-down, like the map, and tilts into 3D as it lands at the top of the panel.
+  Below it: the essential figures, then a 10-minute trend and a few smaller facts. One orchestrated motion, nothing else animates on its own except the line drawing on first load.
+- **3D without a library.** three.js is vendored only as an ES module, and Chrome won't import modules from `file://`. The brief only asks for the tops of the tiles set into the street,
+  so the tiles are drawn on a canvas (concrete, slab joints, a socket around each plate, the plate with its amber and red LEDs) and the canvas is tilted with CSS 3D. Same two-canvas rule as before: static layer, live layer only while something glows. 300 tiles: no frame over 33 ms.
+- **Public-institution plain, with Japanese wayfinding.** White page, one rail-green line colour, station-number badges, a station-name sign (駅名標) at the top of the panel whose bar holds the neighbouring stations as buttons, katakana place names, small kanji beside the main figures.
+  The LED board, ticker, sound effects and hanko seals of the earlier version were dropped for the simpler brief.
+- **The city is simulated until the simulator exists**, in exactly the `/api/city` shape, so `?city=<host>` replaces it with no other change. The panel says when numbers are simulated.
+- **The hardware panel shows both tiles.** Firmware 2.x reports tiles A and B; the plate whose count went up lights. USB `STEP` lines carry the tile as a 5th field, which `parseLine` now returns (one new self-test case).
+- **Power** is the rise in energy over the last minute. Until a minute has been watched it divides by the time watched (5 s at least), and a first reading or a tile coming online is a new baseline, not power.
+- **Where 現在地 sits** on the map is a placeholder (near Front St, east of Spadina): move `x`, `y` of the `lab` node in `index.html` to wherever the demo stands.
+
+## Decisions (the earlier rework)
 
 - **The ESP32 only sends data. The dashboard runs on the laptop.**
   - Firmware 1.1.0 no longer embeds the page; `dashboard_html.h` and `tools/embed_dashboard.py` are gone.
@@ -79,9 +99,9 @@ In the browser console:
 ## Open
 
 - **Re-flash the tile with firmware 2.0.0** (two tiles) and check `?tile=192.168.4.1` (both tiles summed) and `?cluster=192.168.4.1` (tiles A and B side by side) from the laptop. The firmware change was never compiled here (no arduino-cli on this machine), so watch for build errors.
-- **City map:** build it when the external simulator exists, against the `/api/city` contract.
+- **City feed:** the map and the simulated Spadina clusters are built; connect the external simulator with `?city=<host>` when it exists.
 - **Cluster gateway:** real multi-tile use today means `?tiles=` with each ESP on one network. A gateway serving `/api/cluster` is not built.
-- **Sound effects and seals** are in the tile view only; the cluster view could add them on big stomps or at 1,000-step milestones.
+- **Tapping a single tile** in the 3D street to see its own numbers is not built (the old cluster view had it).
 
 ## History (on main)
 
