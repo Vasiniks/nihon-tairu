@@ -31,15 +31,25 @@ h1,h2,p,dl,dd{margin:0}
 button,input{font:inherit;color:inherit}
 .wrap{max-width:1320px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 24px max(18px,env(safe-area-inset-left))}
 
-/* ---------- header ---------- */
-.top{display:grid;grid-template-columns:1fr auto;grid-template-areas:"brand status" "tag tag";align-items:center;gap:10px 16px;padding:4px 0 22px}
-.brand{grid-area:brand;display:flex;align-items:center;gap:12px;min-width:0}
-.mark{flex:none;width:30px;height:30px}
-.name{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;line-height:1.1}
-.name-ja{font:600 24px/1 var(--mincho);letter-spacing:.08em}
-.name-en{font-weight:700;font-size:15px;color:var(--kon-2);letter-spacing:.02em}
-.tagline{grid-area:tag;font-size:15px;line-height:1.55;color:var(--kon-2);max-width:52ch}
-.status{grid-area:status;display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:700;white-space:nowrap;padding:7px 14px 7px 12px;border-radius:999px;background:var(--plate);border:1px solid var(--hair)}
+/* ---------- header: a station name board (駅名標) ---------- */
+.ekimei{position:relative;background:var(--plate);border-radius:6px;box-shadow:0 0 0 1px var(--hair),0 1px 0 1px rgba(29,45,74,.05);overflow:hidden}
+.ekimei-board{display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 18px 12px}
+.ekimei-num{position:relative;flex:none;width:52px;height:46px;display:grid;place-items:center;text-align:center;color:var(--kon)}
+.ekimei-num svg{position:absolute;inset:0;width:100%;height:100%}
+.ekimei-num polygon{stroke-dasharray:1}
+.ekimei-num span{position:relative;font-weight:700;line-height:1;font-size:11px;letter-spacing:.04em}
+.ekimei-num b{display:block;font-size:17px;letter-spacing:0;margin-top:1px}
+.ekimei-name{display:flex;flex-direction:column;align-items:center;line-height:1}
+.ekimei-kana{font-size:12px;font-weight:700;letter-spacing:.5em;margin-right:-.5em;color:var(--kon-2)}
+.ekimei-kanji{font:700 34px/1.12 var(--gothic);letter-spacing:.14em;margin-right:-.14em}
+.ekimei-roma{font-size:13px;font-weight:700;letter-spacing:.18em;margin-right:-.18em;color:var(--kon-2)}
+.ekimei-line{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--kon);color:#fff;padding:7px 14px;font-size:13px;font-weight:700;transform-origin:0 50%}
+.ekimei-line b{font-size:15px;margin:0 .35em}
+.ekimei-line span{display:flex;align-items:baseline;white-space:nowrap}
+.ekimei-line .here{position:absolute;left:50%;top:-5px;width:12px;height:12px;margin-left:-6px;background:var(--shu);border:2px solid var(--plate);border-radius:50%}
+.subline{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;padding:14px 2px 22px}
+.tagline{font-size:15px;line-height:1.55;color:var(--kon-2);max-width:56ch}
+.status{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:700;white-space:nowrap;padding:7px 14px 7px 12px;border-radius:999px;background:var(--plate);border:1px solid var(--hair)}
 .status-dot{position:relative;width:9px;height:9px;border-radius:50%;background:var(--kon-2)}
 .status[data-state=live] .status-dot{background:var(--ok)}
 .status[data-state=live] .status-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid var(--ok);opacity:0;animation:beacon 2.4s var(--ease-out) infinite}
@@ -64,7 +74,7 @@ button,input{font:inherit;color:inherit}
 
 /* ---------- hero: the street + the live numbers ---------- */
 .hero{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
-body[data-conn=lost] .hero,body[data-conn=lost] .readings{opacity:.45;transition:opacity .4s}
+body[data-conn=lost] .hero,body[data-conn=lost] .denko{opacity:.45;transition:opacity .4s}
 
 .street{position:relative;width:100%;aspect-ratio:5/3;border-radius:6px;overflow:hidden;background:var(--joint);isolation:isolate}
 .street svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -82,6 +92,16 @@ body[data-conn=lost] .hero,body[data-conn=lost] .readings{opacity:.45;transition
 .spark{position:absolute;left:0;top:0;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#FFC233;box-shadow:0 0 8px 2px rgba(255,194,51,.75);opacity:0;will-change:transform,opacity}
 .spark.red{background:#FF5A3C;box-shadow:0 0 8px 2px rgba(255,90,60,.65)}
 .plus{position:absolute;top:.2em;font-weight:700;font-size:30px;line-height:1;color:var(--shu);opacity:0;pointer-events:none;font-variant-numeric:tabular-nums;will-change:transform,opacity}
+.oto{position:absolute;z-index:4;pointer-events:none;font:800 38px/1 var(--gothic);color:var(--kon);letter-spacing:.02em;white-space:nowrap;
+  -webkit-text-stroke:7px var(--plate);paint-order:stroke fill;opacity:0;will-change:transform,opacity}
+.oto::before{content:"";position:absolute;left:50%;top:50%;width:2.6em;height:2.6em;margin:-1.3em 0 0 -1.3em;z-index:-1;background:#FFD34D;
+  clip-path:polygon(50% 0,59% 30%,85% 12%,72% 40%,100% 45%,73% 58%,90% 85%,60% 70%,50% 100%,41% 71%,12% 88%,28% 59%,0 50%,27% 41%,13% 14%,41% 30%)}
+.oto.big{font-size:52px;color:var(--shu)}
+.hanko{position:absolute;z-index:3;right:2%;top:30%;display:flex;align-items:center;justify-content:center;width:104px;height:104px;border:5px solid var(--shu);border-radius:12px;
+  color:var(--shu);background:rgba(250,250,248,.3);font:800 22px/1.05 var(--mincho);writing-mode:vertical-rl;letter-spacing:.06em;pointer-events:none;
+  box-shadow:inset 0 0 0 2px rgba(250,250,248,.6);opacity:0;will-change:transform,opacity}
+.hanko.long{font-size:19px}
+.hanko.short{font-size:36px;letter-spacing:.12em}
 .street-hint{position:absolute;left:14px;bottom:12px;z-index:3;font-size:13px;font-weight:700;color:var(--kon);background:rgba(250,250,248,.86);padding:4px 10px;border-radius:999px;transition:opacity .5s}
 
 .live{display:flex;flex-direction:column;gap:22px;min-width:0}
@@ -113,53 +133,23 @@ body[data-conn=lost] .hero,body[data-conn=lost] .readings{opacity:.45;transition
 .scale{top:0;z-index:1}
 .bars-empty{position:absolute;inset:0 0 14px;display:grid;place-items:center;font-size:14px;color:var(--kon-2);text-align:center}
 
-/* ---------- readings ---------- */
-.readings{display:flex;gap:14px;margin-top:34px;padding-top:18px;border-top:1px solid var(--hair)}
-.readings dl{flex:1;display:grid;grid-template-columns:minmax(0,1fr)}
-.readings dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0 10px;border-bottom:1px solid var(--hair)}
-.readings dl>div:last-child{border-bottom:0}
-dt{font-size:15px;color:var(--kon-2)}
-dd{font-size:30px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-dd small,.pj-big small{font-size:.5em;font-weight:700;color:var(--kon-2);margin-left:5px}
-
-/* ---------- lower: reality + projection ---------- */
-.lower{display:grid;gap:30px;grid-template-columns:minmax(0,1fr);margin-top:34px}
-.honest h2,.project h2{font-size:21px;line-height:1.3;font-weight:700;margin-bottom:10px}
-.honest p{font-size:17px;line-height:1.8;max-width:56ch}
-.honest strong{font-weight:700}
-.scaleviz{margin-top:22px;max-width:56ch}
-.scaleviz-row{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;align-items:center;gap:12px;font-size:14px;color:var(--kon-2);padding:5px 0}
-.scaleviz-row b{color:var(--kon);font-variant-numeric:tabular-nums;white-space:nowrap}
-.scaleviz-bar{height:10px;border-radius:2px;background:var(--hair);overflow:hidden}
-.scaleviz-bar i{display:block;height:100%;width:0;background:var(--kon);border-radius:2px;transition:width 1s var(--ease-out)}
-.scaleviz-row.cap .scaleviz-bar i{background:var(--tenji-deep);min-width:2px}
-
-.project{background:var(--plate);border-radius:6px;padding:22px 20px;display:flex;flex-direction:column;gap:20px;box-shadow:0 0 0 1px var(--hair)}
-.project-head{display:flex;gap:14px}
-.project-head h2{margin:0}
-.project-head p{font-size:14px;color:var(--kon-2);line-height:1.5;margin-top:4px}
-.field label{display:block;font-weight:700;font-size:15px;margin-bottom:8px}
-.field-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-input[type=number]{font-weight:700;font-size:22px;line-height:1;font-variant-numeric:tabular-nums;width:calc(7ch + 30px);min-height:48px;padding:8px 12px;border:1.5px solid var(--kon);border-radius:4px;background:var(--plate);-moz-appearance:textfield;appearance:textfield}
-input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.presets{position:relative;display:flex;gap:6px;flex:1 1 240px}.presets .chip{position:relative;z-index:1;flex:1 1 0}
-.seg{position:absolute;left:0;top:0;height:100%;border-radius:4px;background:var(--kon);opacity:0;pointer-events:none;transition:transform .5s var(--ease-out),opacity .3s}
-.presets.has-seg .chip{background:transparent}
-.presets.has-seg .chip[aria-pressed=true]{border-color:var(--kon)}
-.chip{font-weight:700;font-size:15px;min-height:48px;padding:0 12px;border-radius:4px;border:1.5px solid var(--hair);background:var(--plate);cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color .2s,border-color .2s,color .25s,transform .12s}
-.chip[aria-pressed=true]{background:var(--kon);border-color:var(--kon);color:#fff}
-.stepper{display:inline-flex}
-.stepper button{width:48px;min-height:48px;font-size:22px;font-weight:700;line-height:1;border:1.5px solid var(--kon);background:var(--plate);cursor:pointer}
-.stepper button:first-child{border-radius:4px 0 0 4px}
-.stepper button:last-child{border-radius:0 4px 4px 0}
-.stepper input[type=number]{border-radius:0;border-left:0;border-right:0;width:calc(4ch + 26px);text-align:center}
-.pj-out{margin-top:auto;border-top:1px solid var(--hair);padding-top:18px;display:grid;gap:10px}
-.pj-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
-.pj-big b{font-size:48px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.pj-big span{font-size:16px;color:var(--kon-2)}
-.pj-line{font-size:16px;line-height:1.6;max-width:46ch}
-.pj-line strong{font-weight:700;font-variant-numeric:tabular-nums}
-.pj-note{font-size:13px;color:var(--kon-2);line-height:1.5}
+/* ---------- readings: an amber LED station board (電光掲示板) ---------- */
+.denko{position:relative;margin-top:34px;background:#15223B;color:#FFB224;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 10px 30px -18px rgba(21,34,59,.6)}
+.denko::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,transparent 55%,rgba(21,34,59,.55) 62%) 0 0/3px 3px}
+.denko-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 18px 0;color:#8FA2C4;font-size:13px;font-weight:700}
+.denko-head b{color:#fff;font-size:15px;margin-right:.6em}
+.denko dl{display:grid;grid-template-columns:minmax(0,1fr);padding:4px 18px 10px}
+.denko dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px dashed rgba(143,162,196,.25)}
+.denko dl>div:last-child{border-bottom:0}
+dt{font-size:13px;font-weight:700;color:#8FA2C4;line-height:1.35}
+dt span{display:block;color:#C9D3E6;font-size:14px}
+dd{font-size:30px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 8px rgba(255,178,36,.55),0 0 1px #FFD27A}
+dd small{font-size:.5em;font-weight:700;color:#D99A2B;margin-left:5px}
+.ticker{position:relative;overflow:hidden;border-top:1px solid rgba(143,162,196,.22);padding:9px 0;font-size:15px;font-weight:700;white-space:nowrap;text-shadow:0 0 6px rgba(255,178,36,.5)}
+.ticker-track{display:inline-flex;animation:ticker 48s linear infinite;will-change:transform}
+.ticker-track span{padding-right:3em}
+.ticker-track i{font-style:normal;color:#8FA2C4;margin-left:.8em}
+@keyframes ticker{to{transform:translateX(-50%)}}
 
 /* ---------- footer ---------- */
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 20px;margin-top:30px;padding-top:16px;border-top:1px solid var(--hair);font-size:14px;color:var(--kon-2)}
@@ -167,51 +157,50 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .foot-meta b{color:var(--kon);font-weight:700}
 .foot-actions{display:flex;gap:8px;align-items:center}
 .btn{font-weight:700;font-size:15px;line-height:1;min-height:44px;padding:0 16px;border-radius:4px;border:1.5px solid var(--kon);background:transparent;cursor:pointer;white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s,transform .12s}
-.btn:active,.chip:active,.stepper button:active{transform:scale(.96)}
-.stepper button{transition:background-color .2s,transform .12s}
-.mark polygon{stroke-dasharray:1}
+.btn:active{transform:scale(.96)}
 .btn-primary{background:var(--kon);color:#fff}
 .btn-quiet{border-color:transparent;color:var(--kon-2);text-decoration:underline;text-underline-offset:3px;padding:0 10px}
 .btn[data-confirm]{background:var(--shu);border-color:var(--shu);color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
 @media (hover:hover){
-  .btn:not(.btn-primary):not([data-confirm]):hover,.chip:not([aria-pressed=true]):hover,.stepper button:hover{background:#E6E7E3}
+  .btn:not(.btn-primary):not([data-confirm]):hover{background:#E6E7E3}
   .btn-primary:hover{background:#2A3E63}
 }
 :focus-visible{outline:2.5px solid var(--kon);outline-offset:3px}
 
 /* ---------- tablet ---------- */
 @media (min-width:640px){
-  .readings dl{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .readings dl>div{display:block;padding:2px 18px 4px;border-bottom:0;border-left:1px solid var(--hair)}
-  .readings dl>div:first-child{border-left:0;padding-left:4px}
-  dd{font-size:34px;margin-top:6px}
+  .denko dl{grid-template-columns:repeat(3,minmax(0,1fr));padding:6px 4px 14px}
+  .denko dl>div{display:block;padding:4px 18px;border-bottom:0;border-left:1px dashed rgba(143,162,196,.25)}
+  .denko dl>div:first-child{border-left:0}
+  dd{font-size:40px;margin-top:8px}
+  .ekimei-kanji{font-size:44px}
+  .ekimei-line{font-size:14px;padding:8px 20px}
 }
 
 /* ---------- laptop / projector ---------- */
 @media (min-width:960px){
   :root{--count-max:210px}
   .wrap{padding:24px 36px 24px}
-  .top{grid-template-columns:auto 1fr auto;grid-template-areas:"brand tag status";gap:12px 30px;padding-bottom:30px}
-  .name-ja{font-size:27px}
-  .mark{width:34px;height:34px}
-  .tagline{padding-left:28px;border-left:1px solid var(--hair)}
+  .ekimei-board{padding:18px 24px 14px;gap:22px}
+  .ekimei-kanji{font-size:52px}
+  .ekimei-num{width:60px;height:53px}
+  .oto{font-size:46px}.oto.big{font-size:64px}
+  .hanko{width:124px;height:124px;font-size:26px}.hanko.long{font-size:22px}.hanko.short{font-size:44px}
   .hero{grid-template-columns:minmax(340px,500px) minmax(0,1fr);gap:48px;align-items:stretch}
   .street{aspect-ratio:1}
   .live{justify-content:space-between;padding:4px 0 0}
   .count-block .tate{font-size:30px}
   .spm b{font-size:52px}
   .bars{height:92px}
-  .readings{gap:20px}
-  .lower{grid-template-columns:minmax(0,1fr) minmax(400px,.85fr);gap:56px}
-  .honest{padding-top:22px}
-  .project{padding:26px 28px}
+  dd{font-size:46px}
 }
 @media (min-width:960px) and (max-height:820px){:root{--count-max:176px}.hero{grid-template-columns:minmax(320px,440px) minmax(0,1fr)}.bars{height:72px}}
 
 @media (prefers-reduced-motion:reduce){
-  .reel,.bar,.thresh,.scaleviz-bar i,.street-hint,.seg,.btn,.chip,.stepper button{transition:none}
-  .btn:active,.chip:active,.stepper button:active{transform:none}
+  .reel,.bar,.thresh,.street-hint,.btn{transition:none}
+  .btn:active{transform:none}
+  .ticker-track{animation:none}
   .status[data-state=connecting] .status-dot,.status[data-state=live] .status-dot::after{animation:none}
   body[data-conn=lost] .hero{transition:none}
 }
@@ -219,14 +208,21 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 </head>
 <body data-conn="connecting">
 <div class="wrap">
-<header class="top">
-  <div class="brand">
-    <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><polygon pathLength="1" points="33,17 25,30.9 9,30.9 1,17 9,3.1 25,3.1" fill="#FAFAF8" stroke="#1D2D4A" stroke-width="2" stroke-linejoin="round"/><circle cx="8.5" cy="17" r="3" fill="#F0B416"/><circle cx="21.5" cy="9.2" r="3" fill="#C73E2B"/></svg>
-    <h1 class="name"><span class="name-ja" lang="ja">日本タイル</span><span class="name-en">StepTile</span></h1>
+<header class="ekimei">
+  <div class="ekimei-board">
+    <span class="ekimei-num" aria-hidden="true"><svg viewBox="0 0 60 53"><polygon pathLength="1" points="58,26.5 44,51 16,51 2,26.5 16,2 44,2" fill="#FAFAF8" stroke="#1D2D4A" stroke-width="3" stroke-linejoin="round"/></svg><span>NT<b>01</b></span></span>
+    <h1 class="ekimei-name"><span class="ekimei-kana" lang="ja">にほんタイル</span><span class="ekimei-kanji" lang="ja">日本タイル</span><span class="ekimei-roma">Nihon Tairu</span></h1>
   </div>
-  <p class="tagline">A sidewalk tile that lights itself and counts the people walking over it. No wiring, no batteries.</p>
-  <p class="status" id="status" data-state="connecting" role="status"><span class="status-dot" aria-hidden="true"></span><span id="statusText">Connecting to the tile</span></p>
+  <div class="ekimei-line" aria-hidden="true">
+    <span>&larr;<b lang="ja">あるく</b>Aruku</span>
+    <i class="here"></i>
+    <span><b lang="ja">でんき</b>Denki&rarr;</span>
+  </div>
 </header>
+<div class="subline">
+  <p class="tagline">StepTile: a sidewalk tile that lights itself and counts the people walking over it. No wiring, no batteries.</p>
+  <p class="status" id="status" data-state="connecting" role="status"><span class="status-dot" aria-hidden="true"></span><span id="statusText">Connecting to the tile</span></p>
+</div>
 
 <div class="banner" id="banner" hidden>
   <p id="bannerText"></p>
@@ -262,58 +258,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     </div>
   </section>
 
-  <section class="readings" aria-label="Last step and totals">
-    <p class="tate" lang="ja" aria-hidden="true">発電</p>
+  <section class="denko" aria-label="Last step and totals">
+    <div class="denko-head"><span><b lang="ja">発電</b>Generated by the tile</span><span lang="ja">足元にご注意</span></div>
     <dl>
-      <div><dt>Last step peak</dt><dd id="peak">–</dd></div>
-      <div><dt>Last step energy</dt><dd id="energy">–</dd></div>
-      <div><dt>Energy collected</dt><dd id="total">0<small>mJ</small></dd></div>
+      <div><dt><span lang="ja">ピーク電圧</span>Last step peak</dt><dd id="peak">–</dd></div>
+      <div><dt><span lang="ja">発電量</span>Last step energy</dt><dd id="energy">–</dd></div>
+      <div><dt><span lang="ja">累計</span>Energy collected</dt><dd id="total">0<small>mJ</small></dd></div>
     </dl>
+    <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
   </section>
-
-  <div class="lower">
-    <section class="honest" aria-labelledby="honestTitle">
-      <h2 id="honestTitle">Reality check</h2>
-      <p id="reality"></p>
-      <div class="scaleviz" aria-hidden="true">
-        <div class="scaleviz-row"><span>Put in by a step</span><span class="scaleviz-bar"><i id="vizIn"></i></span><b id="vizInV"></b></div>
-        <div class="scaleviz-row cap"><span>Captured</span><span class="scaleviz-bar"><i id="vizCap"></i></span><b id="vizCapV"></b></div>
-      </div>
-    </section>
-
-    <section class="project" aria-labelledby="pjTitle">
-      <div class="project-head">
-        <p class="tate" lang="ja" aria-hidden="true">試算</p>
-        <div><h2 id="pjTitle">One day at a busy location</h2><p>Type how many people pass a spot, and see what tiles there would collect.</p></div>
-      </div>
-      <div class="field">
-        <label for="footfall">Daily footfall at this location</label>
-        <div class="field-row">
-          <input id="footfall" type="number" inputmode="numeric" min="0" step="1000" value="10000">
-          <div class="presets" role="group" aria-label="Footfall presets">
-            <button type="button" class="chip" data-v="1000">1,000</button>
-            <button type="button" class="chip" data-v="10000">10,000</button>
-            <button type="button" class="chip" data-v="50000">50,000</button>
-          </div>
-        </div>
-      </div>
-      <div class="field">
-        <label for="tiles">Tiles</label>
-        <div class="stepper">
-          <button type="button" id="tilesDown" aria-label="One tile fewer">&minus;</button>
-          <input id="tiles" type="number" inputmode="numeric" min="1" max="100000" value="1">
-          <button type="button" id="tilesUp" aria-label="One tile more">+</button>
-        </div>
-      </div>
-      <div class="pj-out" aria-live="polite">
-        <p class="pj-big"><b id="pjJ">30 J</b><span>per day, <span id="pjWh">0.0083 Wh</span></span></p>
-        <p class="pj-note" id="pjPerTile" hidden></p>
-        <p class="pj-line">One day of steps runs its own low-power step counter and radio for <strong id="pjLight">12 days</strong>.</p>
-        <p class="pj-line">And it counted <strong id="pjPeople">10,000 people</strong>, useful data for planning sidewalks and transit.</p>
-        <p class="pj-note" id="pjBasis"></p>
-      </div>
-    </section>
-  </div>
 </main>
 
 <div class="sparks" id="sparks" aria-hidden="true"></div>
@@ -334,10 +287,6 @@ const qs = new URLSearchParams(location.search);
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = () => reduceMQ.matches;
 
-// Reality-check physics: a 70 kg person dropping the tile's 18 mm travel.
-const MASS_KG = 70, G = 9.81, DROP_M = 0.018;
-const E_IN_J = MASS_KG * G * DROP_M;            // ≈ 12.4 J
-const FALLBACK_MJ = 30;                         // a walking step (docs/energy-budget.md), until a real step is measured
 const POLL_MS = 150, RETRY_MS = 1000, TIMEOUT_MS = 1500, BAR_SLOTS = 32;
 
 const S = { count: 0, spm: 0, peak: null, energy: null, totalMJ: 0, avgMJ: null, liveV: null,
@@ -346,17 +295,13 @@ let mode = 'wifi', conn = 'connecting';
 
 const el = {};
 ['count','countBox','spm','source','liveV','bars','track','scale','thresh','threshLabel','barsEmpty','peak','energy','total',
- 'reality','vizIn','vizInV','vizCap','vizCapV','footfall','tiles','tilesDown','tilesUp','pjJ','pjWh','pjPerTile','pjLight',
- 'pjPeople','pjBasis','status','statusText','banner','bannerText','usbBtn','wifiBtn','modeLabel','uptime','simBtn','resetBtn',
+ 'status','statusText','banner','bannerText','usbBtn','wifiBtn','modeLabel','uptime','simBtn','resetBtn',
  'street','hint']
  .forEach((k) => { el[k] = $(k); });
 
 // ---------- formatting ----------
 const nf = new Intl.NumberFormat('en-US');
 const fmtInt = (n) => nf.format(Math.round(n));
-const sig = (x, n = 2) => x === 0 ? '0' : Number(x.toPrecision(n)).toLocaleString('en-US', { maximumSignificantDigits: n });
-const trim0 = (s) => s.replace(/\.0$/, '');
-const plural = (n, w) => n + ' ' + w + (n === '1' ? '' : 's');
 const num = (v, d = null) => { if (v === null || v === undefined || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
 function fmtV(v) { return v == null ? null : [v < 10 ? v.toFixed(2) : v.toFixed(1), 'V']; }
 function fmtMJ(mj) {
@@ -365,21 +310,6 @@ function fmtMJ(mj) {
   if (mj < 1000) return [mj < 10 ? mj.toFixed(2) : mj < 100 ? mj.toFixed(1) : String(Math.round(mj)), 'mJ'];
   const j = mj / 1000;
   return [j < 10 ? j.toFixed(2) : j < 100 ? j.toFixed(1) : fmtInt(j), 'J'];
-}
-function fmtJ(j) {
-  if (j <= 0) return '0 J';
-  if (j < 1) return Math.round(j * 1000) + ' mJ';
-  if (j < 10) return j.toFixed(1) + ' J';
-  if (j < 100000) return fmtInt(j) + ' J';
-  return fmtInt(j / 1000) + ' kJ';
-}
-function fmtWh(wh) { return (wh < 10 ? sig(wh, 2) : wh < 100 ? wh.toFixed(1) : fmtInt(wh)) + ' Wh'; }
-function fmtLight(j) {                     // counter + radio budget: ~2.4 J a day (docs/energy-budget.md)
-  const days = j / 2.4;
-  if (days < 1 / 24) return 'less than an hour';
-  if (days < 1) return plural(String(Math.max(1, Math.round(days * 24))), 'hour');
-  if (days < 10) return plural(trim0(days.toFixed(1)), 'day');
-  return plural(fmtInt(Math.round(days)), 'day');
 }
 function fmtDur(s) {
   s = Math.max(0, Math.floor(s));
@@ -512,8 +442,74 @@ function flash(opts = {}) {
       { duration: 850, delay: 40 + (i + 1) * 190, easing: 'ease-out' }));
     sparks();
     plusOne();
+    oto(opts.peak);
   }
 }
+
+// manga sound effects: a stomp says ドン!, an ordinary step ピカッ or ビリッ, a light one トン
+function oto(peak) {
+  const v = Number.isFinite(peak) ? peak : 5;
+  const word = v >= 7 ? 'ドン!' : v >= 3.5 ? ['ピカッ', 'ビリッ', 'ポン'][Math.floor(Math.random() * 3)] : 'トン';
+  el.street.querySelectorAll('.oto').forEach((o) => o.remove());   // one word at a time
+  const n = document.createElement('span');
+  n.className = 'oto' + (v >= 7 ? ' big' : ''); n.textContent = word; n.lang = 'ja'; n.setAttribute('aria-hidden', 'true');
+  n.style.left = (56 + Math.random() * 10) + '%'; n.style.top = (10 + Math.random() * 10) + '%';
+  el.street.appendChild(n);
+  const r = (Math.random() * 24 - 12).toFixed(1);
+  n.animate([{ opacity: 0, transform: 'rotate(' + r + 'deg) scale(.3)' },
+             { opacity: 1, transform: 'rotate(' + r + 'deg) scale(1.18)', offset: .16 },
+             { opacity: 1, transform: 'rotate(' + r + 'deg) scale(1)', offset: .32 },
+             { opacity: 0, transform: 'translateY(-22px) rotate(' + r + 'deg) scale(1)' }],
+            { duration: 1150, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }).onfinish = () => n.remove();
+  setTimeout(() => n.remove(), 2000);
+}
+
+// hanko: every 100 steps a vermilion seal stamps the count, in kanji numerals (1,300 = 千三百歩)
+const KD = '〇一二三四五六七八九';
+function kanji4(n) {
+  let out = '';
+  [[1000, '千'], [100, '百'], [10, '十']].forEach(([u, c]) => { const d = Math.floor(n / u) % 10; if (d) out += (d === 1 ? '' : KD[d]) + c; });
+  return out + (n % 10 ? KD[n % 10] : '');
+}
+function kanjiNum(n) { const man = Math.floor(n / 10000); return ((man ? kanji4(man) + '万' : '') + kanji4(n % 10000)) || '〇'; }
+let lastHundred = null, stepped = false;   // only a step seen live can stamp; the first poll's jump to 1,284 cannot
+function milestone() {
+  const h = Math.floor(S.count / 100);
+  if (stepped && lastHundred !== null && h > lastHundred && S.count > 0) stamp(h * 100);
+  lastHundred = h; stepped = false;
+}
+function stamp(n) {
+  if (document.hidden) return;
+  const blk = el.countBox.parentElement;
+  blk.querySelectorAll('.hanko').forEach((x) => x.remove());
+  const seal = document.createElement('span');
+  const text = kanjiNum(n) + '歩';
+  seal.className = 'hanko' + (text.length > 4 ? ' long' : text.length <= 2 ? ' short' : ''); seal.textContent = text; seal.lang = 'ja';
+  seal.setAttribute('aria-hidden', 'true');
+  blk.appendChild(seal);
+  const tilt = 'rotate(' + (-8 - Math.random() * 6).toFixed(1) + 'deg)';
+  if (reduced() || !seal.animate) {
+    seal.style.opacity = '1'; seal.style.transform = tilt;
+    setTimeout(() => seal.remove(), 3500); return;
+  }
+  seal.animate([{ opacity: 0, transform: tilt + ' scale(2.4)' }, { opacity: 1, transform: tilt + ' scale(.9)', offset: .07 }, { opacity: 1, transform: tilt + ' scale(1)', offset: .12 },
+                { opacity: 1, transform: tilt + ' scale(1)', offset: .9 }, { opacity: 0, transform: tilt + ' scale(1.04)' }],
+               { duration: 3600, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both' }).onfinish = () => seal.remove();
+  blk.animate([{ transform: 'none' }, { transform: 'translateY(3px)', offset: .2 }, { transform: 'none' }], { duration: 240, delay: 200 });
+  setTimeout(() => seal.remove(), 4500);
+}
+
+// the LED board's ticker: station-announcement puns, in Japanese and English
+const TICKER = [['足元にご注意ください', 'Please watch your step'], ['次は でんき です', 'Next stop: electricity'],
+                ['ご歩行ありがとうございます', 'Thank you for walking'], ['この床は発電しています', 'This floor is making electricity'],
+                ['一歩 約30 mJ', 'One step, about 30 millijoules'], ['電池も配線もいりません', 'No batteries, no wiring']];
+(function buildTicker() {
+  const t = $('ticker');
+  for (let k = 0; k < 2; k++) TICKER.forEach(([ja, en]) => {
+    const sp = document.createElement('span'); sp.lang = 'ja'; sp.textContent = ja;
+    const i = document.createElement('i'); i.lang = 'en'; i.textContent = en; sp.appendChild(i); t.appendChild(sp);
+  });
+})();
 
 // sparks: the step's energy arcs from the tile into the count
 function sparks() {
@@ -644,7 +640,8 @@ function newStep(peak) {
   if (S.peaks.length > BAR_SLOTS) S.peaks.splice(0, S.peaks.length - BAR_SLOTS);
   slideBars();
   renderBars();
-  flash();
+  flash({ peak });
+  stepped = true;
   el.hint.style.opacity = '0';
 }
 function clearHistory() { S.peaks = []; S.lastStepAt = null; renderBars(); el.hint.style.opacity = ''; }
@@ -657,59 +654,7 @@ function sourceText() {
   const when = ago < 0 ? '' : ago < 2 ? ' just now' : ' ' + fmtDur(ago) + ' ago';
   return ago < 0 && !via ? 'Counting' : 'Last step' + when + (via ? (when ? ', ' : ' ') + via : '');
 }
-function renderReality() {
-  const ein = E_IN_J.toFixed(1);
-  let html = 'A ' + MASS_KG + ' kg person dropping ' + Math.round(DROP_M * 1000) + ' mm puts about <strong>' + ein + ' J</strong> into the tile. ';
-  if (S.avgMJ != null) {
-    const pct = S.avgMJ / 1000 / E_IN_J * 100;
-    html += 'This tile captures roughly <strong>' + fmtMJ(S.avgMJ).join(' ') + '</strong> of it per step, about ' + sig(pct, 2) + '%. ';
-  } else {
-    html += 'A tile like this captures only a few millijoules of it per step; the measured figure appears here after the first step. ';
-  }
-  html += 'That is enough to flash its own LEDs, not to run the step counter, which is on USB power in this prototype.';
-  if (el.reality.dataset.h !== html) { el.reality.dataset.h = html; el.reality.innerHTML = html; }
-  // the two bars share one scale, so the captured share is honestly tiny
-  const capMJ = S.avgMJ != null ? S.avgMJ : FALLBACK_MJ;
-  el.vizIn.style.width = '100%';
-  el.vizCap.style.width = Math.min(100, capMJ / 1000 / E_IN_J * 100) + '%';
-  setText(el.vizInV, ein + ' J');
-  setText(el.vizCapV, fmtMJ(capMJ).join(' ') + (S.avgMJ == null ? ', est.' : ''));
-}
 function clampInt(v, lo, hi, d) { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; }
-function renderProjection() {
-  const ff = clampInt(el.footfall.value, 0, 100000000, 0);
-  const tiles = clampInt(el.tiles.value, 1, 100000, 1);
-  const mj = S.avgMJ != null ? S.avgMJ : FALLBACK_MJ;
-  const perTileJ = mj * ff / 1000, j = perTileJ * tiles;
-  tweenTo(el.pjJ, j, fmtJ);
-  tweenTo(el.pjWh, j / 3600, fmtWh);
-  tweenTo(el.pjLight, j, fmtLight);
-  tweenTo(el.pjPeople, ff, (v) => fmtInt(v) + (Math.round(v) === 1 ? ' person' : ' people'));
-  el.pjPerTile.hidden = tiles < 2;
-  if (tiles > 1) setText(el.pjPerTile, fmtJ(perTileJ) + ' from each of ' + fmtInt(tiles) + ' tiles');
-  setText(el.pjBasis, S.avgMJ != null
-    ? 'Based on ' + fmtMJ(mj).join(' ') + ' per step, the average measured so far.'
-    : S.count > 0 ? 'No generator energy measured yet, so this assumes 30 mJ per step, a typical walking step.'
-                  : 'Assumes 30 mJ per step, a typical walking step, until the first step is measured.');
-  document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(Number(c.dataset.v) === ff)));
-  placeSeg();
-}
-const presets = document.querySelector('.presets');
-const seg = document.createElement('span'); seg.className = 'seg'; seg.setAttribute('aria-hidden', 'true');
-presets.prepend(seg);
-let segKey = '';
-function placeSeg() {                 // a single indicator slides between the presets instead of each one flipping colour
-  const on = presets.querySelector('.chip[aria-pressed=true]');
-  const key = on ? on.offsetLeft + ':' + on.offsetWidth : 'none';
-  if (key === segKey) return;
-  const first = !segKey; segKey = key;
-  if (first) seg.style.transition = 'none';
-  if (on) { seg.style.width = on.offsetWidth + 'px'; seg.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
-  seg.style.opacity = on ? '1' : '0';
-  presets.classList.toggle('has-seg', !!on);
-  if (first) { void seg.offsetWidth; seg.style.transition = ''; }
-}
-addEventListener('resize', () => { segKey = segKey && 'stale'; placeSeg(); });
 function renderUptime() {
   let t = '';
   if (mode === 'wifi' && S.uptime != null) t = 'Tile up ' + fmtDur(S.uptime);
@@ -725,7 +670,8 @@ function render() {
   setVal(el.energy, fmtMJ(S.energy));
   setVal(el.total, fmtMJ(S.totalMJ || 0));
   setText(el.liveV, S.liveV == null ? '' : 'Now ' + S.liveV.toFixed(2) + ' V');
-  renderReality(); renderProjection(); renderUptime();
+  renderUptime();
+  milestone();
 }
 
 // ---------- connection status + banner ----------
@@ -1007,15 +953,6 @@ el.simBtn.addEventListener('click', async () => {
 });
 el.usbBtn.addEventListener('click', usbConnectClick);
 el.wifiBtn.addEventListener('click', switchToWifi);
-el.footfall.addEventListener('input', renderProjection);
-el.tiles.addEventListener('input', renderProjection);
-el.footfall.addEventListener('change', () => { el.footfall.value = clampInt(el.footfall.value, 0, 100000000, 0); renderProjection(); });
-el.tiles.addEventListener('change', () => { el.tiles.value = clampInt(el.tiles.value, 1, 100000, 1); renderProjection(); });
-document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => { el.footfall.value = c.dataset.v; renderProjection(); }));
-const bumpTiles = (d) => { el.tiles.value = clampInt(Number(el.tiles.value) + d, 1, 100000, 1); renderProjection(); };
-el.tilesDown.addEventListener('click', () => bumpTiles(-1));
-el.tilesUp.addEventListener('click', () => bumpTiles(1));
-
 setInterval(() => { if (mode !== 'wifi') localSpm(); render(); }, 1000);
 
 // ---------- boot: the one orchestrated moment ----------
@@ -1024,10 +961,12 @@ function intro() {
   const E = 'cubic-bezier(.2,.9,.25,1)';
   pavers.forEach((p) => p.el.animate([{ opacity: 0, transform: 'scale(.72)' }, { opacity: 1, transform: 'none' }],
     { duration: 750, delay: 80 + p.ring * 95, easing: E, fill: 'backwards' }));
-  const mark = document.querySelector('.mark polygon');
+  const mark = document.querySelector('.ekimei-num polygon');
+  const line = document.querySelector('.ekimei-line');
+  if (line) line.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 900, delay: 150, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'backwards' });
   if (mark) mark.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 1200, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'backwards' });
   barEls.forEach((b, i) => b.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 650, delay: 450 + i * 20, easing: E, fill: 'backwards' }));
-  [['.count-block', 120], ['.pace', 240], ['.recent', 320], ['.readings', 520], ['.honest', 640], ['.project', 740], ['.foot', 860]]
+  [['.count-block', 120], ['.pace', 240], ['.recent', 320], ['.denko', 520], ['.foot', 700]]
     .forEach(([sel, d]) => { const n = document.querySelector(sel); if (n) n.animate(
       [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 750, delay: d, easing: E, fill: 'backwards' }); });
   tile.animate([{ transform: 'translateY(-10px) scale(1.06)', opacity: 0, boxShadow: '0 18px 30px rgba(29,45,74,.25)' },
