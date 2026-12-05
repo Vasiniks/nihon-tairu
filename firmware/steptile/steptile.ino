@@ -28,6 +28,9 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <Preferences.h>
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR < 3
+#define rgbLedWrite neopixelWrite   // core 2.x name for the same call (PlatformIO builds)
+#endif
 
 #define FW_VERSION "2.0.1"
 
