@@ -4,11 +4,13 @@ Run it through Fusion's MCP server (python3 cad/fusion_mcp.py run cad/epaper_cas
 or as a Fusion script (Utilities > Scripts and Add-Ins). It opens a new design and makes:
 
   Bezel   frame the panel drops into, face down: a window that leaves a 3 mm lip,
-          a pocket for the panel + back plate, and a notch in one short wall
-          where the flat ribbon (FPC) leaves the panel
-  Back    plate that presses into the bezel behind the panel (add tape if loose)
-  Stand   desk stand with a slot that holds the case tilted back STAND_TILT deg,
-          standing landscape on its long edge
+          a pocket for the panel + back plate, a channel beside one short edge
+          where the flat ribbon (FPC) lies, and an exit for it through both
+          long walls at that end (use whichever side the ribbon turns to)
+  Back    open frame with a cross brace, behind the panel; tape across the back
+          holds it in
+  Stand   one foot with a slot that holds the case tilted back STAND_TILT deg,
+          standing landscape on its long edge; print two, one under each end
 
 Panel only: the driver boards stay outside. All dimensions are millimetres.
 x = the panel's long side, y = short side, z = 0 is the case's front face.
@@ -36,29 +38,33 @@ OUT = os.path.join(HERE, "out")
 # ---- bought part: the panel ---------------------------------------------------------
 PANEL_L, PANEL_W, PANEL_T = 138.4, 101.8, 1.01
 ACTIVE_L, ACTIVE_W = 122.356, 90.584
-FPC_W = 25.0                        # notch for the ribbon (~1 cm wide), centred, with slack
+# The ribbon (~12 mm wide) is bonded along one whole short edge, lies flat beside
+# it, and turns at a corner to run parallel to the long side (photo IMG_2557).
+FPC_BAY = 15.0                      # channel beside that short edge
 
 # ---- case ---------------------------------------------------------------------------
-WALL = 5.0                          # side walls around the panel
-FRONT_T = 1.8                       # skin in front of the panel (the bezel face)
-BACK_T = 2.0                        # back plate
-PANEL_CLR = 0.3                     # each side, panel in pocket
+WALL = 3.0                          # side walls around the panel
+FRONT_T = 1.2                       # skin in front of the panel (the bezel face)
+BACK_T = 1.2                        # back frame
+BACK_BORDER = 6.0                   # back frame: border width
+BACK_BAR = 6.0                      # back frame: cross brace width
+PANEL_CLR = 0.5                     # each side, panel in pocket
 PANEL_GAP_T = 1.0                   # extra pocket depth over PANEL_T, just in case
 LIP = 3.0                           # bezel overlap on each panel edge
-BACK_FIT = 0.15                     # back plate smaller than the pocket, each side
+BACK_FIT = 0.25                     # back plate smaller than the pocket, each side
 FPC_SIDE = -1                       # ribbon leaves the panel's -x short edge
 
 # ---- stand --------------------------------------------------------------------------
-STAND_L, STAND_D, STAND_H = 100.0, 45.0, 14.0
+STAND_L, STAND_D, STAND_H = 30.0, 35.0, 12.0   # one foot; print two, one per end
 STAND_TILT = 18.0                   # degrees back from vertical
 STAND_SLOT_DEPTH = 9.0              # how far the case sits into the stand
 STAND_SLOT_CLR = 0.5                # total, slot wider than the case
-STAND_SLOT_Y = 16.0                 # slot position from the stand's front edge
+STAND_SLOT_Y = 12.0                 # slot position from the stand's front edge
 
 # ---- derived ------------------------------------------------------------------------
 POCKET_L = PANEL_L + 2 * PANEL_CLR
 POCKET_W = PANEL_W + 2 * PANEL_CLR
-OUTER_L = POCKET_L + 2 * WALL
+OUTER_L = POCKET_L + FPC_BAY + 2 * WALL
 OUTER_W = POCKET_W + 2 * WALL
 CASE_T = FRONT_T + PANEL_T + PANEL_GAP_T + BACK_T
 WINDOW_L = PANEL_L - 2 * LIP
@@ -83,22 +89,36 @@ def cut(tbm, target, tool):
 
 
 def make_bezel(tbm):
-    body = box(tbm, -OUTER_L / 2, -OUTER_W / 2, 0, OUTER_L / 2, OUTER_W / 2, CASE_T)
+    # Panel centred on the origin; the ribbon channel adds FPC_BAY on the FPC side.
+    x_fpc = FPC_SIDE * (POCKET_L / 2 + FPC_BAY + WALL)
+    x_far = -FPC_SIDE * (POCKET_L / 2 + WALL)
+    body = box(tbm, min(x_fpc, x_far), -OUTER_W / 2, 0, max(x_fpc, x_far), OUTER_W / 2, CASE_T)
     # Window: everything but a LIP-wide border of the panel, through the front skin
     cut(tbm, body, box(tbm, -WINDOW_L / 2, -WINDOW_W / 2, -1, WINDOW_L / 2, WINDOW_W / 2, FRONT_T + 1))
     # Pocket for panel + back plate, open at the back
     cut(tbm, body, box(tbm, -POCKET_L / 2, -POCKET_W / 2, FRONT_T,
                        POCKET_L / 2, POCKET_W / 2, CASE_T + 1))
-    # Ribbon notch through the short wall on the FPC side, from the panel face up
-    xw = FPC_SIDE * (POCKET_L / 2 + WALL / 2)
-    cut(tbm, body, box(tbm, xw - WALL, -FPC_W / 2, FRONT_T,
-                       xw + WALL, FPC_W / 2, CASE_T + 1))
+    # Ribbon channel beside the short edge, same depth as the pocket
+    xb0, xb1 = FPC_SIDE * POCKET_L / 2, FPC_SIDE * (POCKET_L / 2 + FPC_BAY)
+    cut(tbm, body, box(tbm, min(xb0, xb1), -POCKET_W / 2, FRONT_T,
+                       max(xb0, xb1), POCKET_W / 2, CASE_T + 1))
+    # Ribbon exit through both long walls, in line with the channel
+    cut(tbm, body, box(tbm, min(xb0, xb1), -OUTER_W / 2 - 1, FRONT_T,
+                       max(xb0, xb1), OUTER_W / 2 + 1, CASE_T + 1))
     return body
 
 
 def make_back(tbm):
-    l, w = POCKET_L - 2 * BACK_FIT, POCKET_W - 2 * BACK_FIT
-    return box(tbm, -l / 2, -w / 2, 0, l / 2, w / 2, BACK_T)
+    # Frame with a cross brace: supports the panel's back with ~70% less plastic.
+    # Held in with tape across the back.
+    l, w = POCKET_L + FPC_BAY - 2 * BACK_FIT, POCKET_W - 2 * BACK_FIT
+    body = box(tbm, -l / 2, -w / 2, 0, l / 2, w / 2, BACK_T)
+    xs = [(-l / 2 + BACK_BORDER, -BACK_BAR / 2), (BACK_BAR / 2, l / 2 - BACK_BORDER)]
+    ys = [(-w / 2 + BACK_BORDER, -BACK_BAR / 2), (BACK_BAR / 2, w / 2 - BACK_BORDER)]
+    for x0, x1 in xs:
+        for y0, y1 in ys:
+            cut(tbm, body, box(tbm, x0, y0, -1, x1, y1, BACK_T + 1))
+    return body
 
 
 def make_stand(tbm):
