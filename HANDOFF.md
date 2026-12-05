@@ -177,6 +177,24 @@ Files are in `cad/out/print/`. Each tile is a hexagon 100 mm across the flats, 7
 - PETG works but is slower (one tile takes 2 h 25 min).
 - **Springs:** 0.6 × 6 mm tension springs, stretched so the coils stay open. Cut 12–13 coils (about 8 mm of the closed spring) and stretch each piece to about 33 mm long, with even gaps. Press it a few times; it should still spring back to at least 28 mm. 3 per tile. The tubes have a 7 mm bore that guides the spring so it can't bow; the plate's 6.4 mm pins press on top. Solid (fully squashed) length must stay under 9 mm, so no more than 14 coils.
 
+## 14. If the 17HS3401 isn't available
+
+Any NEMA17 fits the printed base with no reprint: same 42.3 mm face, 31 mm M3 hole square, 22 mm boss, 5 mm D-shaft. Checked against the CAD (clearance to the plate's rim at full press):
+
+| Body length | Example | Clearance |
+|---|---|---|
+| 34 mm | 17HS3401 (designed for) | about 15 mm |
+| 40 mm | 17HS4401, Creality 42-40 | about 10 mm |
+| 48 mm | 17HS8401 | about 3 mm |
+| 60 mm | | doesn't fit |
+
+- The shaft must stick out at least 16.5 mm (Creality 42-40: 24 mm).
+- The cable connector must point **sideways**, not up: the plate comes down to 1.3 mm above the motor at full press. Not down either: the motor sits on the bracket foot.
+- Longer motors give more voltage per step (stronger magnets), but are a little stiffer to turn.
+- 4-wire bipolar is simplest. With 6 wires, use the two ends of each coil and leave the centre taps unconnected.
+- A round shaft (no flat) works too: drill the pinion to 5 mm and superglue it.
+- Not NEMA17 (28BYJ-48, DC hobby motors): needs a new bracket and pinion, so a reprint. A DC hobby motor at ~100 rpm makes almost no voltage.
+
 ## Status
 
 - [ ] Coil pairs identified, LED lights when the shaft is flicked
