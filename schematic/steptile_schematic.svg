@@ -1,218 +1,180 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1120" viewBox="0 0 1800 1120">
-<title>StepTile - circuit schematic - Hack the Ridge 2026</title>
-<rect x="0" y="0" width="1800" height="1120" fill="#fcfcf9"/>
-<rect x="14" y="14" width="1772" height="1092" rx="8" fill="none" stroke="#cfcfc6" stroke-width="1.5"/>
-<text x="40" y="60" font-size="30" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">StepTile — circuit schematic</text>
-<text x="40" y="88" font-size="15" text-anchor="start" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">A footstep turns a NEMA17 stepper used as a generator → the LEDs flash, and an ESP32-S3 counts every step from the voltage spike.</text>
-<text x="40" y="134" font-size="14" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">Motor: NEMA17 17HS3401</tspan> (bipolar, 4 wires = 2 separate coils A and B). Each coil gets its own bridge rectifier.</text>
-<polyline points="140,200 140,240" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="140,360 140,440" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="140,560 140,600" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="320,200 320,240" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="320,360 320,440" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="320,560 320,600" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(140,300) rotate(-90)">
-<line x1="-60" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="13" y1="0" x2="60" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1400" viewBox="0 0 1800 1400">
+<title>StepTile - circuit schematic (2 tiles) - Hack the Ridge 2026</title>
+<rect x="0" y="0" width="1800" height="1400" fill="#fcfcf9"/>
+<rect x="14" y="14" width="1772" height="1372" rx="8" fill="none" stroke="#cfcfc6" stroke-width="1.5"/>
+<text x="40" y="60" font-size="30" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">StepTile — circuit schematic (2 tiles)</text>
+<text x="40" y="88" font-size="15" text-anchor="start" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Each footstep turns that tile's NEMA17 stepper (used as a generator) → its LEDs flash, and ONE ESP32-S3 counts every step on each tile from the voltage spike.</text>
+<text x="40" y="120" font-size="14" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">Each motor: NEMA17 17HS3401</tspan> (bipolar, 4 wires = 2 separate coils). Each coil gets its own bridge rectifier. Tile A and tile B are identical channels; they share only GND.</text>
+<rect x="30" y="144" width="1210" height="436" rx="10" fill="#eef4fc" stroke="#1565c0" stroke-width="1.4"/>
+<text x="52" y="178" font-size="14.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#1565c0" font-size="20">TILE A</tspan><tspan fill="#333">    motor A → 2 bridges → VGEN_A → ÷6 divider → ADC_A → ESP GPIO1     ·     VGEN_A → D9 → VLED_A → LED_A1 + LED_A2</tspan></text>
+<polyline points="140,236 140,266" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="140,346 140,406" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="140,486 140,516" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,236 320,266" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,346 320,406" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,486 320,516" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(140,306) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 </g>
-<g transform="translate(320,300) rotate(-90)">
-<line x1="-60" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="13" y1="0" x2="60" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<g transform="translate(320,306) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 </g>
-<g transform="translate(140,500) rotate(-90)">
-<line x1="-60" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="13" y1="0" x2="60" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<g transform="translate(140,446) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 </g>
-<g transform="translate(320,500) rotate(-90)">
-<line x1="-60" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="13" y1="0" x2="60" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<g transform="translate(320,446) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 </g>
-<text x="122" y="305" font-size="15" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D1</text>
-<text x="338" y="305" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D2</text>
-<text x="122" y="505" font-size="15" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D3</text>
-<text x="338" y="505" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D4</text>
-<polyline points="140,400 180,400" fill="none" stroke="#2e7d32" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 180,400 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0" fill="none" stroke="#2e7d32" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="280,400 320,400" fill="none" stroke="#2e7d32" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="140" cy="400" r="4.8" fill="#1b1b1b"/>
-<circle cx="320" cy="400" r="4.8" fill="#1b1b1b"/>
-<text x="149" y="422" font-size="14" text-anchor="start" font-weight="bold" fill="#2e7d32" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">A1</text>
-<text x="311" y="422" font-size="14" text-anchor="end" font-weight="bold" fill="#2e7d32" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">A2</text>
-<text x="230" y="376" font-size="14" text-anchor="middle" font-weight="normal" fill="#2e7d32" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">coil A</text>
-<text x="230" y="178" font-size="14" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Bridge A: D1–D4</text>
-<polyline points="420,200 420,240" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="420,360 420,440" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="420,560 420,600" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="600,200 600,240" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="600,360 600,440" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="600,560 600,600" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(420,300) rotate(-90)">
-<line x1="-60" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="13" y1="0" x2="60" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="122" y="311" font-size="15" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D1</text>
+<text x="338" y="311" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D2</text>
+<text x="122" y="451" font-size="15" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D3</text>
+<text x="338" y="451" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D4</text>
+<polyline points="140,376 180,376" fill="none" stroke="#1565c0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 180,376 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0" fill="none" stroke="#1565c0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="280,376 320,376" fill="none" stroke="#1565c0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="140" cy="376" r="4.8" fill="#1b1b1b"/>
+<circle cx="320" cy="376" r="4.8" fill="#1b1b1b"/>
+<text x="230" y="352" font-size="14" text-anchor="middle" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">coil A1</text>
+<text x="230" y="400" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#1565c0" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">motor A</text>
+<text x="230" y="214" font-size="14" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Bridge 1: D1–D4</text>
+<polyline points="420,236 420,266" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="420,346 420,406" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="420,486 420,516" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="600,236 600,266" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="600,346 600,406" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="600,486 600,516" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(420,306) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 </g>
-<g transform="translate(600,300) rotate(-90)">
-<line x1="-60" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="13" y1="0" x2="60" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<g transform="translate(600,306) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 </g>
-<g transform="translate(420,500) rotate(-90)">
-<line x1="-60" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="13" y1="0" x2="60" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<g transform="translate(420,446) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 </g>
-<g transform="translate(600,500) rotate(-90)">
-<line x1="-60" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="13" y1="0" x2="60" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<g transform="translate(600,446) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 </g>
-<text x="402" y="305" font-size="15" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D5</text>
-<text x="618" y="305" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D6</text>
-<text x="402" y="505" font-size="15" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D7</text>
-<text x="618" y="505" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D8</text>
-<polyline points="420,400 460,400" fill="none" stroke="#1565c0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 460,400 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0" fill="none" stroke="#1565c0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="560,400 600,400" fill="none" stroke="#1565c0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="420" cy="400" r="4.8" fill="#1b1b1b"/>
-<circle cx="600" cy="400" r="4.8" fill="#1b1b1b"/>
-<text x="429" y="422" font-size="14" text-anchor="start" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">B1</text>
-<text x="591" y="422" font-size="14" text-anchor="end" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">B2</text>
-<text x="510" y="376" font-size="14" text-anchor="middle" font-weight="normal" fill="#1565c0" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">coil B</text>
-<text x="510" y="178" font-size="14" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Bridge B: D5–D8</text>
-<polyline points="140,200 760,200" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="320" cy="200" r="4.8" fill="#d32f2f"/>
-<circle cx="420" cy="200" r="4.8" fill="#d32f2f"/>
-<circle cx="600" cy="200" r="4.8" fill="#d32f2f"/>
-<circle cx="700" cy="200" r="4.8" fill="#d32f2f"/>
-<polyline points="140,600 600,600" fill="none" stroke="#1b1b1b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="320" cy="600" r="4.8" fill="#1b1b1b"/>
-<circle cx="370" cy="600" r="4.8" fill="#1b1b1b"/>
-<circle cx="420" cy="600" r="4.8" fill="#1b1b1b"/>
-<line x1="370" y1="600" x2="370" y2="614" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="356" y1="614" x2="384" y2="614" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="361" y1="620" x2="379" y2="620" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="366" y1="626" x2="374" y2="626" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="375" y="656" font-size="13" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
-<rect x="625.52" y="164.7" width="52.96" height="21.7" rx="5" fill="#d32f2f"/>
-<text x="652" y="182.62" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VGEN</text>
-<polyline points="700,200 700,250" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(700,300) rotate(90)">
-<line x1="-50" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="26" y1="0" x2="50" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="402" y="311" font-size="15" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D5</text>
+<text x="618" y="311" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D6</text>
+<text x="402" y="451" font-size="15" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D7</text>
+<text x="618" y="451" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D8</text>
+<polyline points="420,376 460,376" fill="none" stroke="#1565c0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 460,376 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0" fill="none" stroke="#1565c0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="560,376 600,376" fill="none" stroke="#1565c0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="420" cy="376" r="4.8" fill="#1b1b1b"/>
+<circle cx="600" cy="376" r="4.8" fill="#1b1b1b"/>
+<text x="510" y="352" font-size="14" text-anchor="middle" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">coil A2</text>
+<text x="510" y="400" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#1565c0" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">motor A</text>
+<text x="510" y="214" font-size="14" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Bridge 2: D5–D8</text>
+<polyline points="140,236 760,236" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="236" r="4.8" fill="#d32f2f"/>
+<circle cx="420" cy="236" r="4.8" fill="#d32f2f"/>
+<circle cx="600" cy="236" r="4.8" fill="#d32f2f"/>
+<circle cx="700" cy="236" r="4.8" fill="#d32f2f"/>
+<polyline points="140,516 600,516" fill="none" stroke="#1b1b1b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="516" r="4.8" fill="#1b1b1b"/>
+<circle cx="370" cy="516" r="4.8" fill="#1b1b1b"/>
+<circle cx="420" cy="516" r="4.8" fill="#1b1b1b"/>
+<line x1="370" y1="516" x2="370" y2="530" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="356" y1="530" x2="384" y2="530" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="361" y1="536" x2="379" y2="536" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="366" y1="542" x2="374" y2="542" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="375" y="572" font-size="13" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
+<rect x="616.28" y="200.7" width="71.44" height="21.7" rx="5" fill="#d32f2f"/>
+<text x="652" y="218.62" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VGEN_A</text>
+<polyline points="700,236 700,266" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(700,306) rotate(90)">
+<line x1="-40" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="26" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polyline points="-26,0 -21.67,-9 -13,9 -4.33,-9 4.33,9 13,-9 21.67,9 26,0" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 </g>
-<polyline points="700,350 700,450" fill="none" stroke="#a87900" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="700" cy="400" r="4.8" fill="#a87900"/>
-<g transform="translate(700,500) rotate(90)">
-<line x1="-50" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="26" y1="0" x2="50" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polyline points="700,346 700,406" fill="none" stroke="#a87900" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="700" cy="376" r="4.8" fill="#a87900"/>
+<g transform="translate(700,446) rotate(90)">
+<line x1="-40" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="26" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polyline points="-26,0 -21.67,-9 -13,9 -4.33,-9 4.33,9 13,-9 21.67,9 26,0" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 </g>
-<polyline points="700,550 700,600" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="700" y1="600" x2="700" y2="614" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="686" y1="614" x2="714" y2="614" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="691" y1="620" x2="709" y2="620" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="696" y1="626" x2="704" y2="626" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="720" y="296" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">R1</text>
-<text x="720" y="315" font-size="14" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">10 kΩ</text>
-<text x="720" y="496" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">R2</text>
-<text x="720" y="515" font-size="14" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">2 kΩ</text>
-<polyline points="700,400 790,400 790,740 1010,740" fill="none" stroke="#a87900" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="727.13" y="368.65" width="41.74" height="20.15" rx="5" fill="#a87900"/>
-<text x="748" y="385.29" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC</text>
-<rect x="879.13" y="727.65" width="41.74" height="20.15" rx="5" fill="#a87900"/>
-<text x="900" y="744.29" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC</text>
-<rect x="808" y="472" width="230" height="100" rx="6" fill="#fdecea" stroke="#d32f2f" stroke-width="1.6"/>
-<text x="822" y="497" font-size="14" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">÷6 divider: </tspan>12 V spike → 2 V</text>
-<text x="822" y="516" font-size="14" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">at the pin (safe up to ~18 V).</text>
-<text x="822" y="541" font-size="14" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Never connect the motor</text>
-<text x="822" y="560" font-size="14" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">directly to the ESP!</text>
-<g transform="translate(810,200) rotate(0)">
+<polyline points="700,486 700,516" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="700" y1="516" x2="700" y2="530" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="686" y1="530" x2="714" y2="530" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="691" y1="536" x2="709" y2="536" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="696" y1="542" x2="704" y2="542" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="720" y="302" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">R1</text>
+<text x="720" y="321" font-size="14" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">10 kΩ</text>
+<text x="720" y="442" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">R2</text>
+<text x="720" y="461" font-size="14" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">2 kΩ</text>
+<polyline points="700,376 790,376 790,556 1300,556" fill="none" stroke="#a87900" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="718.55" y="344.65" width="58.9" height="20.15" rx="5" fill="#a87900"/>
+<text x="748" y="361.29" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC_A</text>
+<rect x="896.23" y="543.65" width="127.54" height="20.15" rx="5" fill="#a87900"/>
+<text x="960" y="560.29" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC_A → GPIO1</text>
+<g transform="translate(810,236) rotate(0)">
 <line x1="-50" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <line x1="13" y1="0" x2="50" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 </g>
-<text x="810" y="172" font-size="15" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D9  1N4001</text>
-<text x="810" y="234" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">isolation diode</text>
-<polyline points="860,200 1600,200" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="1600,200 1665,200" fill="none" stroke="#d32f2f" stroke-width="3" stroke-dasharray="6 7" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="878.52" y="164.7" width="52.96" height="21.7" rx="5" fill="#d32f2f"/>
-<text x="905" y="182.62" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VLED</text>
-<rect x="905" y="244" width="250" height="152" rx="8" fill="none" stroke="#8a8a8a" stroke-width="1.5" stroke-dasharray="7 6"/>
-<circle cx="950" cy="200" r="4.8" fill="#d32f2f"/>
-<polyline points="950,200 950,262" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(950,292) rotate(90)">
-<line x1="-30" y1="0" x2="-5" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="810" y="208" font-size="15" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D9  1N4001</text>
+<text x="810" y="270" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">isolation diode</text>
+<polyline points="860,236 1190,236" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="886.28" y="200.7" width="71.44" height="21.7" rx="5" fill="#d32f2f"/>
+<text x="922" y="218.62" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VLED_A</text>
+<rect x="878" y="250" width="124" height="148" rx="8" fill="none" stroke="#8a8a8a" stroke-width="1.5" stroke-dasharray="7 6"/>
+<circle cx="940" cy="236" r="4.8" fill="#d32f2f"/>
+<polyline points="940,236 940,280" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(940,308) rotate(90)">
+<line x1="-28" y1="0" x2="-5" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <line x1="-5" y1="-16" x2="-5" y2="16" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 <path d="M 12,-16 Q 0,0 12,16" fill="none" stroke="#1b1b1b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="6" y1="0" x2="30" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="6" y1="0" x2="28" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 </g>
-<polyline points="950,322 950,345" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="950" y1="345" x2="950" y2="359" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="936" y1="359" x2="964" y2="359" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="941" y1="365" x2="959" y2="365" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="946" y1="371" x2="954" y2="371" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="935" y="281" font-size="16" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">+</text>
-<text x="968" y="297" font-size="14" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">C1</text>
-<circle cx="1030" cy="200" r="4.8" fill="#d32f2f"/>
-<polyline points="1030,200 1030,262" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(1030,292) rotate(90)">
-<line x1="-30" y1="0" x2="-5" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="-5" y1="-16" x2="-5" y2="16" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
-<path d="M 12,-16 Q 0,0 12,16" fill="none" stroke="#1b1b1b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="6" y1="0" x2="30" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-</g>
-<polyline points="1030,322 1030,345" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="1030" y1="345" x2="1030" y2="359" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1016" y1="359" x2="1044" y2="359" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1021" y1="365" x2="1039" y2="365" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1026" y1="371" x2="1034" y2="371" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1015" y="281" font-size="16" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">+</text>
-<text x="1048" y="297" font-size="14" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">C2</text>
-<circle cx="1110" cy="200" r="4.8" fill="#d32f2f"/>
-<polyline points="1110,200 1110,262" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(1110,292) rotate(90)">
-<line x1="-30" y1="0" x2="-5" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="-5" y1="-16" x2="-5" y2="16" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
-<path d="M 12,-16 Q 0,0 12,16" fill="none" stroke="#1b1b1b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="6" y1="0" x2="30" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-</g>
-<polyline points="1110,322 1110,345" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="1110" y1="345" x2="1110" y2="359" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1096" y1="359" x2="1124" y2="359" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1101" y1="365" x2="1119" y2="365" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1106" y1="371" x2="1114" y2="371" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1095" y="281" font-size="16" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">+</text>
-<text x="1128" y="297" font-size="14" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Cn</text>
-<text x="1070" y="334" font-size="18" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">…</text>
-<text x="905" y="416" font-size="13" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">C1…Cn electrolytic: OPTIONAL</text>
-<text x="905" y="434" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">0 – a few hundred µF, ≥ 25 V,</text>
-<text x="905" y="452" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">stripe (−) to GND. Works with none.</text>
-<circle cx="1220" cy="200" r="4.8" fill="#d32f2f"/>
-<polyline points="1220,200 1220,228" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(1220,275) rotate(90)">
-<line x1="-47" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="26" y1="0" x2="47" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polyline points="940,336 940,352" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="940" y1="352" x2="940" y2="366" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="926" y1="366" x2="954" y2="366" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="931" y1="372" x2="949" y2="372" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="936" y1="378" x2="944" y2="378" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="925" y="299" font-size="16" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">+</text>
+<text x="958" y="315" font-size="14" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">CA</text>
+<text x="940" y="418" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">OPTIONAL</text>
+<text x="940" y="435" font-size="12" text-anchor="middle" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">≥ 25 V, stripe to GND</text>
+<circle cx="1080" cy="236" r="4.8" fill="#d32f2f"/>
+<polyline points="1080,236 1080,260" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(1080,300) rotate(90)">
+<line x1="-40" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="26" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polyline points="-26,0 -21.67,-9 -13,9 -4.33,-9 4.33,9 13,-9 21.67,9 26,0" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 </g>
-<polyline points="1220,322 1220,342" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(1220,381) rotate(90)">
-<line x1="-39" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="13" y1="0" x2="39" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polyline points="1080,340 1080,358" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(1080,393) rotate(90)">
+<line x1="-35" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="35" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#e53935" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 <line x1="-6" y1="-18" x2="2.25" y2="-30.45" stroke="#1b1b1b" stroke-width="1.8" stroke-linecap="round"/>
@@ -220,24 +182,24 @@
 <line x1="5" y1="-18" x2="13.25" y2="-30.45" stroke="#1b1b1b" stroke-width="1.8" stroke-linecap="round"/>
 <polygon points="14.07,-31.7 12.77,-23.6 7.13,-27.34" fill="#1b1b1b" stroke-linejoin="round"/>
 </g>
-<polyline points="1220,420 1220,440" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="1220" y1="440" x2="1220" y2="454" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1206" y1="454" x2="1234" y2="454" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1211" y1="460" x2="1229" y2="460" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1216" y1="466" x2="1224" y2="466" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1204" y="281" font-size="13" text-anchor="end" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">220 Ω</text>
-<text x="1204" y="386" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LED1</text>
-<circle cx="1320" cy="200" r="4.8" fill="#d32f2f"/>
-<polyline points="1320,200 1320,228" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(1320,275) rotate(90)">
-<line x1="-47" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="26" y1="0" x2="47" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polyline points="1080,428 1080,442" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="1080" y1="442" x2="1080" y2="456" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1066" y1="456" x2="1094" y2="456" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1071" y1="462" x2="1089" y2="462" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1076" y1="468" x2="1084" y2="468" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1064" y="305" font-size="13" text-anchor="end" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">220 Ω</text>
+<text x="1062" y="398" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LED_A1</text>
+<circle cx="1190" cy="236" r="4.8" fill="#d32f2f"/>
+<polyline points="1190,236 1190,260" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(1190,300) rotate(90)">
+<line x1="-40" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="26" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polyline points="-26,0 -21.67,-9 -13,9 -4.33,-9 4.33,9 13,-9 21.67,9 26,0" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 </g>
-<polyline points="1320,322 1320,342" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(1320,381) rotate(90)">
-<line x1="-39" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="13" y1="0" x2="39" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polyline points="1190,340 1190,358" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(1190,393) rotate(90)">
+<line x1="-35" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="35" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#fdd835" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 <line x1="-6" y1="-18" x2="2.25" y2="-30.45" stroke="#1b1b1b" stroke-width="1.8" stroke-linecap="round"/>
@@ -245,24 +207,182 @@
 <line x1="5" y1="-18" x2="13.25" y2="-30.45" stroke="#1b1b1b" stroke-width="1.8" stroke-linecap="round"/>
 <polygon points="14.07,-31.7 12.77,-23.6 7.13,-27.34" fill="#1b1b1b" stroke-linejoin="round"/>
 </g>
-<polyline points="1320,420 1320,440" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="1320" y1="440" x2="1320" y2="454" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1306" y1="454" x2="1334" y2="454" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1311" y1="460" x2="1329" y2="460" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1316" y1="466" x2="1324" y2="466" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1304" y="281" font-size="13" text-anchor="end" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">220 Ω</text>
-<text x="1304" y="386" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LED2</text>
-<circle cx="1420" cy="200" r="4.8" fill="#d32f2f"/>
-<polyline points="1420,200 1420,228" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(1420,275) rotate(90)">
-<line x1="-47" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="26" y1="0" x2="47" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polyline points="1190,428 1190,442" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="1190" y1="442" x2="1190" y2="456" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1176" y1="456" x2="1204" y2="456" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1181" y1="462" x2="1199" y2="462" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1186" y1="468" x2="1194" y2="468" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1174" y="305" font-size="13" text-anchor="end" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">220 Ω</text>
+<text x="1172" y="398" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LED_A2</text>
+<rect x="30" y="584" width="1210" height="436" rx="10" fill="#f6effa" stroke="#7b1fa2" stroke-width="1.4"/>
+<text x="52" y="618" font-size="14.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#7b1fa2" font-size="20">TILE B</tspan><tspan fill="#333">    motor B → 2 bridges → VGEN_B → ÷6 divider → ADC_B → ESP GPIO2     ·     VGEN_B → D19 → VLED_B → LED_B1 + LED_B2</tspan></text>
+<polyline points="140,676 140,706" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="140,786 140,846" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="140,926 140,956" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,676 320,706" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,786 320,846" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,926 320,956" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(140,746) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
+<line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
+</g>
+<g transform="translate(320,746) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
+<line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
+</g>
+<g transform="translate(140,886) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
+<line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
+</g>
+<g transform="translate(320,886) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
+<line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
+</g>
+<text x="122" y="751" font-size="15" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D11</text>
+<text x="338" y="751" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D12</text>
+<text x="122" y="891" font-size="15" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D13</text>
+<text x="338" y="891" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D14</text>
+<polyline points="140,816 180,816" fill="none" stroke="#7b1fa2" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 180,816 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0" fill="none" stroke="#7b1fa2" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="280,816 320,816" fill="none" stroke="#7b1fa2" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="140" cy="816" r="4.8" fill="#1b1b1b"/>
+<circle cx="320" cy="816" r="4.8" fill="#1b1b1b"/>
+<text x="230" y="792" font-size="14" text-anchor="middle" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">coil B1</text>
+<text x="230" y="840" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#7b1fa2" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">motor B</text>
+<text x="230" y="654" font-size="14" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Bridge 3: D11–D14</text>
+<polyline points="420,676 420,706" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="420,786 420,846" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="420,926 420,956" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="600,676 600,706" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="600,786 600,846" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="600,926 600,956" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(420,746) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
+<line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
+</g>
+<g transform="translate(600,746) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
+<line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
+</g>
+<g transform="translate(420,886) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
+<line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
+</g>
+<g transform="translate(600,886) rotate(-90)">
+<line x1="-40" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
+<line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
+</g>
+<text x="402" y="751" font-size="15" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D15</text>
+<text x="618" y="751" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D16</text>
+<text x="402" y="891" font-size="15" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D17</text>
+<text x="618" y="891" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D18</text>
+<polyline points="420,816 460,816" fill="none" stroke="#7b1fa2" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 460,816 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0 a 12.5,12.5 0 0 1 25,0" fill="none" stroke="#7b1fa2" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="560,816 600,816" fill="none" stroke="#7b1fa2" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="420" cy="816" r="4.8" fill="#1b1b1b"/>
+<circle cx="600" cy="816" r="4.8" fill="#1b1b1b"/>
+<text x="510" y="792" font-size="14" text-anchor="middle" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">coil B2</text>
+<text x="510" y="840" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#7b1fa2" font-style="italic" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">motor B</text>
+<text x="510" y="654" font-size="14" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Bridge 4: D15–D18</text>
+<polyline points="140,676 760,676" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="676" r="4.8" fill="#d32f2f"/>
+<circle cx="420" cy="676" r="4.8" fill="#d32f2f"/>
+<circle cx="600" cy="676" r="4.8" fill="#d32f2f"/>
+<circle cx="700" cy="676" r="4.8" fill="#d32f2f"/>
+<polyline points="140,956 600,956" fill="none" stroke="#1b1b1b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="956" r="4.8" fill="#1b1b1b"/>
+<circle cx="370" cy="956" r="4.8" fill="#1b1b1b"/>
+<circle cx="420" cy="956" r="4.8" fill="#1b1b1b"/>
+<line x1="370" y1="956" x2="370" y2="970" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="356" y1="970" x2="384" y2="970" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="361" y1="976" x2="379" y2="976" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="366" y1="982" x2="374" y2="982" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="375" y="1012" font-size="13" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
+<rect x="616.28" y="640.7" width="71.44" height="21.7" rx="5" fill="#d32f2f"/>
+<text x="652" y="658.62" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VGEN_B</text>
+<polyline points="700,676 700,706" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(700,746) rotate(90)">
+<line x1="-40" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="26" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polyline points="-26,0 -21.67,-9 -13,9 -4.33,-9 4.33,9 13,-9 21.67,9 26,0" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 </g>
-<polyline points="1420,322 1420,342" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(1420,381) rotate(90)">
-<line x1="-39" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="13" y1="0" x2="39" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polyline points="700,786 700,846" fill="none" stroke="#2e7d32" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="700" cy="816" r="4.8" fill="#2e7d32"/>
+<g transform="translate(700,886) rotate(90)">
+<line x1="-40" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="26" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polyline points="-26,0 -21.67,-9 -13,9 -4.33,-9 4.33,9 13,-9 21.67,9 26,0" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<polyline points="700,926 700,956" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="700" y1="956" x2="700" y2="970" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="686" y1="970" x2="714" y2="970" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="691" y1="976" x2="709" y2="976" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="696" y1="982" x2="704" y2="982" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="720" y="742" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">R3</text>
+<text x="720" y="761" font-size="14" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">10 kΩ</text>
+<text x="720" y="882" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">R4</text>
+<text x="720" y="901" font-size="14" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">2 kΩ</text>
+<polyline points="700,816 790,816 790,996 1300,996" fill="none" stroke="#2e7d32" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="718.55" y="784.65" width="58.9" height="20.15" rx="5" fill="#2e7d32"/>
+<text x="748" y="801.29" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC_B</text>
+<rect x="896.23" y="983.65" width="127.54" height="20.15" rx="5" fill="#2e7d32"/>
+<text x="960" y="1000.29" font-size="13" text-anchor="middle" font-weight="bold" fill="#ffffff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC_B → GPIO2</text>
+<g transform="translate(810,676) rotate(0)">
+<line x1="-50" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="50" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="-13,-13 -13,13 13,0" fill="#ffffff" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
+<line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
+</g>
+<text x="810" y="648" font-size="15" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D19  1N4001</text>
+<text x="810" y="710" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">isolation diode</text>
+<polyline points="860,676 1190,676" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="886.28" y="640.7" width="71.44" height="21.7" rx="5" fill="#d32f2f"/>
+<text x="922" y="658.62" font-size="14" text-anchor="middle" font-weight="bold" fill="#ffffff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VLED_B</text>
+<rect x="878" y="690" width="124" height="148" rx="8" fill="none" stroke="#8a8a8a" stroke-width="1.5" stroke-dasharray="7 6"/>
+<circle cx="940" cy="676" r="4.8" fill="#d32f2f"/>
+<polyline points="940,676 940,720" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(940,748) rotate(90)">
+<line x1="-28" y1="0" x2="-5" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="-5" y1="-16" x2="-5" y2="16" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
+<path d="M 12,-16 Q 0,0 12,16" fill="none" stroke="#1b1b1b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="6" y1="0" x2="28" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+</g>
+<polyline points="940,776 940,792" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="940" y1="792" x2="940" y2="806" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="926" y1="806" x2="954" y2="806" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="931" y1="812" x2="949" y2="812" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="936" y1="818" x2="944" y2="818" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="925" y="739" font-size="16" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">+</text>
+<text x="958" y="755" font-size="14" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">CB</text>
+<text x="940" y="858" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">OPTIONAL</text>
+<text x="940" y="875" font-size="12" text-anchor="middle" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">≥ 25 V, stripe to GND</text>
+<circle cx="1080" cy="676" r="4.8" fill="#d32f2f"/>
+<polyline points="1080,676 1080,700" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(1080,740) rotate(90)">
+<line x1="-40" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="26" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polyline points="-26,0 -21.67,-9 -13,9 -4.33,-9 4.33,9 13,-9 21.67,9 26,0" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<polyline points="1080,780 1080,798" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(1080,833) rotate(90)">
+<line x1="-35" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="35" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#e53935" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 <line x1="-6" y1="-18" x2="2.25" y2="-30.45" stroke="#1b1b1b" stroke-width="1.8" stroke-linecap="round"/>
@@ -270,24 +390,24 @@
 <line x1="5" y1="-18" x2="13.25" y2="-30.45" stroke="#1b1b1b" stroke-width="1.8" stroke-linecap="round"/>
 <polygon points="14.07,-31.7 12.77,-23.6 7.13,-27.34" fill="#1b1b1b" stroke-linejoin="round"/>
 </g>
-<polyline points="1420,420 1420,440" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="1420" y1="440" x2="1420" y2="454" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1406" y1="454" x2="1434" y2="454" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1411" y1="460" x2="1429" y2="460" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1416" y1="466" x2="1424" y2="466" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1404" y="281" font-size="13" text-anchor="end" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">220 Ω</text>
-<text x="1404" y="386" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LED3</text>
-<circle cx="1520" cy="200" r="4.8" fill="#d32f2f"/>
-<polyline points="1520,200 1520,228" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(1520,275) rotate(90)">
-<line x1="-47" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="26" y1="0" x2="47" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polyline points="1080,868 1080,882" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="1080" y1="882" x2="1080" y2="896" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1066" y1="896" x2="1094" y2="896" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1071" y1="902" x2="1089" y2="902" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1076" y1="908" x2="1084" y2="908" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1064" y="745" font-size="13" text-anchor="end" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">220 Ω</text>
+<text x="1062" y="838" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LED_B1</text>
+<circle cx="1190" cy="676" r="4.8" fill="#d32f2f"/>
+<polyline points="1190,676 1190,700" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(1190,740) rotate(90)">
+<line x1="-40" y1="0" x2="-26" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="26" y1="0" x2="40" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polyline points="-26,0 -21.67,-9 -13,9 -4.33,-9 4.33,9 13,-9 21.67,9 26,0" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 </g>
-<polyline points="1520,322 1520,342" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(1520,381) rotate(90)">
-<line x1="-39" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="13" y1="0" x2="39" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<polyline points="1190,780 1190,798" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(1190,833) rotate(90)">
+<line x1="-35" y1="0" x2="-13" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="13" y1="0" x2="35" y2="0" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="-13,-13 -13,13 13,0" fill="#fdd835" stroke="#1b1b1b" stroke-width="2.2" stroke-linejoin="round"/>
 <line x1="13" y1="-14" x2="13" y2="14" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
 <line x1="-6" y1="-18" x2="2.25" y2="-30.45" stroke="#1b1b1b" stroke-width="1.8" stroke-linecap="round"/>
@@ -295,96 +415,94 @@
 <line x1="5" y1="-18" x2="13.25" y2="-30.45" stroke="#1b1b1b" stroke-width="1.8" stroke-linecap="round"/>
 <polygon points="14.07,-31.7 12.77,-23.6 7.13,-27.34" fill="#1b1b1b" stroke-linejoin="round"/>
 </g>
-<polyline points="1520,420 1520,440" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="1520" y1="440" x2="1520" y2="454" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1506" y1="454" x2="1534" y2="454" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1511" y1="460" x2="1529" y2="460" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1516" y1="466" x2="1524" y2="466" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1504" y="281" font-size="13" text-anchor="end" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">220 Ω</text>
-<text x="1504" y="386" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LED4</text>
-<text x="1572" y="300" font-size="22" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">×N</text>
-<text x="1572" y="322" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">add as many</text>
-<text x="1572" y="339" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">as you like</text>
-<text x="1178" y="512" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LED branch = 220 Ω + LED from VLED to GND (4 drawn, ×N).</text>
-<text x="1178" y="531" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Red/yellow LEDs light at ~2 V, white/blue need ~3 V,</text>
-<text x="1178" y="550" font-size="13" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">so red/yellow light more easily from a weak step.</text>
-<rect x="1040" y="650" width="300" height="290" rx="8" fill="#eef3fb" stroke="#33475b" stroke-width="2.2"/>
-<text x="1190" y="688" font-size="22" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ESP32-S3</text>
-<text x="1190" y="709" font-size="13" text-anchor="middle" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Freenove ESP32-S3-WROOM</text>
-<line x1="1010" y1="740" x2="1040" y2="740" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1050" y="745" font-size="14" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO1 (ADC1)</text>
-<line x1="1010" y1="860" x2="1040" y2="860" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1050" y="865" font-size="14" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
-<line x1="1340" y1="740" x2="1370" y2="740" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1330" y="745" font-size="14" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3V3</text>
-<line x1="1340" y1="820" x2="1370" y2="820" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1330" y="825" font-size="14" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO2</text>
-<text x="1190" y="792" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3V3 must NOT connect</text>
-<text x="1190" y="808" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">to the motor side</text>
-<rect x="1166" y="931" width="48" height="16" rx="5" fill="#8d8d8d" stroke="#555" stroke-width="1"/>
-<text x="1190" y="925" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">USB-C</text>
-<line x1="1190" y1="947" x2="1190" y2="978" stroke="#555" stroke-width="3" stroke-linecap="round"/>
-<text x="1190" y="996" font-size="13" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">USB-C port labelled COM / UART → laptop</text>
-<text x="1190" y="1014" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">the ESP's ONLY power (+ serial). Nothing else powers it.</text>
-<polyline points="1010,860 970,860" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="970" y1="860" x2="970" y2="874" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="956" y1="874" x2="984" y2="874" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="961" y1="880" x2="979" y2="880" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="966" y1="886" x2="974" y2="886" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="958" y="852" font-size="12.5" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">shared GND</text>
-<rect x="1428" y="646" width="330" height="292" rx="8" fill="#fafafa" stroke="#7a7a7a" stroke-width="1.6" stroke-dasharray="8 6"/>
-<text x="1593" y="672" font-size="14" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">OPTIONAL fallback step sensor</text>
-<text x="1593" y="690" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">(only if the generator fails)</text>
-<rect x="1572" y="712" width="160" height="172" rx="6" fill="#e3ecf8" stroke="#33475b" stroke-width="1.8"/>
-<text x="1652" y="786" font-size="16" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">HW-201</text>
-<text x="1652" y="805" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">IR obstacle</text>
-<text x="1652" y="821" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">sensor</text>
-<line x1="1542" y1="740" x2="1572" y2="740" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1580" y="745" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VCC</text>
-<line x1="1542" y1="820" x2="1572" y2="820" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1580" y="825" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">OUT</text>
-<line x1="1542" y1="860" x2="1572" y2="860" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1580" y="865" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
-<polyline points="1370,740 1542,740" fill="none" stroke="#ef6c00" stroke-width="2.6" stroke-dasharray="8 5" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="1370,820 1542,820" fill="none" stroke="#7b1fa2" stroke-width="2.6" stroke-dasharray="8 5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1456" y="732" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#ef6c00" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3V3</text>
-<text x="1456" y="812" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO2</text>
-<polyline points="1542,860 1500,860" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="1500" y1="860" x2="1500" y2="874" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1486" y1="874" x2="1514" y2="874" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1491" y1="880" x2="1509" y2="880" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<line x1="1496" y1="886" x2="1504" y2="886" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
-<text x="1652" y="910" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">OUT is active LOW</text>
-<text x="1652" y="926" font-size="12" text-anchor="middle" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">(LOW = foot detected)</text>
-<rect x="36" y="662" width="728" height="396" rx="8" fill="#ffffff" stroke="#d6d6cf" stroke-width="1"/>
-<text x="56" y="692" font-size="17" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Notes</text>
-<text x="58" y="720" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">1.</text>
-<text x="80" y="720" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Motor wires A1/A2 (coil A) and B1/B2 (coil B): colours vary by vendor. Find the pairs by</text>
-<text x="80" y="739" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">shorting two wires and turning the shaft (pair = it gets hard to turn). Either wire of a pair</text>
-<text x="80" y="758" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">can go to either side of its bridge.</text>
-<text x="58" y="785" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">2.</text>
-<text x="80" y="785" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">÷6 divider, R1 10 kΩ over R2 2 kΩ: a 12 V spike → 2 V at GPIO1. Never connect the motor</text>
-<text x="80" y="804" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">directly to the ESP (its pins take max 3.3 V).</text>
-<text x="58" y="831" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3.</text>
-<text x="80" y="831" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D9 (isolation diode): the caps and LEDs sit after D9, so they can't smooth the ADC node. The</text>
-<text x="80" y="850" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ESP sees one sharp spike per step whatever caps are fitted, and the divider drains it. VLED</text>
-<text x="80" y="869" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">is reached only through D9.</text>
-<text x="58" y="896" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">4.</text>
-<text x="80" y="896" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Shared ground: ESP32-S3 GND = circuit GND. Every ground symbol is the same node.</text>
-<text x="58" y="923" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">5.</text>
-<text x="80" y="923" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">The ESP32-S3 is powered ONLY by USB-C (the port labelled COM / UART) from the laptop. Its 3V3</text>
-<text x="80" y="942" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">pin must NOT connect to the motor side; it only feeds the optional IR sensor.</text>
-<text x="58" y="969" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">6.</text>
-<text x="80" y="969" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D1–D9: 1N4001 or 1N4007 (band = cathode). GPIO1 is on ADC1, which keeps working with WiFi on</text>
-<text x="80" y="988" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">(avoid GPIO11–20 = ADC2).</text>
-<text x="58" y="1015" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">7.</text>
-<text x="80" y="1015" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Test before connecting the ESP: spin the shaft by hand, the LEDs should blink, and the ADC</text>
-<text x="80" y="1034" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">node must stay below 3 V on a multimeter. Discharge caps through a 220 Ω before swapping.</text>
-<rect x="1428" y="958" width="330" height="132" rx="6" fill="#ffffff" stroke="#33475b" stroke-width="1.8"/>
-<text x="1442" y="986" font-size="17" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">StepTile — Hack the Ridge 2026</text>
-<line x1="1428" y1="998" x2="1758" y2="998" stroke="#33475b" stroke-width="1" stroke-linecap="round"/>
-<text x="1442" y="1018" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Footstep energy tile: circuit schematic</text>
-<text x="1442" y="1037" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Rev A · 2026-12-05 · sheet 1 of 1</text>
-<text x="1442" y="1056" font-size="12" text-anchor="start" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Build guide: WIRING.md + breadboard_layout.svg</text>
-<text x="1442" y="1075" font-size="12" text-anchor="start" font-weight="normal" fill="#777" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Generated by schematic/make_diagrams.py</text>
+<polyline points="1190,868 1190,882" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="1190" y1="882" x2="1190" y2="896" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1176" y1="896" x2="1204" y2="896" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1181" y1="902" x2="1199" y2="902" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1186" y1="908" x2="1194" y2="908" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1174" y="745" font-size="13" text-anchor="end" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">220 Ω</text>
+<text x="1172" y="838" font-size="13" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LED_B2</text>
+<rect x="1330" y="520" width="260" height="510" rx="8" fill="#eef3fb" stroke="#33475b" stroke-width="2.2"/>
+<text x="1460" y="686" font-size="22" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ESP32-S3</text>
+<text x="1460" y="707" font-size="13" text-anchor="middle" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Freenove ESP32-S3-WROOM</text>
+<line x1="1300" y1="556" x2="1330" y2="556" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1340" y="561" font-size="14" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO1 (ADC1)</text>
+<text x="1340" y="579" font-size="12.5" text-anchor="start" font-weight="bold" fill="#a87900" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">← tile A (ADC_A)</text>
+<line x1="1300" y1="776" x2="1330" y2="776" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1340" y="781" font-size="14" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
+<line x1="1300" y1="996" x2="1330" y2="996" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1340" y="1001" font-size="14" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO2 (ADC1)</text>
+<text x="1340" y="1019" font-size="12.5" text-anchor="start" font-weight="bold" fill="#2e7d32" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">← tile B (ADC_B)</text>
+<text x="1460" y="828" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO1 + GPIO2 are both ADC1:</text>
+<text x="1460" y="845" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">they keep working with WiFi on.</text>
+<line x1="1590" y1="636" x2="1614" y2="636" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1580" y="641" font-size="14" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3V3</text>
+<line x1="1608" y1="630" x2="1620" y2="642" stroke="#d32f2f" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1608" y1="642" x2="1620" y2="630" stroke="#d32f2f" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1628" y="632" font-size="12.5" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">NOT</text>
+<text x="1628" y="648" font-size="12.5" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">connected</text>
+<rect x="1582" y="891" width="16" height="30" rx="4" fill="#8d8d8d" stroke="#555" stroke-width="1"/>
+<line x1="1598" y1="906" x2="1630" y2="906" stroke="#555" stroke-width="3" stroke-linecap="round"/>
+<text x="1638" y="884" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">USB-C port labelled</text>
+<text x="1638" y="901" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">COM / UART → laptop:</text>
+<text x="1638" y="918" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">the ESP's ONLY power</text>
+<text x="1638" y="935" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">(+ serial). Nothing</text>
+<text x="1638" y="952" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">else powers it.</text>
+<polyline points="1300,776 1272,776" fill="none" stroke="#1b1b1b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="1272" y1="776" x2="1272" y2="790" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1258" y1="790" x2="1286" y2="790" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1263" y1="796" x2="1281" y2="796" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1268" y1="802" x2="1276" y2="802" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+<text x="1272" y="836" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">shared</text>
+<text x="1272" y="852" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
+<rect x="1270" y="148" width="494" height="112" rx="6" fill="#fdecea" stroke="#d32f2f" stroke-width="1.6"/>
+<text x="1286" y="174" font-size="14" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">÷6 divider per tile </tspan>(R1/R2 and R3/R4, 10 kΩ over 2 kΩ):</text>
+<text x="1286" y="194" font-size="14" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">a 12 V spike → 2 V at the pin (safe up to ~18 V).</text>
+<text x="1286" y="222" font-size="14" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Never connect a motor directly</text>
+<text x="1286" y="241" font-size="14" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">to the ESP!</text>
+<rect x="1270" y="278" width="494" height="196" rx="6" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.4"/>
+<text x="1286" y="304" font-size="15" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Two tiles, one ESP</text>
+<text x="1286" y="330" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Tile A and tile B are two separate copies of the</text>
+<text x="1286" y="350" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">same circuit. They share ONLY GND.</text>
+<text x="1286" y="370" font-size="13.5" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Never join VGEN_A ↔ VGEN_B or VLED_A ↔ VLED_B:</text>
+<text x="1286" y="390" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">a step on one tile would light / count the other.</text>
+<text x="1286" y="410" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Tile A → GPIO1, tile B → GPIO2. The firmware</text>
+<text x="1286" y="430" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">multiplies each reading by 6 to get that tile's</text>
+<text x="1286" y="450" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VGEN and counts a step on each spike.</text>
+<rect x="36" y="1050" width="1360" height="322" rx="8" fill="#ffffff" stroke="#d6d6cf" stroke-width="1"/>
+<text x="56" y="1080" font-size="17" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Notes</text>
+<text x="58" y="1108" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">1.</text>
+<text x="80" y="1108" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Each motor has 4 wires = 2 coils (motor A: coils A1, A2; motor B: coils B1, B2). Colours</text>
+<text x="80" y="1127" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">vary by vendor. Find the pairs by shorting two wires and turning the shaft (pair = it</text>
+<text x="80" y="1146" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">gets hard to turn). Either wire of a pair can go to either side of its bridge.</text>
+<text x="58" y="1173" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">2.</text>
+<text x="80" y="1173" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">÷6 divider per tile: R1/R3 10 kΩ over R2/R4 2 kΩ, so a 12 V spike → 2 V at GPIO1 /</text>
+<text x="80" y="1192" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO2. Never connect a motor directly to the ESP (its pins take max 3.3 V).</text>
+<text x="58" y="1219" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3.</text>
+<text x="80" y="1219" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D9 / D19 (isolation diodes): each tile's cap and LEDs sit after its own isolation diode,</text>
+<text x="80" y="1238" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">so they can't smooth that tile's ADC node. The ESP sees one sharp spike per step</text>
+<text x="80" y="1257" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">whatever caps are fitted, and the divider drains it.</text>
+<text x="58" y="1284" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">4.</text>
+<text x="80" y="1284" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Shared ground: ESP32-S3 GND = circuit GND of both tiles. Every ground symbol is the same</text>
+<text x="80" y="1303" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">node. Nothing else is shared between the tiles.</text>
+<text x="730" y="1108" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">5.</text>
+<text x="752" y="1108" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">The ESP32-S3 is powered ONLY by USB-C (the port labelled COM / UART) from the laptop.</text>
+<text x="752" y="1127" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Its 3V3 pin is NOT connected to anything.</text>
+<text x="730" y="1154" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">6.</text>
+<text x="752" y="1154" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">D1–D9 and D11–D19: 1N4001 or 1N4007 (band = cathode). GPIO1 and GPIO2 are on ADC1, which</text>
+<text x="752" y="1173" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">keeps working with WiFi on (avoid GPIO11–20 = ADC2).</text>
+<text x="730" y="1200" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">7.</text>
+<text x="752" y="1200" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Red/yellow LEDs light at ~2 V, white/blue need ~3 V, so red/yellow light more easily</text>
+<text x="752" y="1219" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">from a weak step.</text>
+<text x="730" y="1246" font-size="13.5" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">8.</text>
+<text x="752" y="1246" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Test before connecting the ESP: flick each motor by hand. Only that tile's LEDs should</text>
+<text x="752" y="1265" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">blink, and its ADC node must stay below 3 V on a multimeter. Discharge caps through a</text>
+<text x="752" y="1284" font-size="13.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">220 Ω before swapping.</text>
+<rect x="1428" y="1240" width="336" height="132" rx="6" fill="#ffffff" stroke="#33475b" stroke-width="1.8"/>
+<text x="1442" y="1268" font-size="17" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">StepTile — Hack the Ridge 2026</text>
+<line x1="1428" y1="1280" x2="1764" y2="1280" stroke="#33475b" stroke-width="1" stroke-linecap="round"/>
+<text x="1442" y="1300" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Two footstep tiles, one ESP32-S3: schematic</text>
+<text x="1442" y="1319" font-size="13" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Rev B · 2026-12-05 · sheet 1 of 1</text>
+<text x="1442" y="1338" font-size="12" text-anchor="start" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Build guide: WIRING.md + breadboard_layout.svg</text>
+<text x="1442" y="1357" font-size="12" text-anchor="start" font-weight="normal" fill="#777" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Generated by schematic/make_diagrams.py</text>
 </svg>
