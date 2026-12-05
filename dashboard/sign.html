@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Street sign, e-paper · Nihon no Tairu</title>
+<style>
+/* Same font file and tokens as the dashboard (index.html), so the sign and the map read as one system. */
+@font-face { font-family: "Archivo"; src: url(fonts/archivo-var.woff2) format("woff2-variations"), url(fonts/archivo-var.woff2) format("woff2");
+  font-weight: 100 900; font-stretch: 62% 125%; font-display: block; }
+
+:root {
+  --paper: #FFFFFF;
+  --land: #EEF0EB;
+  --ink: #18212C;
+  --ink-2: #4A5562;
+  --rule: #DDE1DB;
+  --line: #0F8050;
+  --here: #D7261E;
+  --jp: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+  --sans: "Archivo", var(--jp);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--land); color: var(--ink); font-family: var(--sans); }
+[lang="ja"] { font-family: var(--jp); }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.mast {
+  display: flex; align-items: center; gap: 14px; padding: 14px clamp(16px, 3vw, 40px);
+  background: var(--paper); border-bottom: 6px solid var(--line); position: relative;
+}
+.mast::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 46px, rgba(255,255,255,.55) 46px 48px);
+}
+.mast svg { width: 38px; height: 38px; flex: none; }
+.mast h1 { margin: 0; font-size: 22px; font-weight: 700; font-stretch: 88%; }
+.mast p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.mast a { margin-left: auto; color: var(--line); font-weight: 600; font-size: 14px; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; padding: 28px clamp(16px, 3vw, 40px) 40px; align-items: start; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+.panel { background: var(--paper); padding: 18px; border-radius: 4px; box-shadow: 0 0 0 1px var(--rule); }
+.panel canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.panel.true-size canvas { width: 122mm; }
+.panel.true-size { width: max-content; max-width: 100%; overflow: auto; }
+.cap { margin: 10px 0 0; font-size: 13px; color: var(--ink-2); }
+
+.side h2 { margin: 0 0 6px; font-size: 15px; }
+.side section + section { margin-top: 26px; }
+.side label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); margin-top: 10px; }
+.side input[type=number] { width: 100%; padding: 8px 10px; border: 1px solid #C4CAC2; border-radius: 4px; background: #fff; font-variant-numeric: tabular-nums; }
+.side .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.btn { border: 0; background: var(--line); color: #fff; font-weight: 600; padding: 9px 14px; border-radius: 4px; cursor: pointer; }
+.btn.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px #C4CAC2; }
+.check { display: flex !important; grid-template-columns: none; align-items: center; gap: 8px; color: var(--ink) !important; }
+.side p { font-size: 13px; color: var(--ink-2); line-height: 1.45; margin: 8px 0 0; }
+.side code { font-size: 12px; }
+#report { white-space: pre-wrap; font-size: 12px; line-height: 1.5; color: var(--ink-2); margin: 10px 0 0; }
+#report.bad { color: var(--here); }
+</style>
+</head>
+<body>
+<header class="mast">
+  <svg viewBox="-50 -50 100 100" aria-hidden="true">
+    <polygon points="48,0 24,41.6 -24,41.6 -48,0 -24,-41.6 24,-41.6" fill="#18212C"/>
+    <polygon points="42,0 21,36.4 -21,36.4 -42,0 -21,-36.4 21,-36.4" fill="#FFFFFF"/>
+    <circle cx="-24" cy="0" r="8" fill="#F2B01E"/><circle cx="12" cy="-21" r="8" fill="#D7261E"/>
+  </svg>
+  <div>
+    <h1>Street sign</h1>
+    <p>The 6&Prime; e-paper beside the tiles: 1440 &times; 1072, black and white</p>
+  </div>
+  <a href="index.html">Back to the map</a>
+</header>
+
+<main>
+  <div>
+    <div class="panel" id="panel">
+      <canvas id="out" width="1440" height="1072" aria-label="Preview of the e-paper sign"></canvas>
+    </div>
+    <p class="cap">Exactly what the panel shows: the numbers are drawn from the exported glyphs, the way the firmware draws them.</p>
+  </div>
+
+  <aside class="side">
+    <section>
+      <h2>Try numbers</h2>
+      <label>Steps <input type="number" id="inSteps" min="0" step="1" value="1284"></label>
+      <label>Power, last minute (mW) <input type="number" id="inPow" min="0" step="0.01" value="38.4"></label>
+      <label>Energy collected (mJ) <input type="number" id="inE" min="0" step="1" value="40061.5"></label>
+      <div class="row">
+        <button type="button" class="btn quiet" id="walk">Walk</button>
+        <button type="button" class="btn quiet" id="long">Longest numbers</button>
+      </div>
+      <label class="check"><input type="checkbox" id="trueSize"> Actual size (122 mm wide)</label>
+    </section>
+    <section>
+      <h2>Firmware</h2>
+      <p>Change the layout in this file, then export. Save the file as <code>firmware/src/sign_assets.h</code> and upload the firmware.</p>
+      <div class="row"><button type="button" class="btn" id="export">Export sign_assets.h</button></div>
+      <p id="report" aria-live="polite"></p>
+    </section>
+  </aside>
+</main>
+
+<script>
+'use strict';
+// ============================================================================
+// The street sign: one layout, drawn here and exported for the e-paper.
+// The firmware (firmware/src/StreetSign.cpp) copies the static background and
+// writes the three numbers into their boxes, so only those boxes refresh.
+// ============================================================================
+
+const W = 1440, H = 1072, STRIDE = W / 8;
+const M = 56;                                   // side margin
+const JP = getComputedStyle(document.documentElement).getPropertyValue('--jp').trim();
+const AR = '"Archivo"';
+
+// Number boxes: the firmware clears each box and draws its number inside it.
+// base = baseline. Nothing static may be drawn inside a box.
+const FIELDS = {
+  steps:  { x: M,   y: 306, w: W - 2 * M, h: 450, base: 666 },
+  power:  { x: M,   y: 834, w: 640,       h: 152, base: 956 },
+  energy: { x: 760, y: 834, w: W - M - 760, h: 152, base: 956 },
+};
+// Fonts the firmware gets. hero: steps; heroS when the count is too wide for hero.
+const FONTS = [
+  { id: 'hero',  px: 470, weight: 700, stretch: 'condensed',      family: AR, chars: ',-.0123456789', tabular: true },
+  { id: 'heroS', px: 340, weight: 700, stretch: 'condensed',      family: AR, chars: ',-.0123456789', tabular: true },
+  { id: 'value', px: 160, weight: 700, stretch: 'semi-condensed', family: AR, chars: ',-.0123456789', tabular: true },
+  { id: 'unit',  px: 72,  weight: 600, stretch: 'normal',         family: AR, chars: 'JMWkm', tabular: false },
+];
+const UNIT_GAP = 16;   // between a value and its unit
+
+// ---------- the static layer ----------
+const fontStr = (px, weight, family, stretch = 'normal') => `${weight} ${stretch} ${px}px ${family}`;
+
+function text(ctx, s, x, y, px, weight, family, opts = {}) {
+  ctx.font = fontStr(px, weight, family, opts.stretch);
+  ctx.letterSpacing = opts.spacing ? opts.spacing + 'px' : '0px';
+  ctx.textAlign = opts.align || 'left';
+  ctx.fillStyle = opts.color || '#000';
+  ctx.fillText(s, x, y);
+  const w = ctx.measureText(s).width;
+  ctx.letterSpacing = '0px';
+  return w;
+}
+function hexPath(ctx, cx, cy, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; ctx[i ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+  ctx.closePath();
+}
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+// Areas that become a 50% grey (checkerboard) on the panel: the amber LED.
+const DITHER = [];
+
+function drawStatic(ctx) {
+  DITHER.length = 0;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+
+  // --- masthead: the station name board, as on the dashboard ---
+  // The tile itself as the mark: dark hex, white plate, amber and red LEDs.
+  const mx = M + 66, my = 104, k = 66 / 48;
+  ctx.fillStyle = '#000'; hexPath(ctx, mx, my, 48 * k); ctx.fill();
+  ctx.fillStyle = '#fff'; hexPath(ctx, mx, my, 40 * k); ctx.fill();
+  const led = 10 * k;
+  DITHER.push({ cx: mx - 24 * k, cy: my, r: led });                 // amber: grey
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(mx - 24 * k, my, led + 3, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx - 24 * k, my, led - 1, 0, 7); ctx.fill();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(mx + 12 * k, my - 21 * k, led + 2, 0, 7); ctx.fill(); // red: solid
+
+  // 日本のタイル with furigana, romaji underneath
+  const bx = M + 166, by = 132;
+  ctx.font = fontStr(88, 800, JP); ctx.letterSpacing = '9px';
+  const wNihon = ctx.measureText('日本').width - 9;
+  ctx.letterSpacing = '0px';
+  text(ctx, '日本のタイル', bx, by, 88, 800, JP, { spacing: 9 });
+  text(ctx, 'にほん', bx + wNihon / 2, by - 92, 24, 700, JP, { align: 'center', spacing: 8 });
+  text(ctx, 'nihon no tairu', bx + 2, by + 46, 32, 600, AR, { spacing: 10 });
+
+  // 現在地: you are here, the red marker on the dashboard's map
+  const bw = 236, bh = 116, bxr = W - M - bw, byr = 48;
+  ctx.fillStyle = '#000'; roundRect(ctx, bxr, byr, bw, bh, 20); ctx.fill();
+  text(ctx, '現在地', bxr + bw / 2 + 4, byr + 82, 62, 800, JP, { align: 'center', color: '#fff', spacing: 4 });
+  text(ctx, 'You are here', bxr - 26, byr + 72, 34, 600, AR, { align: 'right' });
+
+  // the rail under the board: white sleepers on the line
+  const ry = 214, rh = 24;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, ry, W, rh);
+  ctx.fillStyle = '#fff'; for (let x = 92; x < W; x += 96) ctx.fillRect(x, ry, 4, rh);
+
+  // --- the main figure ---
+  let x = M;
+  x += text(ctx, '歩数', x, 296, 46, 800, JP, { spacing: 3 }) + 18;
+  text(ctx, 'Steps on these tiles', x, 296, 40, 500, AR);
+
+  ctx.fillStyle = '#000'; ctx.fillRect(M, 768, W - 2 * M, 3);   // the dashboard's rule above the smaller figures
+
+  x = M;
+  x += text(ctx, '発電', x, 822, 40, 800, JP, { spacing: 3 }) + 16;
+  text(ctx, 'Power, last minute', x, 822, 36, 500, AR);
+  x = 760;
+  x += text(ctx, '累計', x, 822, 40, 800, JP, { spacing: 3 }) + 16;
+  text(ctx, 'Energy collected', x, 822, 36, 500, AR);
+
+  // --- the bar of a station sign: where you came from, where you're going ---
+  const yb = 990;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, yb, W, H - yb);
+  const mid = yb + (H - yb) / 2 + 13;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.moveTo(M, mid - 13); ctx.lineTo(M + 22, mid - 29); ctx.lineTo(M + 22, mid + 3); ctx.fill();
+  x = M + 40;
+  x += text(ctx, 'あるく', x, mid, 38, 700, JP, { color: '#fff', spacing: 4 }) + 18;
+  text(ctx, 'Walk on the tiles', x, mid, 36, 600, AR, { color: '#fff' });
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.moveTo(W - M, mid - 13); ctx.lineTo(W - M - 22, mid - 29); ctx.lineTo(W - M - 22, mid + 3); ctx.fill();
+  x = W - M - 40;
+  x -= text(ctx, 'Make electricity', x, mid, 36, 600, AR, { color: '#fff', align: 'right' }) + 18;
+  text(ctx, 'でんき', x, mid, 38, 700, JP, { color: '#fff', align: 'right', spacing: 4 });
+}
+
+// ---------- 1-bit conversion ----------
+// Ink below 50% grey becomes black; DITHER areas become a checkerboard.
+function toBits(ctx) {
+  const px = ctx.getImageData(0, 0, W, H).data;
+  const bits = new Uint8Array(STRIDE * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    if (px[i] + px[i + 1] + px[i + 2] < 384) bits[y * STRIDE + (x >> 3)] |= 0x80 >> (x & 7);
+  }
+  for (const d of DITHER) {
+    for (let y = Math.floor(d.cy - d.r); y <= d.cy + d.r; y++) for (let x = Math.floor(d.cx - d.r); x <= d.cx + d.r; x++) {
+      if ((x - d.cx) ** 2 + (y - d.cy) ** 2 > d.r * d.r || ((x + y) & 1)) continue;
+      bits[y * STRIDE + (x >> 3)] |= 0x80 >> (x & 7);
+    }
+  }
+  return bits;
+}
+
+// ---------- glyphs ----------
+// Each glyph: a 1-bit bitmap, rows padded to whole bytes (MSB = left pixel),
+// placed dx right of the pen and dy below the baseline (dy < 0 is above it).
+function buildFont(spec) {
+  const c = document.createElement('canvas'), pad = Math.ceil(spec.px * 0.3);
+  c.width = Math.ceil(spec.px * 1.4) + pad * 2; c.height = Math.ceil(spec.px * 1.5);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const font = fontStr(spec.px, spec.weight, spec.family, spec.stretch);
+  const baseY = Math.round(spec.px * 1.1);
+  const glyphs = {};
+  for (const ch of spec.chars) {
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.font = font; ctx.fillStyle = '#000'; ctx.textBaseline = 'alphabetic';
+    const shown = ch === '-' ? '–' : ch;            // '-' is drawn as an en dash: "no reading"
+    ctx.fillText(shown, pad, baseY);
+    const adv = ctx.measureText(shown).width;
+    const img = ctx.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, x1 = -1, y0 = c.height, y1 = -1;
+    const on = (x, y) => { const i = (y * c.width + x) * 4; return img[i] + img[i + 1] + img[i + 2] < 384; };
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (on(x, y)) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    const w = x1 < 0 ? 0 : x1 - x0 + 1, h = x1 < 0 ? 0 : y1 - y0 + 1, rb = (w + 7) >> 3;
+    const bits = new Uint8Array(rb * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x0 + x, y0 + y)) bits[y * rb + (x >> 3)] |= 0x80 >> (x & 7);
+    glyphs[ch] = { w, h, adv: Math.round(adv), dx: x0 - pad, dy: y0 - baseY, bits };
+  }
+  // Tabular figures, as the dashboard's font-variant-numeric: every digit gets the widest advance, centred,
+  // so a changing number never shifts (and the panel only refreshes the digits that changed).
+  if (spec.tabular) {
+    const digits = [...'0123456789'].map((d) => glyphs[d]);
+    const adv = Math.max(...digits.map((g) => g.adv));
+    for (const g of digits) { g.dx += Math.round((adv - g.adv) / 2); g.adv = adv; }
+  }
+  return { ...spec, glyphs };
+}
+
+// ---------- the firmware's drawing, in JS (keep in step with StreetSign.cpp) ----------
+const nf = new Intl.NumberFormat('en-US');
+const fmtInt = (n) => nf.format(Math.round(n));
+// Same rules as the dashboard's fmtW and fmtMJ.
+function fmtW(mw) { return mw < 1000 ? [mw < 10 ? mw.toFixed(2) : mw < 100 ? mw.toFixed(1) : String(Math.round(mw)), 'mW'] : [(mw / 1000).toFixed(2), 'W']; }
+function fmtMJ(mj) {
+  if (mj < 1000) return [mj < 10 ? mj.toFixed(2) : mj < 100 ? mj.toFixed(1) : String(Math.round(mj)), 'mJ'];
+  const j = mj / 1000;
+  if (j >= 1e6) return [(j / 1e6).toFixed(2), 'MJ'];
+  if (j >= 1e4) return [(j / 1000).toFixed(j >= 1e5 ? 0 : 1), 'kJ'];
+  return [j < 10 ? j.toFixed(2) : j < 100 ? j.toFixed(1) : fmtInt(j), 'J'];
+}
+const width = (f, s) => [...s].reduce((a, ch) => a + (f.glyphs[ch] ? f.glyphs[ch].adv : 0), 0);
+
+function blitText(bits, f, s, x, base, box) {
+  for (const ch of s) {
+    const g = f.glyphs[ch];
+    if (!g) continue;
+    const rb = (g.w + 7) >> 3;
+    for (let y = 0; y < g.h; y++) {
+      const py = base + g.dy + y;
+      if (py < box.y || py >= box.y + box.h) continue;
+      for (let xx = 0; xx < g.w; xx++) {
+        if (!(g.bits[y * rb + (xx >> 3)] & (0x80 >> (xx & 7)))) continue;
+        const px = x + g.dx + xx;
+        if (px < box.x || px >= box.x + box.w) continue;
+        bits[py * STRIDE + (px >> 3)] |= 0x80 >> (px & 7);
+      }
+    }
+    x += g.adv;
+  }
+  return x;
+}
+function clearBox(bits, b) {
+  for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) bits[y * STRIDE + (x >> 3)] &= ~(0x80 >> (x & 7));
+}
+function drawNumbers(bits, F, d) {
+  const s = fmtInt(d.steps), st = FIELDS.steps;
+  clearBox(bits, st);
+  blitText(bits, width(F.hero, s) <= st.w ? F.hero : F.heroS, s, st.x, st.base, st);
+  for (const [key, pair] of [['power', fmtW(d.powerMW)], ['energy', fmtMJ(d.energyMJ)]]) {
+    const b = FIELDS[key];
+    clearBox(bits, b);
+    const x = blitText(bits, F.value, pair[0], b.x, b.base, b);
+    blitText(bits, F.unit, pair[1], x + UNIT_GAP, b.base, b);
+  }
+}
+
+// ---------- checks: the boxes must hold every glyph, and the background must be white inside them ----------
+function check(bg, F) {
+  const out = [];
+  const longest = { steps: ['heroS', '8,888,888'], power: ['value', '888.8'], energy: ['value', '8,888'] };
+  for (const [key, b] of Object.entries(FIELDS)) {
+    for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++)
+      if (bg[y * STRIDE + (x >> 3)] & (0x80 >> (x & 7))) { out.push(`${key}: the background has ink inside the box at ${x},${y}`); y = 1e9; break; }
+    const fonts = key === 'steps' ? [F.hero, F.heroS] : [F.value, F.unit];
+    for (const f of fonts) for (const g of Object.values(f.glyphs)) {
+      if (!g.h) continue;
+      if (b.base + g.dy < b.y || b.base + g.dy + g.h > b.y + b.h) out.push(`${key}: ${f.id} glyphs reach outside the box (top ${b.base + g.dy}, bottom ${b.base + g.dy + g.h})`);
+    }
+    const [fid, s] = longest[key];
+    let w = width(F[fid], s);
+    if (key !== 'steps') w += UNIT_GAP + width(F.unit, 'mW');
+    if (w > b.w) out.push(`${key}: "${s}" is ${w} px wide, the box ${b.w}`);
+  }
+  return [...new Set(out)];
+}
+
+// ---------- export ----------
+// RLE: n < 128: n + 1 literal bytes follow; n >= 128: the next byte repeats n - 126 times (2 to 129).
+function rle(bytes) {
+  const out = [];
+  let i = 0;
+  while (i < bytes.length) {
+    let run = 1;
+    while (i + run < bytes.length && bytes[i + run] === bytes[i] && run < 129) run++;
+    if (run >= 2) { out.push(126 + run, bytes[i]); i += run; continue; }
+    const start = i;
+    while (i < bytes.length && i - start < 128 && !(i + 1 < bytes.length && bytes[i + 1] === bytes[i])) i++;
+    out.push(i - start - 1, ...bytes.subarray(start, i));
+  }
+  return out;
+}
+function hexRows(arr) {
+  const lines = [];
+  for (let i = 0; i < arr.length; i += 24) lines.push('  ' + Array.from(arr.slice(i, i + 24), (b) => '0x' + b.toString(16).padStart(2, '0')).join(','));
+  return lines.join(',\n');
+}
+function exportHeader(bg, F) {
+  const L = [];
+  const bgR = rle(bg);
+  L.push('// Generated by dashboard/sign.html ("Export sign_assets.h"). Do not edit: change the sign there and export again.',
+    '// The street sign\'s static background and its number fonts (Archivo, the dashboard\'s font; OFL).',
+    '// Bitmaps: 1 bit per pixel, 1 = black, MSB = leftmost pixel, rows padded to whole bytes,',
+    '// compressed: n < 128 -> n + 1 literal bytes follow; n >= 128 -> the next byte repeats n - 126 times.',
+    '#pragma once', '#include <stdint.h>', '', 'namespace signassets {', '',
+    `constexpr int16_t W = ${W}, H = ${H};`,
+    'struct Field { int16_t x, y, w, h, base; };  // cleared box and the text baseline',
+    ...Object.entries(FIELDS).map(([k, b]) => `constexpr Field ${k.toUpperCase()} = {${b.x}, ${b.y}, ${b.w}, ${b.h}, ${b.base}};`),
+    `constexpr int16_t UNIT_GAP = ${UNIT_GAP};`, '',
+    'struct Glyph { uint32_t offset; uint16_t w, h, adv; int16_t dx, dy; };  // dy: top of the bitmap below the baseline',
+    'struct Font { const uint8_t* data; const Glyph* glyphs; char first, last; };', '',
+    `const uint8_t BACKGROUND[${bgR.length}] = {`, hexRows(bgR), '};', '');
+  let maxGlyph = 0;
+  for (const f of FONTS) {
+    const fo = F[f.id], chars = [...f.chars].sort(), first = chars[0].charCodeAt(0), last = chars[chars.length - 1].charCodeAt(0);
+    const data = [], rows = [];
+    for (let c = first; c <= last; c++) {
+      const g = fo.glyphs[String.fromCharCode(c)];
+      if (!g) { rows.push(`  {${data.length}, 0, 0, 0, 0, 0},`); continue; }
+      maxGlyph = Math.max(maxGlyph, g.bits.length);
+      rows.push(`  {${data.length}, ${g.w}, ${g.h}, ${g.adv}, ${g.dx}, ${g.dy}},  // ${String.fromCharCode(c)}`);
+      data.push(...rle(g.bits));
+    }
+    const n = f.id.toUpperCase();
+    L.push(`// ${f.id}: Archivo ${f.weight}, ${f.stretch}, ${f.px} px`,
+      `const uint8_t ${n}_DATA[${data.length}] = {`, hexRows(data), '};',
+      `const Glyph ${n}_GLYPHS[] = {`, rows.join('\n'), '};',
+      `const Font ${n} = {${n}_DATA, ${n}_GLYPHS, ${JSON.stringify(String.fromCharCode(first)).replace(/"/g, "'")}, ${JSON.stringify(String.fromCharCode(last)).replace(/"/g, "'")}};`, '');
+  }
+  L.push(`constexpr uint32_t MAX_GLYPH_BYTES = ${maxGlyph};  // largest unpacked glyph`, '', '}  // namespace signassets', '');
+  return L.join('\n');
+}
+
+// ---------- page ----------
+const out = document.getElementById('out');
+const octx = out.getContext('2d');
+let BG = null, F = null;
+
+function present(bits) {
+  const img = octx.createImageData(W, H), p = img.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = bits[y * STRIDE + (x >> 3)] & (0x80 >> (x & 7)) ? 0 : 255, i = (y * W + x) * 4;
+    p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+}
+const $ = (id) => document.getElementById(id);
+function data() { return { steps: Math.max(0, +$('inSteps').value || 0), powerMW: Math.max(0, +$('inPow').value || 0), energyMJ: Math.max(0, +$('inE').value || 0) }; }
+function render() {
+  if (!BG) return;
+  const bits = BG.slice();
+  drawNumbers(bits, F, data());
+  present(bits);
+}
+
+async function build() {
+  await Promise.all([document.fonts.load(fontStr(100, 700, AR)), document.fonts.load(fontStr(100, 800, JP), '日本のタイル')]);
+  await document.fonts.ready;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  drawStatic(ctx);
+  BG = toBits(ctx);
+  F = Object.fromEntries(FONTS.map((f) => [f.id, buildFont(f)]));
+  const problems = check(BG, F);
+  const rep = $('report');
+  rep.classList.toggle('bad', problems.length > 0);
+  rep.textContent = problems.length ? problems.join('\n') : 'Layout checks pass: every number fits its box.';
+  render();
+  window.streetSign = { W, H, FIELDS, FONTS, fonts: F, background: BG, check: () => check(BG, F), header: () => exportHeader(BG, F), data, render };
+}
+
+for (const id of ['inSteps', 'inPow', 'inE']) $(id).addEventListener('input', render);
+$('trueSize').addEventListener('change', (e) => $('panel').classList.toggle('true-size', e.target.checked));
+$('long').addEventListener('click', () => { $('inSteps').value = 8888888; $('inPow').value = 888.8; $('inE').value = 8888000; render(); });
+let walker = null;
+$('walk').addEventListener('click', (e) => {
+  if (walker) { clearInterval(walker); walker = null; e.target.textContent = 'Walk'; return; }
+  e.target.textContent = 'Stop';
+  walker = setInterval(() => {
+    const mj = 25 + Math.random() * 15;
+    $('inSteps').value = +$('inSteps').value + 1;
+    $('inE').value = (+$('inE').value + mj).toFixed(1);
+    $('inPow').value = (mj * 0.9 + Math.random() * 6).toFixed(1);
+    render();
+  }, 700);
+});
+$('export').addEventListener('click', () => {
+  const blob = new Blob([exportHeader(BG, F)], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'sign_assets.h';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+build();
+</script>
+</body>
+</html>

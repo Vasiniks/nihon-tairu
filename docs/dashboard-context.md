@@ -9,6 +9,7 @@ For the URL options and the JSON feeds, see `dashboard/README.md`.
 | Path | What |
 |---|---|
 | `dashboard/index.html` | The whole dashboard: one file, no build step, opened on the laptop |
+| `dashboard/sign.html` | The e-paper street sign: designed and previewed here, exported as `firmware/src/sign_assets.h` (`docs/epaper-ui-guide.md`) |
 | `dashboard/fonts/` | Archivo (variable, OFL), shipped next to the page so it works offline |
 | `dashboard/README.md` | The map, URL options, and the tile / cluster / city JSON contracts |
 | `dashboard/screenshots/` | The map (desktop), our tiles' panel, and a cluster on a phone |
@@ -103,7 +104,7 @@ In the browser console:
 
 - **Re-flash the tile with firmware 2.0.0** (two tiles) and check `?tile=192.168.4.1` (both tiles summed) and `?cluster=192.168.4.1` (tiles A and B side by side) from the laptop. The firmware change was never compiled here (no arduino-cli on this machine), so watch for build errors.
 - **City feed:** the map and the simulated Spadina clusters are built. The simulator in `city/` doesn't serve `/api/city` yet (WebSocket `/ws` only); add the endpoint there, then open `?city=<host>`.
-- **Firmware 2.2.0** (the board's PlatformIO build) is USB only; it works with the default USB source. WiFi sources need the Arduino 2.0.1 sketch.
+- **Firmware 2.3.0** (the board's PlatformIO build, with the street sign on the e-paper) is USB only; it works with the default USB source. WiFi sources need the Arduino 2.0.1 sketch.
 - **Cluster gateway:** real multi-tile use today means `?tiles=` with each ESP on one network. A gateway serving `/api/cluster` is not built.
 - **Tapping a single tile** in the 3D street to see its own numbers is not built (the old cluster view had it).
 

@@ -1,9 +1,9 @@
 # Nihon no Tairu firmware
 
 ## Which firmware is on the board
-**The board runs the PlatformIO build in `firmware/` (src/, lib/, platformio.ini), version 2.2.0.** It drives the Waveshare 6" e-paper HAT
+**The board runs the PlatformIO build in `firmware/` (src/, lib/, platformio.ini), version 2.3.0.** It drives the Waveshare 6" e-paper HAT
 (IT8951, pins 8-13, see EPAPER.md / WIRING.md) and counts steps: one combined channel, v = max(GPIO1, GPIO2), a step above 7 V
-(re-armed below 3.5 V, 250 ms apart). The screen shows the voltage, the step count and a 10 s graph, redrawn about once a second.
+(re-armed below 3.5 V, 250 ms apart). The screen is the street sign: steps, power over the last minute and energy collected (designed in `dashboard/sign.html`); serial `l` switches to the bench screen with the voltage, the step count and a 10 s graph.
 USB serial at 115200 speaks the bench dashboard's protocol (`dashboard/live/`): `HELLO,nihon-no-tairu,<ver>`, `S,...` every second,
 `STEP,...` per step, `V,<ms>,<A>,<B>` at 50 Hz after `v1`; commands `v1 v0 simA simB reset diag thr <V>`, plus the e-paper bench commands (`h`).
 

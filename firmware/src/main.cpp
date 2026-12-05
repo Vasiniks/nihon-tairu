@@ -9,10 +9,12 @@
 //   V,<millis>,<voltsA>,<voltsB>                          50 Hz while streaming (max of each 20 ms)
 // Line commands: v1 / v0 stream on/off, simA / simB fake a step, reset,
 //   thr <volts>, lock <ms>, leds <n>, ? (settings), diag (tile wiring check).
-// Core 1 (loop): the e-paper (src/LiveScreen.cpp): big voltage number, steps
-// and last peak of the combined channel (max of A and B, 7 V threshold), and
-// a 10 s voltage graph. Redrawn every second and right after each counted
-// step, with partial fast (A2) refreshes; they block, but only this core. Every other line is the
+// Core 1 (loop): the e-paper. By default the street sign (src/StreetSign.cpp,
+// designed in dashboard/sign.html): steps of the combined channel (max of A and
+// B, 7 V threshold), power over the last minute and energy collected. Serial `l`
+// switches to the bench screen (src/LiveScreen.cpp): big voltage number, steps,
+// last peak and a 10 s voltage graph. Checked every second and right after each
+// counted step, with partial fast (A2) refreshes; they block, but only this core. Every other line is the
 // e-paper bring-up/benchmark console (type h); none of its output starts with
 // STEP, / S, / V, / HELLO,.
 
@@ -24,9 +26,10 @@
 #include "SignDemo.h"
 #include "Tiles.h"
 #include "LiveScreen.h"
+#include "StreetSign.h"
 #include "config.h"
 
-#define FW_VERSION "2.2.0"
+#define FW_VERSION "2.3.0"
 
 using namespace it8951;
 
@@ -60,6 +63,14 @@ bool inkOneIsBlack = true;
 uint32_t lastAuto = 0;
 uint32_t shownSteps = UINT32_MAX;  // combined step count last drawn on the e-paper
 uint32_t lastLiveDraw = 0;         // millis() of the last live redraw
+bool benchView = false;            // false: the street sign; true: the volts bench screen (serial l)
+streetsign::Text shownText;        // the sign's numbers as last drawn
+bool textValid = false;            // shownText is what the panel shows
+uint32_t lastEnergySample = 0;     // the sign's power: energy sampled once a second
+void invalidate() {                // the next check redraws the screen
+  shownSteps = UINT32_MAX;
+  textValid = false;
+}
 uint32_t lastGraphMs = 0;          // newest graph point at the last redraw
 constexpr uint32_t LIVE_REDRAW_MS = 1000;
 tiles::Live liveData;              // 2 KB: keep it off the loop task's stack
@@ -114,7 +125,8 @@ void help() {
       "  m<n>     set fast-update mode number (DU=1, A2=see i)\n"
       "  n<n>     fast updates between automatic clean passes\n"
       "  k        toggle keep-1bpp (non-blocking refresh, experimental)\n"
-      "  d        redraw the live screen\n"
+      "  d        redraw the screen (street sign, or the bench screen after l)\n"
+      "  l        switch between the street sign and the bench screen (volts graph)\n"
       "  e        old demo sign (simulated data)\n"
       "  +        fake a step (alternating tiles)\n"
       "  a        toggle auto demo (fake step every 2 s)\n"
@@ -222,6 +234,30 @@ void drawLive() {
   lastLiveDraw = millis();
   livescreen::draw(screen.gfx(), liveData, bigV);
   screen.update();
+}
+
+// Draws the street sign; with force false only when a shown number changed.
+// Returns whether it pushed anything to the panel.
+bool drawStreet(bool force) {
+  streetsign::Data d;
+  d.steps = tiles::combinedSteps();
+  d.powerMW = streetsign::powerMW(millis());
+  d.energyMJ = tiles::snapshot().totalEnergyMJ();
+  streetsign::Text t = streetsign::format(d);
+  shownSteps = d.steps;
+  lastLiveDraw = millis();
+  if (!force && textValid && t == shownText) return false;
+  streetsign::draw(screen.gfx(), t);
+  screen.update();
+  shownText = t;
+  textValid = true;
+  return true;
+}
+
+// Redraws whichever screen is selected.
+void drawScreen() {
+  if (benchView) drawLive();
+  else drawStreet(true);
 }
 
 void testPattern() {
@@ -444,7 +480,7 @@ void handle(const String& line) {
   if (c == 'i') {
     if (!ready) {
       ready = connect();
-      shownSteps = UINT32_MAX;  // redraw the tiles
+      invalidate();  // redraw the screen
     }
     if (ready) printInfo();
     return;
@@ -465,7 +501,7 @@ void handle(const String& line) {
       epd.setPacking(epd.packing() + 1);
       Con.printf("Packing %u (swap bytes %s, reverse bits %s). Redrawing.\n", epd.packing(),
                  epd.packing() & 1 ? "yes" : "no", epd.packing() & 2 ? "yes" : "no");
-      drawLive();
+      drawScreen();
       screen.updateFull(MODE_GC16);
       printStats("Full");
       break;
@@ -479,8 +515,15 @@ void handle(const String& line) {
     case 'm': screen.setFastMode(uint8_t(arg)); Con.printf("Fast mode = %u\n", screen.fastMode()); break;
     case 'n': screen.setCleanEvery(uint16_t(arg)); Con.printf("Clean every %u fast updates\n", uint16_t(arg)); break;
     case 'k': epd.setKeep1bpp(!epd.keep1bpp()); Con.printf("keep1bpp %s\n", epd.keep1bpp() ? "on" : "off"); break;
-    case 'd': drawLive(); printStats("Live"); break;
-    case 'e': drawSign(); break;
+    case 'd': drawScreen(); printStats(benchView ? "Bench" : "Street sign"); break;
+    case 'l':
+      benchView = !benchView;
+      Con.printf("Screen: %s\n", benchView ? "bench (volts graph)" : "street sign");
+      screen.requestClean();  // every pixel changes: clean the touched areas right after
+      drawScreen();
+      printStats(benchView ? "Bench" : "Street sign");
+      break;
+    case 'e': drawSign(); textValid = false; break;
     case 'z': Con.println(epd.sleep() ? "IT8951 asleep" : "sleep timed out"); break;
     case 'u':
       if (epd.wake()) {
@@ -488,7 +531,7 @@ void handle(const String& line) {
       } else {
         Con.println("Wake timed out; hard reset (panel will be cleared)");
         ready = connect();
-        shownSteps = UINT32_MAX;
+        invalidate();
       }
       break;
     default: Con.println("Unknown command; h for help.");
@@ -526,10 +569,18 @@ void loop() {
     lastAuto = millis();
     stepDemo();
   }
-  // Redraw every second and right after each counted step.
+  // The sign's power: energy once a second, display or not.
+  if (millis() - lastEnergySample >= 1000) {
+    lastEnergySample = millis();
+    streetsign::sampleEnergy(lastEnergySample, tiles::snapshot().totalEnergyMJ());
+  }
+  // Check every second and right after each counted step. The street sign only
+  // pushes when a shown number changed; the bench screen always (its graph scrolls).
   if (ready && (millis() - lastLiveDraw >= LIVE_REDRAW_MS || tiles::combinedSteps() != shownSteps)) {
-    drawLive();
-    bool failed = epd.timedOut() || !screen.lastStats().ok;
+    bool drew = true;
+    if (benchView) drawLive();
+    else drew = drawStreet(false);
+    bool failed = drew && (epd.timedOut() || !screen.lastStats().ok);
     if (failed) {
       Con.println("Warning: e-paper timeout while drawing the live screen.");
       epd.clearError();
@@ -552,7 +603,7 @@ void loop() {
     if (ready) {
       Con.println("# e-paper found on retry");
       printInfo();
-      shownSteps = UINT32_MAX;
+      invalidate();
       drawFailures = 0;
     } else {
       const IT8951Info& i = epd.info();

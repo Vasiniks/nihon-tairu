@@ -38,7 +38,7 @@ The hardware source is picked as before. A source in the URL opens the 現在地
 | `?view=tile` / `?view=cluster` | Opens 現在地 with that kind of source |
 | `?view=city` | Opens nothing; just the map |
 
-Which firmware: the board's current build (PlatformIO, 2.2.0, with the e-paper) speaks USB only, so use the default USB source with it.
+Which firmware: the board's current build (PlatformIO, 2.3.0, with the e-paper) speaks USB only, so use the default USB source with it.
 The WiFi sources (`?tile=`, `?cluster=192.168.4.1`) need the older Arduino sketch, `firmware/steptile/steptile.ino` (2.0.1). Both send the same `STEP` lines.
 
 The last host of each kind is kept in localStorage (`steptile.tile`, `.cluster`, `.tiles`, `.city`); "Use WiFi" reconnects to the last tile.
@@ -104,6 +104,14 @@ The city simulator in `city/` doesn't serve it yet (it talks to its players over
 - Each cluster's tiles are drawn with one predefined layout (a strip of sidewalk three hexes deep); steps light random plates of it,
   and the share of `active_tiles` sets how many look busy.
 - Polled every second, with the same CORS headers.
+
+## The street sign: `sign.html`
+
+The e-paper beside the tiles shows a small version of the panel (steps, power over the last minute, energy collected) in this page's design.
+`sign.html` is where it is designed: it previews the 1440 × 1072 black-and-white screen exactly, checks that the numbers fit, and exports `sign_assets.h` for the firmware.
+See `docs/epaper-ui-guide.md`.
+
+![Street sign](screenshots/sign-1440x1072.png)
 
 ## Testing without hardware
 
