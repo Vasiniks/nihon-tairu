@@ -1,4 +1,4 @@
-"""Builds the StepTile pitch animation scene in Blender (5.2, EEVEE).
+"""Builds the Nihon no Tairu pitch animation scene in Blender (5.2, EEVEE).
 
 Run inside Blender (Text editor > Run, or exec(open(path).read())). It clears the
 current scene, imports cad/out/anim/*.stl (mm -> m, scale 0.001), sets materials,

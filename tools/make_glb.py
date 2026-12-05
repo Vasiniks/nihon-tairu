@@ -174,7 +174,7 @@ def main():
     for (name, colour), (dx, dy) in zip(LEDS, LED_AT):
         tris = dome(HEX_CENTRE[0] + dx, HEX_CENTRE[1] + dy, TILE_TOP - 1.0, LED_R)
         index[name], stats[name] = add_part(name, tris, colour, 0.0, 0.3, centre, emissive=colour)
-    root = {"name": "StepTile", "children": list(range(len(nodes)))}
+    root = {"name": "NihonNoTairu", "children": list(range(len(nodes)))}
     nodes.append(root)
 
     times = [i / FPS for i in range(int(round(CYCLE * FPS)) + 1)]
@@ -191,9 +191,9 @@ def main():
     channels.append({"sampler": len(samplers) - 1, "target": {"node": index["Pinion"], "path": "rotation"}})
 
     doc = {
-        "asset": {"version": "2.0", "generator": "nihon-tairu tools/make_glb.py",
-                  "copyright": "nihon-tairu (Hack the Ridge 2026)"},
-        "scene": 0, "scenes": [{"name": "StepTile", "nodes": [len(nodes) - 1]}],
+        "asset": {"version": "2.0", "generator": "Nihon no Tairu tools/make_glb.py",
+                  "copyright": "Nihon no Tairu (Hack the Ridge 2026)"},
+        "scene": 0, "scenes": [{"name": "NihonNoTairu", "nodes": [len(nodes) - 1]}],
         "nodes": nodes, "meshes": meshes, "materials": materials,
         "animations": [{"name": "Step", "samplers": samplers, "channels": channels}],
         "accessors": g.accessors, "bufferViews": g.views, "buffers": [{"byteLength": len(g.bin)}],

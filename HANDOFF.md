@@ -1,4 +1,4 @@
-# nihon-tairu (日本タイル): Handoff
+# Nihon no Tairu (日本のタイル): Handoff
 
 Hack the Ridge, Saturday Dec 5, 2026. Theme: **City Sustainability**. Submission deadline: **5:30 PM** (aim to submit by 5:00).
 
@@ -31,7 +31,7 @@ A **footstep energy tile**, inspired by the energy-harvesting floors Japan has t
   - Don't use the kit DC motors (small hobby motors, too weak).
   - Don't use the 28BYJ-48 (only one, and it's weaker).
 - **Controller: Freenove ESP32-S3-WROOM.**
-  - It hosts its own WiFi network ("StepTile") with a JSON API at `192.168.4.1/api/state`; the laptop dashboard reads it with `?tile=192.168.4.1`. This avoids the school WiFi. The ESP does not host the dashboard page.
+  - It hosts its own WiFi network ("NihonNoTairu") with a JSON API at `192.168.4.1/api/state`; the laptop dashboard reads it with `?tile=192.168.4.1`. This avoids the school WiFi. The ESP does not host the dashboard page.
   - USB serial to the laptop is the default data path (the dashboard uses Web Serial in Chrome/Edge).
   - Spare: a Raspberry Pi Pico (2 available, one from `breaker`), no WiFi, USB-only fallback.
 - **The motor is the sensor.** Each step makes a voltage spike, so no separate step sensor is needed.
@@ -90,7 +90,7 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
   - energy for the last step and in total
   - a cluster view (many tiles as a honeycomb) and a city view waiting for the simulator
   - what was built and why: `docs/dashboard-context.md`
-- **Serial output format** (for the USB fallback): `HELLO,steptile,<version>` at boot, then one line per step: `STEP,<count>,<peak_volts>,<energy_mJ>,<tile A|B>` (count = both tiles together).
+- **Serial output format** (for the USB fallback): `HELLO,nihon-no-tairu,<version>` at boot, then one line per step: `STEP,<count>,<peak_volts>,<energy_mJ>,<tile A|B>` (count = both tiles together).
 - **Step detection:**
   - Read GPIO1 fast. Convert to real volts (× 6 for the divider).
   - A step is detected when the voltage crosses a threshold (firmware default 0.5 V real; set with `t <volts>` after measuring).
@@ -152,7 +152,7 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
 
 ## 12. Decisions made on the day (Dec 5)
 
-- **Repo:** https://github.com/Vasiniks/nihon-tairu (public). Project name **nihon-tairu (日本タイル)**; the device/WiFi is still "StepTile". Collaborators: Cave5775, waterprisem.
+- **Repo:** https://github.com/Vasiniks/nihon-tairu (public). Project name **Nihon no Tairu (日本のタイル)**; the tile, WiFi ("NihonNoTairu") and dashboards use it too. File names keep the old working name "steptile". Collaborators: Cave5775, waterprisem.
 - **Power:** ESP32 on USB from a laptop. Breadboard sits **outside** the tile, next to it, so caps can be swapped and judges can see the circuit.
 - **Capacitors:** optional. A few hundred µF at most is fine: the LEDs flash straight from the motor; caps only add afterglow.
 - **Tile (cad/steptile_cad.py, Fusion):** a **hexagon about 6 cm per side** (100 mm across the flats), 7 cm tall (the motor lying on its side sets the height). Open printed base frame with the motor bracket and rack guide in the same print. 3 tubes hold springs or foam; the plate's 3 pins slide in them. The plate lands on the tube tops and the bracket top (hard stop), so body weight never goes through the gear teeth. An **M3 screw through the guide wall runs in a slot in the rack** and sets the exact rest height. The plate has 2 LED holes. This replaces the earlier 15 cm square, 4-spring design.

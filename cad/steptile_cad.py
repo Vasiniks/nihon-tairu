@@ -1,4 +1,4 @@
-"""StepTile hex tile, built in Autodesk Fusion from the numbers below.
+"""Nihon no Tairu hex tile (file names keep the working name "steptile"), built in Autodesk Fusion from the numbers below.
 
 Run it through Fusion's MCP server (python3 cad/fusion_mcp.py run cad/steptile_cad.py)
 or as a Fusion script (Utilities > Scripts and Add-Ins). It opens a new design (or
@@ -407,7 +407,7 @@ def stop_screw():
 
 def paint(app, design, body, like, rgb, opacity=1.0):
     lib = app.materialLibraries.itemByName("Fusion Appearance Library")
-    name = "StepTile %s %d-%d-%d" % ((like,) + rgb)
+    name = "NihonNoTairu %s %d-%d-%d" % ((like,) + rgb)
     ap = design.appearances.itemByName(name)
     if not ap and lib:
         src = lib.appearances.itemByName(like)
@@ -483,7 +483,7 @@ def run(_context):
         paint(app, design, b, "Plastic - Matte (Black)", looks[name], 0.55 if name == "Plate" else 1.0)
         made[name], occs[name] = b, occ
 
-    say("StepTile CAD report")
+    say("Nihon no Tairu CAD report")
     say("hexagon: %.0f mm across flats, %.1f across corners; centre at (%.2f, %.2f); tubes at %s"
         % (2 * HEX_IN, 2 * HEX_RC, HX, HY, ", ".join("(%.1f, %.1f)" % t for t in TUBES)))
     say("heights: motor axis z %.2f, motor top %.2f, hard stop z %.1f, plate underside at rest %.1f, tile top %.1f"

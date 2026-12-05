@@ -45,7 +45,7 @@ def place(tris, x, y):
 
 
 def write_stl(path, tris):
-    out = bytearray(b"nihon-tairu StepTile print layout".ljust(80, b" "))
+    out = bytearray(b"Nihon no Tairu print layout".ljust(80, b" "))
     out += struct.pack("<I", len(tris))
     for a, b, c in tris:
         u = [b[i] - a[i] for i in range(3)]

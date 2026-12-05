@@ -32,7 +32,7 @@ def spacer():
 
 
 def write_stl(path, tris):
-    out = bytearray(b"nihon-tairu M3 spacer 2mm".ljust(80, b" ")) + struct.pack("<I", len(tris))
+    out = bytearray(b"Nihon no Tairu M3 spacer 2mm".ljust(80, b" ")) + struct.pack("<I", len(tris))
     for a, b, c in tris:
         u = [b[i] - a[i] for i in range(3)]
         w = [c[i] - a[i] for i in range(3)]

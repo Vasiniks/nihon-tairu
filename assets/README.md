@@ -1,6 +1,6 @@
-# nihon-tairu (日本タイル) assets
+# Nihon no Tairu (日本のタイル) assets
 
-Ready-to-use images and models of the StepTile, for slides, Devpost, the pitch site and anyone building on it.
+Ready-to-use images and models of the Nihon no Tairu tile, for slides, Devpost, the pitch site and anyone building on it.
 
 ## Images (`images/`)
 
