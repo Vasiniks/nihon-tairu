@@ -15,7 +15,7 @@ const PORT = Number(process.env.PORT) || 8770;
 const DATA_DIR = path.join(ROOT, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 
-const PALETTE = ['#C73E2B', '#2E7652', '#3B6FB6', '#8A4FB0', '#D9822B', '#1E8C93', '#B0306A', '#5A7D2B'];
+const PALETTE = ['#C73E2B', '#2E4A7A', '#3F8F68', '#2C8C9C', '#6E4A8E', '#B5495B', '#6C6A2D', '#8F3B2B'];
 const BLOCK = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'asshole', 'bastard', 'slut', 'whore', 'nigg', 'fag', 'retard', 'twat', 'wank'];
 
 // ---------- state ----------

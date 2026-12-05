@@ -3,223 +3,214 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>日本タイル 街 · Spadina</title>
-<meta name="description" content="A shared, simulated Spadina Avenue paved with footstep energy tiles. Walk on it with everyone else.">
+<title>日本タイル 街 · Spadina &amp; Dundas</title>
+<meta name="description" content="One block of Spadina Avenue paved with footstep energy tiles. Walk on it with everyone else.">
 <meta name="theme-color" content="#1D2D4A">
+<link rel="preload" href="fonts/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dotgothic16.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"Dela";src:url(fonts/dela-gothic-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Dot";src:url(fonts/dotgothic16.woff2) format("woff2");font-display:swap}
 :root{
-  --paper:#ECEDEA; --plate:#FAFAF8; --paver:#D6D7D2; --joint:#BCBEB8;
-  --kon:#1D2D4A; --kon-2:#545F75; --hair:#CDCFCA;
-  --tenji:#F0B416; --tenji-deep:#D99A08; --shu:#C73E2B; --ok:#2E7652;
-  --gothic:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","YuGothic","Noto Sans JP","Noto Sans CJK JP",Meiryo,system-ui,sans-serif;
-  --mincho:"BIZ UDPMincho","Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;
-  --ease-out:cubic-bezier(.2,.8,.2,1);
+  /* one palette, traditional colours: 生成 kinari paper, 藍 ai ink, 朱 shu, 点字 tenji yellow */
+  --kinari:#F2EFE6; --plate:#FBFAF6; --hair:#CFC8B6;
+  --ai:#1D2D4A; --ai-2:#55607A; --shu:#C73E2B; --tenji:#F0B416;
+  --led:#15191F; --led-on:#F4B52A; --led-off:#3A3427;
+  --dela:"Dela","Hiragino Sans","Yu Gothic",sans-serif;
+  --dot:"Dot","MS Gothic","Osaka-Mono",monospace;
+  --gothic:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans JP",Meiryo,system-ui,sans-serif;
+  --safe-b:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--paper);color:var(--kon);font-family:var(--gothic);-webkit-font-smoothing:antialiased}
-body{min-height:100dvh}
-.wrap{max-width:1480px;margin:0 auto;padding:14px 16px 28px}
-
-/* station name board */
-.board{background:var(--plate);border:1px solid var(--hair);border-radius:6px;overflow:hidden;box-shadow:0 1px 0 rgba(29,45,74,.06)}
-.board-top{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 16px 8px}
-.badge{width:46px;height:46px;flex:none}
-.title{text-align:center;line-height:1}
-.title .kana{font-size:11px;letter-spacing:.5em;color:var(--kon-2);margin-left:.5em}
-.title h1{margin:4px 0 4px;font-size:clamp(24px,4.6vw,40px);font-weight:800;letter-spacing:.06em}
-.title h1 .machi{color:var(--shu)}
-.title .roman{font-size:12px;letter-spacing:.32em;color:var(--kon-2)}
-.stripe{position:relative;display:flex;justify-content:space-between;align-items:center;background:var(--kon);color:#fff;font-weight:700;font-size:12.5px;padding:7px 14px}
-.stripe::before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--shu);border:2px solid var(--plate);transform:translateX(-50%)}
-
-.lede{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 2px 10px;flex-wrap:wrap}
-.lede p{margin:0;max-width:640px;font-size:13.5px;line-height:1.55;color:var(--kon-2)}
-.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--hair);background:var(--plate);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;white-space:nowrap}
-.pill i{width:8px;height:8px;border-radius:50%;background:var(--tenji);display:block}
-.pill.live i{background:var(--ok);box-shadow:0 0 0 3px rgba(46,118,82,.15)}
-
-/* layout */
-.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start}
-.mapbox{position:relative;border-radius:6px;overflow:hidden;border:1px solid var(--hair);background:#DADBD6;height:min(78vh,860px);touch-action:none;user-select:none;-webkit-user-select:none}
-#map{display:block;width:100%;height:100%;cursor:grab}
+html,body{margin:0;height:100%;overflow:hidden;background:#2B3140;color:var(--ai);font-family:var(--gothic);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+#map{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:none;cursor:crosshair}
 #map.drag{cursor:grabbing}
-.mapui{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
-.mapui button,.chip{font:inherit;font-size:12px;font-weight:700;color:var(--kon);background:rgba(250,250,248,.94);border:1px solid var(--hair);border-radius:6px;padding:7px 10px;cursor:pointer;min-width:38px;box-shadow:0 1px 2px rgba(29,45,74,.08)}
-.mapui button[aria-pressed="true"]{background:var(--kon);color:#fff;border-color:var(--kon)}
-.mapui button:active{transform:translateY(1px)}
-.clock{position:absolute;left:10px;top:10px;background:rgba(29,45,74,.92);color:#fff;border-radius:6px;padding:7px 11px;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:8px}
-.clock b{font-size:22px;letter-spacing:.04em}
-.clock span{font-size:11px;opacity:.8}
-.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(250,250,248,.95);border:1px solid var(--hair);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(29,45,74,.12);transition:opacity .4s}
-.legend{position:absolute;left:10px;bottom:12px;display:flex;gap:10px;font-size:11px;font-weight:700;color:var(--kon-2);background:rgba(250,250,248,.9);border-radius:6px;padding:5px 8px;border:1px solid var(--hair)}
-.legend span{display:inline-flex;align-items:center;gap:5px}
-.legend i{display:block;width:9px;height:9px;border-radius:50%}
-.tip{position:absolute;pointer-events:none;background:var(--kon);color:#fff;font-size:12px;border-radius:6px;padding:7px 9px;line-height:1.4;max-width:220px;opacity:0;transition:opacity .15s}
+.hud{position:fixed;z-index:2}
+button{font:inherit;color:inherit}
 
-/* side panel */
-.panel{display:flex;flex-direction:column;gap:12px}
-.card{background:var(--plate);border:1px solid var(--hair);border-radius:6px;padding:12px 14px}
-.card h2{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:12.5px;font-weight:700;color:var(--kon-2);letter-spacing:.02em}
-.card h2 .ja{font-family:var(--mincho);font-size:17px;color:var(--kon);font-weight:700}
+/* 駅名標: the station name board */
+.ekimei{left:14px;top:14px;background:var(--plate);border:1px solid var(--hair);border-radius:3px;overflow:hidden;min-width:250px}
+.ek-top{padding:8px 14px 6px;text-align:center}
+.ek-kana{display:block;font-size:10px;letter-spacing:.55em;margin-left:.55em;color:var(--ai-2)}
+.ekimei h1{margin:2px 0 1px;font-family:var(--dela);font-weight:400;font-size:27px;line-height:1.1;letter-spacing:.04em}
+.ekimei h1 em{font-style:normal;color:var(--shu);margin-left:.12em}
+.ek-roman{display:block;font-size:9.5px;letter-spacing:.34em;color:var(--ai-2)}
+.ek-line{position:relative;display:flex;justify-content:space-between;background:var(--ai);color:#fff;font-size:11px;font-weight:700;padding:4px 10px}
+.ek-line i{position:absolute;left:50%;top:-5px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--shu);box-shadow:0 0 0 2px var(--plate)}
 
-/* LED readings board, like the dashboard */
-.led{background:#16202F;border-radius:6px;padding:12px 14px;color:#fff;position:relative;overflow:hidden}
-.led::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.2px);background-size:4px 4px;pointer-events:none}
-.led h2{color:#9AA6BA;margin:0 0 8px;font-size:12px;display:flex;gap:8px;align-items:baseline}
-.led h2 .ja{font-family:var(--mincho);font-size:16px;color:#fff}
-.rows{display:grid;gap:8px}
-.row{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:10px}
-.row .k{font-size:12px;color:#C9D1DE;display:flex;align-items:center;gap:7px}
-.row .k i{width:9px;height:9px;border-radius:50%;display:block}
-.row .v{font-variant-numeric:tabular-nums;color:var(--tenji);font-size:22px;font-weight:800;text-align:right;text-shadow:0 0 8px rgba(240,180,22,.35)}
-.row .s{font-size:11px;color:#8D99AD;text-align:right;grid-column:2/4;margin-top:-6px}
-.row.total{border-top:1px dashed rgba(255,255,255,.18);padding-top:8px}
-.row.total .v{font-size:28px}
-.split{height:8px;border-radius:4px;background:#2A3548;overflow:hidden;display:flex;margin-top:4px}
-.split b{display:block;height:100%}
+/* 電光: dot-matrix plates (clock, readings) */
+.led{background:var(--led);color:var(--led-on);border-radius:3px;border:1px solid #000;overflow:hidden}
+.led::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1.3px);background-size:3px 3px}
+.tokei{right:14px;top:14px;padding:6px 12px 7px;display:flex;align-items:baseline;gap:10px}
+.tokei b{font-family:var(--dot);font-weight:400;font-size:30px;line-height:1;letter-spacing:.06em}
+.tokei .bu{font-weight:800;font-size:15px;color:#fff}
+.tokei .live{font-family:var(--dot);font-size:13px;color:#8FD6A4}
+.tokei .live.off{color:var(--led-off)}
 
-/* you */
-.you{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
-.dot{width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--hair)}
-.you input{font:inherit;font-weight:700;font-size:14px;color:var(--kon);border:1px solid var(--hair);border-radius:6px;padding:7px 9px;width:100%;background:#fff}
-.mine{display:flex;gap:18px;margin-top:10px}
-.mine div{display:flex;flex-direction:column}
-.mine b{font-size:22px;font-variant-numeric:tabular-nums}
-.mine span{font-size:11px;color:var(--kon-2)}
+.denko{left:14px;bottom:calc(14px + var(--safe-b));display:grid;grid-template-columns:repeat(4,auto);gap:0}
+.denko div{padding:7px 14px 8px;border-right:1px solid #2A303A}
+.denko div:last-child{border-right:0}
+.denko .k{display:flex;align-items:baseline;gap:6px;color:#9AA3B5;font-size:10px;white-space:nowrap}
+.denko .k span{font-weight:800;font-size:12.5px;color:#fff;letter-spacing:.04em}
+.denko .k i{display:inline-block;width:8px;height:8px;border-radius:1px}
+.denko .v{font-family:var(--dot);font-size:24px;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.denko .v.me{color:#fff}
 
-/* chart */
-#chart{width:100%;height:110px;display:block}
-.axis{display:flex;justify-content:space-between;font-size:10px;color:var(--kon-2);margin-top:3px}
+/* 判子: square stamp buttons */
+.hanko-col{right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
+.hanko{width:52px;height:52px;display:grid;place-items:center;align-content:center;gap:1px;background:var(--plate);border:2px solid var(--shu);border-radius:4px;color:var(--shu);cursor:pointer;padding:0}
+.hanko span{font-weight:800;font-size:16px;line-height:1;letter-spacing:.02em}
+.hanko small{font-size:8.5px;font-weight:700;letter-spacing:.06em;color:var(--ai-2)}
+.hanko[aria-pressed="true"]{background:var(--shu);color:#fff}
+.hanko[aria-pressed="true"] small{color:#F6D9D3}
+.hanko:active{transform:translateY(1px)}
+.hanko:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
 
-/* loads */
+.hint{left:50%;bottom:calc(86px + var(--safe-b));transform:translateX(-50%);background:var(--plate);border:1px solid var(--hair);border-left:4px solid var(--tenji);border-radius:3px;padding:7px 12px;font-size:12.5px;font-weight:700;white-space:nowrap;transition:opacity .5s}
+.hint span{font-weight:800;margin-right:8px;color:var(--shu)}
+.tip{position:fixed;z-index:3;pointer-events:none;background:var(--ai);color:#fff;font-size:12px;border-radius:3px;padding:6px 9px;line-height:1.45;opacity:0;transition:opacity .12s}
+
+/* 記録: the numbers drawer */
+.kiroku{right:80px;top:14px;bottom:calc(14px + var(--safe-b));width:330px;background:var(--plate);border:1px solid var(--hair);border-radius:3px;display:grid;grid-template-columns:34px 1fr;overflow:hidden;transform:translateX(calc(100% + 100px));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.kiroku.open{transform:none}
+.kiroku .spine{background:var(--ai);color:#fff;writing-mode:vertical-rl;font-family:var(--dela);font-size:22px;letter-spacing:.3em;display:flex;align-items:center;justify-content:flex-start;padding:14px 0}
+.kiroku .spine small{font-family:var(--gothic);font-size:9px;letter-spacing:.2em;margin-top:10px;writing-mode:vertical-rl;opacity:.75}
+.kiroku .body{overflow:auto;padding:12px 14px 16px;display:flex;flex-direction:column;gap:16px}
+.sec h2{margin:0 0 8px;display:flex;align-items:baseline;gap:8px;font-size:11px;font-weight:700;color:var(--ai-2);letter-spacing:.04em;border-bottom:1px solid var(--hair);padding-bottom:5px}
+.sec h2 span{font-weight:800;font-size:15px;color:var(--ai);letter-spacing:.06em}
+.you{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center}
+.swatch{width:22px;height:22px;border-radius:2px;border:2px solid var(--plate);box-shadow:0 0 0 1px var(--hair)}
+.you input{font:inherit;font-weight:700;font-size:14px;color:var(--ai);background:#fff;border:1px solid var(--hair);border-radius:3px;padding:6px 8px;width:100%}
+.mine{display:flex;gap:16px;margin-top:9px}
+.mine b{display:block;font-family:var(--dela);font-weight:400;font-size:19px;font-variant-numeric:tabular-nums}
+.mine span{font-size:10.5px;color:var(--ai-2)}
+#chart{width:100%;height:96px;display:block}
+.axis{display:flex;justify-content:space-between;font-size:9.5px;color:var(--ai-2);margin-top:2px}
 .loads{display:grid;gap:9px}
-.load .top{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
+.load .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;font-weight:700}
+.load .top i{font-style:normal;font-weight:800;font-size:11.5px;color:var(--ai-2);margin-right:6px}
 .load .top b{font-variant-numeric:tabular-nums;white-space:nowrap}
-.load .note{font-size:11px;color:var(--kon-2)}
-.bar{height:6px;border-radius:3px;background:var(--paver);overflow:hidden;margin-top:4px}
-.bar b{display:block;height:100%;background:var(--tenji);border-radius:3px;transition:width .6s var(--ease-out)}
-.load.contrast .bar b{background:var(--shu)}
-
-/* leaderboard */
-.lb{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:r}
-.lb li{display:grid;grid-template-columns:18px 12px 1fr auto;gap:8px;align-items:center;font-size:13px;counter-increment:r}
-.lb li::before{content:counter(r);font-weight:800;color:var(--kon-2);font-size:12px}
-.lb li i{width:12px;height:12px;border-radius:50%;display:block}
+.load .note{font-size:10.5px;color:var(--ai-2)}
+.meter{height:5px;background:#E6E1D3;margin-top:4px;border-radius:1px;overflow:hidden}
+.meter b{display:block;height:100%;background:var(--tenji);transition:width .6s}
+.load.contrast .meter b{background:var(--shu)}
+.lb{list-style:none;margin:0;padding:0;display:grid;gap:5px;counter-reset:r}
+.lb li{display:grid;grid-template-columns:22px 10px 1fr auto;gap:8px;align-items:center;font-size:13px;counter-increment:r}
+.lb li::before{content:counter(r);font-family:var(--dot);color:var(--ai-2);font-size:14px}
+.lb li i{width:10px;height:10px;border-radius:1px}
 .lb li b{font-variant-numeric:tabular-nums}
 .lb li.me{font-weight:800}
-.empty{font-size:12.5px;color:var(--kon-2)}
+.lb .empty{display:block;font-size:12px;color:var(--ai-2)}
+.lb .empty::before{content:none}
+.honest{font-size:12px;line-height:1.6;color:var(--ai-2);margin:0}
+.honest b{color:var(--ai)}
+.host{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11.5px;font-weight:700;background:#fff;border:1px solid var(--hair);border-radius:3px;padding:6px 9px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ai);color:#fff;border-color:var(--ai)}
 
-.honest{font-size:12.5px;line-height:1.55;color:var(--kon-2)}
-.honest strong{color:var(--kon)}
-.host{display:flex;gap:6px;flex-wrap:wrap}
-.host .chip[aria-pressed="true"]{background:var(--kon);color:#fff}
-.qr{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}
-.qr img{width:120px;height:120px;background:#fff;border-radius:6px;padding:6px;border:1px solid var(--hair)}
-.qr p{margin:0;font-size:13px;line-height:1.5}
-.qr code{font-size:11.5px;word-break:break-all;color:var(--kon-2)}
-footer{margin-top:16px;font-size:11px;color:var(--kon-2);text-align:center}
+/* 参加: join (booth screen) */
+.sanka{right:80px;top:14px;display:none;background:var(--plate);border:1px solid var(--hair);border-radius:3px;padding:10px;gap:10px;align-items:center;grid-template-columns:auto 1fr;max-width:300px}
+body.screen .sanka{display:grid}
+body.screen .tokei{right:14px}
+body.screen .sanka{top:70px;right:14px}
+.sanka img{width:112px;height:112px;display:block}
+.sanka .t{font-family:var(--dela);font-size:20px;color:var(--shu)}
+.sanka p{margin:2px 0 0;font-size:12px;line-height:1.45}
+.sanka code{display:block;margin-top:4px;font-size:10.5px;color:var(--ai-2);word-break:break-all}
 
-body.screen .mapbox{height:calc(100dvh - 190px)}
-body.screen .main{grid-template-columns:minmax(0,1fr) 400px}
-.only-screen{display:none}
-body.screen .only-screen{display:block}
-body.screen .not-screen{display:none}
-
-@media (max-width:900px){
-  .main{grid-template-columns:1fr}
-  .mapbox{height:64vh}
-  .wrap{padding:10px 10px 24px}
-  .lede p{font-size:12.5px}
+/* laptops: the map fills the page, the numbers sit in a docked sidebar */
+@media (min-width:901px){
+  .kiroku{right:0;top:0;bottom:0;width:360px;border:0;border-left:1px solid var(--hair);border-radius:0;transform:none}
+  #b-rec{display:none}
+  .hanko-col,.tokei,body.screen .tokei{right:374px}
+  body.screen .sanka{right:374px}
+  .hint{left:calc(50% - 180px)}
 }
-@media (prefers-reduced-motion:reduce){ .bar b{transition:none} }
+@media (max-width:700px){
+  .ekimei{left:10px;top:10px;min-width:0}
+  .ekimei h1{font-size:21px}
+  .ek-top{padding:6px 10px 4px}
+  .ek-line{font-size:9.5px;padding:3px 8px}
+  .tokei{right:10px;top:10px;flex-direction:column;align-items:flex-end;gap:2px;padding:5px 9px}
+  .tokei b{font-size:24px}
+  .denko{left:8px;right:8px;bottom:calc(8px + var(--safe-b));grid-template-columns:repeat(4,1fr)}
+  .denko div{padding:6px 8px 7px}
+  .denko .k{font-size:0}
+  .denko .k span{font-size:12px}
+  .denko .v{font-size:17px}
+  .hanko-col{right:8px;top:auto;bottom:calc(96px + var(--safe-b));transform:none}
+  .hanko{width:46px;height:46px}
+  .hint{bottom:calc(96px + var(--safe-b));left:10px;transform:none;white-space:normal;max-width:calc(100% - 72px)}
+  .kiroku{left:8px;right:8px;top:auto;bottom:calc(96px + var(--safe-b));width:auto;height:62dvh;transform:translateY(calc(100% + 90px))}
+}
+@media (prefers-reduced-motion:reduce){.kiroku,.meter b,.hint{transition:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="board">
-    <div class="board-top">
-      <svg class="badge" viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="none" stroke="#1D2D4A" stroke-width="3"/><text x="24" y="21" text-anchor="middle" font-size="8" font-weight="700" fill="#1D2D4A">NT</text><text x="24" y="35" text-anchor="middle" font-size="13" font-weight="800" fill="#C73E2B">街</text></svg>
-      <div class="title">
-        <div class="kana">にほんタイル・まち</div>
-        <h1>日本タイル <span class="machi">街</span></h1>
-        <div class="roman">SPADINA · スパダイナ</div>
-      </div>
-    </div>
-    <div class="stripe"><span>← あるく Aruku</span><span>でんき Denki →</span></div>
-  </header>
+<canvas id="map" aria-label="Top-down view of the west sidewalk of Spadina Avenue at Dundas Street, paved with hexagonal step tiles"></canvas>
 
-  <div class="lede">
-    <p>A simulated Spadina Avenue paved with StepTiles. The grey dots are simulated walkers; the coloured dots are real people on this page. <strong>Tap the map to walk</strong> onto the glowing tile patches and your steps make power too.</p>
-    <span class="pill" id="status"><i></i><span>Connecting…</span></span>
-  </div>
+<header class="hud ekimei">
+  <div class="ek-top"><span class="ek-kana">にほんタイル・まち</span><h1>日本タイル<em>街</em></h1><span class="ek-roman">SPADINA &amp; DUNDAS</span></div>
+  <div class="ek-line"><span>← スパダイナ</span><i></i><span>ダンダス →</span></div>
+</header>
 
-  <div class="main">
-    <div class="mapbox" id="mapbox">
-      <canvas id="map" aria-label="Top-down map of Spadina Avenue with tile patches, walkers and players"></canvas>
-      <div class="clock" aria-live="off"><b id="clock">07:00</b><span id="daypart">morning</span></div>
-      <div class="mapui">
-        <button id="b-follow" aria-pressed="false" title="Follow me">Me</button>
-        <button id="b-fit" title="Whole street">Fit</button>
-        <button id="b-in" title="Zoom in" aria-label="Zoom in">+</button>
-        <button id="b-out" title="Zoom out" aria-label="Zoom out">−</button>
-        <button id="b-heat" aria-pressed="false" title="Foot-traffic heat map">Heat</button>
-      </div>
-      <div class="legend"><span><i style="background:rgba(29,45,74,.45)"></i>Bots (×10 people)</span><span><i id="lg-me" style="background:#C73E2B"></i>You</span><span><i style="background:#F0B416"></i>Tiles</span></div>
-      <div class="hint" id="hint">Tap anywhere to walk there · arrows / WASD work too</div>
-      <div class="tip" id="tip"></div>
-    </div>
+<div class="hud led tokei" aria-live="off"><b id="clock">07:30</b><span class="bu" id="daypart">朝</span><span class="live off" id="live">● 接続中</span></div>
 
-    <aside class="panel">
-      <section class="card only-screen">
-        <h2><span class="ja">参加</span>Join from your phone</h2>
-        <div class="qr"><img id="qr" alt="QR code to join"><p>Scan to walk on Spadina with everyone here.<br><code id="joinurl"></code></p></div>
-      </section>
-
-      <section class="led" aria-label="Energy today">
-        <h2><span class="ja">発電</span>Energy collected today</h2>
-        <div class="rows">
-          <div class="row"><span class="k"><i style="background:#8D99AD"></i>Bots</span><span></span><span class="v" id="v-bot">0 J</span><span class="s" id="s-bot">0 steps</span></div>
-          <div class="row"><span class="k"><i style="background:var(--shu)"></i>People</span><span></span><span class="v" id="v-ppl">0 J</span><span class="s" id="s-ppl">0 steps</span></div>
-          <div class="row total"><span class="k">Combined</span><span></span><span class="v" id="v-all">0 J</span><span class="s" id="s-all">0 Wh</span></div>
-        </div>
-        <div class="split" aria-hidden="true"><b id="sp-bot" style="background:#8D99AD;width:100%"></b><b id="sp-ppl" style="background:var(--shu);width:0"></b></div>
-      </section>
-
-      <section class="card not-screen">
-        <h2><span class="ja">あなた</span>You</h2>
-        <div class="you"><span class="dot" id="mydot"></span><input id="myname" maxlength="18" aria-label="Your name" placeholder="Your name"></div>
-        <div class="mine"><div><b id="my-steps">0</b><span>tile steps</span></div><div><b id="my-j">0 mJ</b><span>you made</span></div><div><b id="my-shared">0</b><span>shared steps</span></div></div>
-      </section>
-
-      <section class="card">
-        <h2><span class="ja">時間</span>Energy per hour today</h2>
-        <canvas id="chart" aria-label="Energy per hour, bots and people"></canvas>
-        <div class="axis"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
-      </section>
-
-      <section class="card">
-        <h2><span class="ja">用途</span>What today's energy runs</h2>
-        <div class="loads" id="loads"></div>
-      </section>
-
-      <section class="card">
-        <h2><span class="ja">番付</span>Top walkers</h2>
-        <ol class="lb" id="lb"><li class="empty" style="display:block">No one yet. Walk onto a tile patch.</li></ol>
-      </section>
-
-      <section class="card" id="hostcard" hidden>
-        <h2><span class="ja">操作</span>Host controls</h2>
-        <div class="host"><button class="chip" data-speed="60">1 min/s</button><button class="chip" data-speed="300">5 min/s</button><button class="chip" data-speed="600">10 min/s</button><button class="chip" id="b-reset">Reset day</button></div>
-      </section>
-
-      <section class="card">
-        <h2><span class="ja">正直</span>Honest numbers</h2>
-        <p class="honest">A real step on our prototype makes about <strong>30 mJ</strong> (3 mJ light, 70 mJ stomp). Each grey dot stands for <strong>10 people</strong>, and the clock runs <strong>60× fast</strong>. This street is simulated; the tile maths is ours. A tile pays for the <strong>sensor that counts the step</strong>, not for streetlights.</p>
-      </section>
-    </aside>
-  </div>
-  <footer>nihon-tairu · Hack the Ridge 2026 · a stylized, not-to-scale Spadina · <a href="https://github.com/Vasiniks/nihon-tairu" style="color:inherit">GitHub</a></footer>
+<div class="hud led denko" aria-label="Energy collected today">
+  <div><div class="k"><i style="background:#9AA3B5"></i><span>通行人</span>passers-by</div><div class="v" id="v-bot">0 J</div></div>
+  <div><div class="k"><i style="background:var(--shu)"></i><span>参加者</span>players</div><div class="v" id="v-ppl">0 J</div></div>
+  <div><div class="k"><i id="k-me" style="background:#fff"></i><span>あなた</span>you</div><div class="v me" id="v-me">0 mJ</div></div>
+  <div><div class="k"><span>現在</span>right now</div><div class="v" id="v-now">0 mW</div></div>
 </div>
+
+<nav class="hud hanko-col" aria-label="Map controls">
+  <button class="hanko" id="b-me" aria-pressed="false" title="Follow me"><span>自分</span><small>ME</small></button>
+  <button class="hanko" id="b-in" title="Zoom in"><span>拡大</span><small>ZOOM +</small></button>
+  <button class="hanko" id="b-out" title="Zoom out"><span>縮小</span><small>ZOOM −</small></button>
+  <button class="hanko" id="b-heat" aria-pressed="false" title="Which tiles get stepped on most"><span>熱図</span><small>HEAT</small></button>
+  <button class="hanko" id="b-rec" aria-pressed="false" aria-controls="kiroku" title="Numbers"><span>記録</span><small>NUMBERS</small></button>
+</nav>
+
+<div class="hud hint" id="hint"><span>歩道をタップ</span>Tap the sidewalk to walk. Every step lights the tile under your foot.</div>
+<div class="tip" id="tip"></div>
+
+<aside class="hud kiroku" id="kiroku" aria-label="Numbers">
+  <div class="spine">記録<small>NUMBERS</small></div>
+  <div class="body">
+    <section class="sec">
+      <h2><span>あなた</span>You</h2>
+      <div class="you"><span class="swatch" id="swatch"></span><input id="myname" maxlength="18" aria-label="Your name" placeholder="Your name"></div>
+      <div class="mine"><div><b id="my-steps">0</b><span>tile steps</span></div><div><b id="my-j">0 mJ</b><span>you made</span></div><div><b id="my-shared">0</b><span>shared tiles</span></div></div>
+    </section>
+    <section class="sec">
+      <h2><span>時間</span>Energy per hour today</h2>
+      <canvas id="chart" aria-label="Energy per hour, passers-by and players"></canvas>
+      <div class="axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+    </section>
+    <section class="sec">
+      <h2><span>用途</span>What today's energy runs</h2>
+      <div class="loads" id="loads"></div>
+    </section>
+    <section class="sec">
+      <h2><span>番付</span>Top walkers</h2>
+      <ol class="lb" id="lb"><li class="empty">No one yet. Walk on the tiles.</li></ol>
+    </section>
+    <section class="sec">
+      <h2><span>正直</span>Honest numbers</h2>
+      <p class="honest">A step makes about <b>30 mJ</b> on our prototype (3 light, 70 stomp). The walkers are simulated and move at real speed; the clock runs <b>60×</b> so you see a whole day in 24 minutes. Tiles are drawn street-size; ours are 100 mm. The harvest pays for the <b>sensor that counts the step</b>, not for streetlights.</p>
+    </section>
+    <section class="sec" id="hostsec" hidden>
+      <h2><span>操作</span>Host</h2>
+      <div class="host"><button class="chip" data-speed="60">1 min/s</button><button class="chip" data-speed="300">5 min/s</button><button class="chip" data-speed="900">15 min/s</button><button class="chip" id="b-reset">Reset day</button></div>
+    </section>
+  </div>
+</aside>
+
+<aside class="hud sanka" aria-label="Join from your phone">
+  <img id="qr" alt="QR code to join">
+  <div><div class="t">参加</div><p>Scan to walk this block with everyone here.</p><code id="joinurl"></code></div>
+</aside>
+
 <script type="module" src="app.js"></script>
 </body>
 </html>

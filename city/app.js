@@ -1,675 +1,613 @@
-// nihon-tairu city sim: drawing, camera, players, totals and the link to the server.
+// nihon-tairu city sim: the close-up street, people, tiles, and the link to the server.
 import * as S from './sim.js';
 
 const $ = s => document.querySelector(s);
 const qs = new URLSearchParams(location.search);
-const SCREEN = qs.has('screen');
-const HOST = SCREEN || qs.has('host');
+const SCREEN = qs.has('screen'), HOST = SCREEN || qs.has('host');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (SCREEN) document.body.classList.add('screen');
-
 const W = S.buildWorld();
-const B = W.B, BW = B.x1 - B.x0, BH = B.y1 - B.y0;
-let seed = 20261205;
-let bots = new S.Bots(W, seed);
+const TAU = Math.PI * 2;
 
-// ---- clock -------------------------------------------------------------------------------
-let clock = { simAnchor: 7.5 * 3600, realAnchor: Date.now(), speed: S.SPEED_DEFAULT };
-let offset = 0;
-const serverNow = () => Date.now() + offset;
-const simNow = () => clock.simAnchor + (serverNow() - clock.realAnchor) / 1000 * clock.speed;
+// ---- clock: walkers move in real (server) time; the sim clock sets the time of day ------------
+let clock = { simAnchor: 7.5 * 3600, realAnchor: Date.now(), speed: S.SPEED_DEFAULT }, offset = 0;
+const nowMs = () => Date.now() + offset;
+const simAt = sec => clock.simAnchor + (sec * 1000 - clock.realAnchor) / 1000 * clock.speed;
+const realOfSim = sim => clock.realAnchor / 1000 + (sim - clock.simAnchor) / clock.speed;
 const hourOf = t => (((t % S.DAY) + S.DAY) % S.DAY) / 3600;
+let seed = 20261205, bots = new S.Bots(W, seed, simAt);
 
-// ---- totals ------------------------------------------------------------------------------
-const T = {
-  bot: { steps: 0, mj: 0 }, people: { steps: 0, mj: 0 }, me: { steps: 0, mj: 0, shared: 0 },
-  hourBot: new Array(24).fill(0), hourPeople: new Array(24).fill(0), day: null, lastSim: null,
-};
-let online = false, solo = true;
-
-function catchUp() {
-  const now = simNow();
-  T.day = Math.floor(now / S.DAY);
-  const ph = new Array(24).fill(0);
-  T.bot = bots.totals(T.day * S.DAY, now, ph);
-  T.hourBot = ph.map(x => x * S.PEOPLE_PER_BOT);
-  T.lastSim = now;
+// ---- totals ----------------------------------------------------------------------------------
+const T = { bot: { steps: 0, mj: 0 }, people: { steps: 0, mj: 0 }, me: { steps: 0, mj: 0, shared: 0 },
+  hourBot: new Array(24).fill(0), hourPeople: new Array(24).fill(0), day: null, last: null };
+let online = false;
+const recent = [];
+const addPower = (ms, mj) => recent.push([ms, mj]);
+function powerW(ms) { while (recent.length && recent[0][0] < ms - 4000) recent.shift(); let s = 0; for (const r of recent) s += r[1]; return s / 4000; }
+function setClock(c) { clock = c; bots.clear(); T.last = null; markSpeed(); }
+function catchUp(tr) {
+  T.day = Math.floor(simAt(tr) / S.DAY);
+  const a = Math.max(realOfSim(T.day * S.DAY), tr - 1800), ph = new Array(24).fill(0);
+  T.bot = bots.totals(a, tr, ph); T.hourBot = ph; T.last = tr;
 }
 
-// ---- tile presses ------------------------------------------------------------------------
-const lit = new Map();        // cell key -> {t, color, x, y}
-const lastPress = new Map();  // cell key -> real ms
-function cellOf(p, x, y) {
-  const r = p.rect;
-  const i = Math.max(0, Math.min(Math.floor((x - r.x) / S.CELL), Math.ceil(r.w / S.CELL) - 1));
-  const j = Math.max(0, Math.min(Math.floor((y - r.y) / S.CELL), Math.ceil(r.h / S.CELL) - 1));
-  return { key: `${p.id}:${i}:${j}`, x: r.x + (i + 0.5) * S.CELL, y: r.y + (j + 0.5) * S.CELL };
+// ---- tiles -----------------------------------------------------------------------------------
+const lit = new Map(), lastPress = new Map(), heat = new Map();
+function press(q, r, color, by, ms) {
+  const k = q + ',' + r;
+  lit.set(k, { t: ms, color }); lastPress.set(k, { t: ms, by }); heat.set(k, (heat.get(k) || 0) + 1);
 }
-function cellFromKey(key) {
-  const [pid, i, j] = key.split(':').map(Number);
-  const p = W.patches[pid]; if (!p) return null;
-  return { key, p, x: p.rect.x + (i + 0.5) * S.CELL, y: p.rect.y + (j + 0.5) * S.CELL };
-}
-// by: 'b' for a bot, 'me', or another player's id. A cell only blocks presses by someone else.
-function light(key, x, y, color, now, by = 'b') { lit.set(key, { t: now, color, x, y }); lastPress.set(key, { t: now, by }); }
-function patchAt(x, y) {
-  for (const p of W.patches) { const r = p.rect; if (x >= r.x - 0.3 && x <= r.x + r.w + 0.3 && y >= r.y - 0.3 && y <= r.y + r.h + 0.3) return p; }
-  return null;
-}
-
-// bots: advance every bot from the last frame's sim time to now, counting tile steps
-function advanceBots(now, realNow) {
-  const a = T.lastSim;
-  if (a == null || Math.floor(now / S.DAY) !== T.day || now < a || now - a > 900) { catchUp(); return; }
-  const e = Math.floor(now / S.EPOCH);
+function advance(ms) {
+  const tr = ms / 1000;
+  if (T.last == null || tr < T.last || tr - T.last > 5 || Math.floor(simAt(tr) / S.DAY) !== T.day) { catchUp(tr); return; }
+  const e = Math.floor(tr / S.EPOCH);
   for (let ep = e - 1; ep <= e; ep++) for (let i = 0; i < S.BOT_MAX; i++) {
     const t = bots.trip(i, ep);
-    if (!t || t.end <= a || t.start >= now) continue;
-    const sa = Math.max(0, (a - t.start) * t.v), sb = Math.min(t.path.len, (now - t.start) * t.v);
-    bots.tileSteps(t, sa, sb, (p, s, mj) => {
-      const m = mj * S.PEOPLE_PER_BOT;
-      T.bot.steps += S.PEOPLE_PER_BOT; T.bot.mj += m;
-      T.hourBot[Math.floor(hourOf(t.start + s / t.v))] += m;
-      p.steps += S.PEOPLE_PER_BOT; p.mj += m;
-      const [x, y] = S.pointAt(t.path, s, t.lane);
-      const c = cellOf(p, x, y);
-      light(c.key, c.x, c.y, null, realNow);
+    if (!t || t.end <= T.last || t.start >= tr) continue;
+    bots.steps(t, Math.max(0, (T.last - t.start) * t.v), Math.min(t.path.len, (tr - t.start) * t.v), (x, y, mj, k, s) => {
+      T.bot.steps++; T.bot.mj += mj;
+      T.hourBot[Math.floor(hourOf(simAt(t.start + s / t.v)))] += mj;
+      const [q, r] = S.hexAt(x, y); press(q, r, null, 'b', ms); addPower(ms, mj);
     });
   }
-  T.lastSim = now;
-  if (Math.random() < 0.01) bots.prune(now);
+  T.last = tr;
+  if (Math.random() < 0.01) bots.prune(tr);
 }
 
-// ---- me ----------------------------------------------------------------------------------
-const PALETTE = ['#C73E2B', '#2E7652', '#3B6FB6', '#8A4FB0', '#D9822B', '#1E8C93', '#B0306A', '#5A7D2B'];
-const me = { id: localStorage.getItem('nt-city-pid'), name: localStorage.getItem('nt-city-name') || '', color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
-  x: 0, y: 0, route: [], acc: 0, keys: new Set(), moved: false, lastSent: 0 };
-{ const st = W.stops[Math.floor(Math.random() * W.stops.length)]; const n = W.nodes[st.node]; me.x = n.x; me.y = n.y; }
-const WALK = 15; // m per real second (timelapse, a bit quicker than the bots so you can catch up)
-
-function edgeAt(x, y, pad = 0.9) {
-  let best = null, bd = Infinity;
-  for (const e of W.edges) {
-    const A = W.nodes[e.a], Bn = W.nodes[e.b], hw = e.w / 2 + pad;
-    const inside = e.horiz
-      ? y >= A.y - hw && y <= A.y + hw && x >= Math.min(A.x, Bn.x) - hw && x <= Math.max(A.x, Bn.x) + hw
-      : x >= A.x - hw && x <= A.x + hw && y >= Math.min(A.y, Bn.y) - hw && y <= Math.max(A.y, Bn.y) + hw;
-    if (inside) { const d = e.horiz ? Math.abs(y - A.y) : Math.abs(x - A.x); if (d < bd) { bd = d; best = e; } }
+// ---- me --------------------------------------------------------------------------------------
+const me = { id: localStorage.getItem('nt-city-pid'), name: localStorage.getItem('nt-city-name') || '', color: '#C73E2B',
+  x: 22 + Math.random() * 40, y: 1.4 + Math.random() * 3.6, hx: 1, hy: 0, route: [], acc: 0, foot: 0, keys: new Set(), moved: false, sent: 0 };
+const WALK = 2.2; // m/s, a brisk walk
+const WALKABLE = [...W.sidewalk, ...W.dundasWalks, W.zebraDundas, W.zebraSpadina, W.platform, { x: 98.6, y: 16.2, w: 7, h: 2.4 }];
+const walkable = (x, y) => WALKABLE.some(r => S.inRect(r, x, y));
+function lineWalkable(x0, y0, x1, y1) {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.4);
+  for (let i = 1; i <= n; i++) if (!walkable(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
+  return true;
+}
+function nearestWalkable(x, y) {
+  let best = [me.x, me.y], bd = Infinity;
+  for (const r of WALKABLE) {
+    const px = Math.max(r.x + 0.25, Math.min(r.x + r.w - 0.25, x)), py = Math.max(r.y + 0.25, Math.min(r.y + r.h - 0.25, y));
+    const d = (px - x) ** 2 + (py - y) ** 2; if (d < bd) { bd = d; best = [px, py]; }
   }
   return best;
 }
-const walkable = (x, y) => !!edgeAt(x, y);
-function nearestOnEdges(x, y) {
-  let best = null, bd = Infinity;
-  for (const e of W.edges) {
-    const A = W.nodes[e.a], Bn = W.nodes[e.b];
-    const px = Math.max(Math.min(A.x, Bn.x), Math.min(Math.max(A.x, Bn.x), x));
-    const py = Math.max(Math.min(A.y, Bn.y), Math.min(Math.max(A.y, Bn.y), y));
-    const d = (px - x) ** 2 + (py - y) ** 2;
-    if (d < bd) { bd = d; best = { e, x: px, y: py }; }
-  }
+function nearestNode(x, y) {
+  let best = 0, bd = Infinity;
+  for (const n of W.nodes) { const d = Math.hypot(n.x - x, n.y - y); if (d < bd && (d < 1 || lineWalkable(x, y, n.x, n.y))) { bd = d; best = n.id; } }
   return best;
 }
 function routeTo(tx, ty) {
-  const from = edgeAt(me.x, me.y) ? { e: edgeAt(me.x, me.y), x: me.x, y: me.y } : nearestOnEdges(me.x, me.y);
-  const to = walkable(tx, ty) ? { e: edgeAt(tx, ty), x: tx, y: ty } : nearestOnEdges(tx, ty);
-  if (from.e === to.e) { me.route = [[to.x, to.y]]; return; }
-  let best = null, bd = Infinity;
-  const d2 = (n, x, y) => Math.abs(W.nodes[n].x - x) + Math.abs(W.nodes[n].y - y);
-  for (const a of [from.e.a, from.e.b]) for (const b of [to.e.a, to.e.b]) {
-    const d = d2(a, from.x, from.y) + W.dist[a * W.n + b] + d2(b, to.x, to.y);
-    if (d < bd) { bd = d; best = [a, b]; }
-  }
-  const path = S.makePath(W, best[0], best[1]);
-  me.route = [[from.x, from.y], ...path.pts.map(p => [p.x, p.y]), [to.x, to.y]];
-  hint(false);
+  const t = walkable(tx, ty) ? [tx, ty] : nearestWalkable(tx, ty);
+  if (lineWalkable(me.x, me.y, t[0], t[1])) me.route = [t];
+  else { const p = S.makePath(W, nearestNode(me.x, me.y), nearestNode(t[0], t[1])); me.route = p ? [...p.pts.map(n => [n.x, n.y]), t] : [t]; }
+  hideHint();
 }
-function moveMe(dt, realNow) {
+function moveMe(dt, ms) {
   let dx = 0, dy = 0;
   if (me.keys.has('l')) dx--; if (me.keys.has('r')) dx++; if (me.keys.has('u')) dy--; if (me.keys.has('d')) dy++;
-  let moved = 0;
+  if (cam.rot) [dx, dy] = [dy, -dx]; // keys follow the screen, not the street
+  let moved = 0, mx = 0, my = 0;
   if (dx || dy) {
     me.route = [];
     const k = WALK * dt / Math.hypot(dx, dy);
-    if (walkable(me.x + dx * k, me.y)) { me.x += dx * k; moved += Math.abs(dx * k); }
-    if (walkable(me.x, me.y + dy * k)) { me.y += dy * k; moved += Math.abs(dy * k); }
+    if (walkable(me.x + dx * k, me.y)) { me.x += dx * k; mx += dx * k; }
+    if (walkable(me.x, me.y + dy * k)) { me.y += dy * k; my += dy * k; }
+    moved = Math.hypot(mx, my);
   } else if (me.route.length) {
     let left = WALK * dt;
     while (left > 0 && me.route.length) {
-      const [tx, ty] = me.route[0];
-      const d = Math.hypot(tx - me.x, ty - me.y);
-      if (d <= left) { me.x = tx; me.y = ty; left -= d; moved += d; me.route.shift(); }
-      else { me.x += (tx - me.x) / d * left; me.y += (ty - me.y) / d * left; moved += left; left = 0; }
+      const [tx, ty] = me.route[0], d = Math.hypot(tx - me.x, ty - me.y);
+      const step = Math.min(d, left);
+      if (d > 1e-6) { mx += (tx - me.x) / d * step; my += (ty - me.y) / d * step; me.x += (tx - me.x) / d * step; me.y += (ty - me.y) / d * step; }
+      left -= step; moved += step;
+      if (d <= step + 1e-6) me.route.shift();
     }
   }
-  if (!moved) return;
-  me.moved = true;
-  me.acc += moved;
-  while (me.acc >= S.STRIDE) { me.acc -= S.STRIDE; myStep(realNow); }
+  if (moved < 1e-6) return;
+  const h = Math.hypot(mx, my); if (h > 1e-6) { me.hx = mx / h; me.hy = my / h; }
+  me.moved = true; me.acc += moved;
+  while (me.acc >= S.STRIDE) {
+    me.acc -= S.STRIDE; me.foot ^= 1;
+    const lat = me.foot ? S.FOOT : -S.FOOT;
+    myStep(ms, me.x - me.hy * lat, me.y + me.hx * lat);
+  }
 }
-function myStep(realNow) {
-  const p = patchAt(me.x, me.y);
-  if (!p) return;
-  const c = cellOf(p, me.x, me.y);
-  const prev = lastPress.get(c.key);
-  // someone else pressed this exact cell a moment ago: the tile is already down, so it counts once
-  if (prev && prev.by !== 'me' && realNow - prev.t < S.LOCKOUT_MS) { T.me.shared++; lit.set(c.key, { t: realNow, color: '#8D99AD', x: c.x, y: c.y }); return; }
+function myStep(ms, fx, fy) {
+  if (!S.onTiles(W, fx, fy)) return;
+  const [q, r] = S.hexAt(fx, fy), k = q + ',' + r, prev = lastPress.get(k);
+  // someone else pressed this exact tile a moment ago: it's already down, so it counts once
+  if (prev && prev.by !== 'me' && ms - prev.t < S.LOCKOUT_MS) { T.me.shared++; lit.set(k, { t: ms, color: '#8A93A6' }); return; }
   const mj = S.stepMJ(Math.random());
-  T.me.steps++; T.me.mj += mj;
-  light(c.key, c.x, c.y, me.color, realNow, 'me');
-  if (online) send({ t: 'step', cell: c.key, mj: Math.round(mj * 10) / 10 });
-  else { T.people.steps++; T.people.mj += mj; T.hourPeople[Math.floor(hourOf(simNow()))] += mj; }
+  T.me.steps++; T.me.mj += mj; press(q, r, me.color, 'me', ms);
+  if (online) send({ t: 'step', cell: k, mj: Math.round(mj * 10) / 10 });
+  else { T.people.steps++; T.people.mj += mj; T.hourPeople[Math.floor(hourOf(simAt(ms / 1000)))] += mj; addPower(ms, mj); }
 }
 
-// ---- network -----------------------------------------------------------------------------
-let ws = null, others = new Map(), board = [], onlineCount = 0, pingTimer = null;
+// ---- network ---------------------------------------------------------------------------------
+let ws = null, others = new Map(), board = [], onlineCount = 0, pingTimer = null, lastPeopleMJ = null;
 const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
-function setStatus(text, live) { $('#status span').textContent = text; $('#status').classList.toggle('live', !!live); }
 function connect() {
-  if (qs.has('solo') || location.protocol === 'file:') { setStatus('Offline: just you', false); return; }
+  if (qs.has('solo') || location.protocol === 'file:') return;
   const url = qs.get('relay') || (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
-  try { ws = new WebSocket(url); } catch { setStatus('Offline: just you', false); return; }
-  ws.onopen = () => {
-    send({ t: 'hello', name: me.name, color: '', pid: me.id });
-    clearInterval(pingTimer); ping(); pingTimer = setInterval(ping, 5000);
-  };
+  try { ws = new WebSocket(url); } catch { return; }
+  ws.onopen = () => { send({ t: 'hello', name: me.name, color: '', pid: me.id }); clearInterval(pingTimer); ping(); pingTimer = setInterval(ping, 5000); };
   ws.onmessage = ev => { try { handle(JSON.parse(ev.data)); } catch (err) { console.warn(err); } };
-  ws.onclose = () => { online = false; setStatus('Offline: reconnecting', false); setTimeout(connect, 3000); };
+  ws.onclose = () => { online = false; setTimeout(connect, 3000); };
 }
-function ping() { send({ t: 'ping', c: Date.now() }); }
-let lastPeopleMJ = null;
+const ping = () => send({ t: 'ping', c: Date.now() });
 function handle(m) {
+  const ms = nowMs();
   if (m.t === 'welcome') {
-    online = true; solo = false;
-    me.id = m.id; localStorage.setItem('nt-city-pid', m.id);
+    online = true; me.id = m.id; localStorage.setItem('nt-city-pid', m.id);
     me.name = m.name; me.color = m.color; syncMe();
-    if (m.seed !== seed) { seed = m.seed; bots = new S.Bots(W, seed); }
-    clock = m.clock; offset = m.now - Date.now();
+    if (m.seed !== seed) { seed = m.seed; bots = new S.Bots(W, seed, simAt); }
+    offset = m.now - Date.now(); setClock(m.clock);
     if (typeof m.steps === 'number') { T.me.steps = m.steps; T.me.mj = m.mj || 0; }
-    T.people = { steps: 0, mj: 0 }; lastPeopleMJ = null;
-    catchUp();
+    lastPeopleMJ = null;
   } else if (m.t === 'pong') {
     const rtt = Date.now() - m.c, off = m.now - (m.c + rtt / 2);
     offset = Math.abs(off - offset) > 2000 ? off : offset * 0.7 + off * 0.3;
-  } else if (m.t === 'clock') {
-    clock = m.clock; markSpeed();
-  } else if (m.t === 'reset') {
-    clock = m.clock; T.me = { steps: 0, mj: 0, shared: 0 }; T.people = { steps: 0, mj: 0 }; T.hourPeople.fill(0);
-    lit.clear(); lastPress.clear(); lastPeopleMJ = null; heat.fill(0); W.patches.forEach(p => { p.steps = 0; p.mj = 0; });
-    catchUp(); markSpeed();
+  } else if (m.t === 'clock') setClock(m.clock);
+  else if (m.t === 'reset') {
+    T.me = { steps: 0, mj: 0, shared: 0 }; T.people = { steps: 0, mj: 0 }; T.hourPeople.fill(0);
+    lit.clear(); lastPress.clear(); heat.clear(); lastPeopleMJ = null; setClock(m.clock);
   } else if (m.t === 'state') {
     onlineCount = m.online;
-    if (lastPeopleMJ != null && m.people.mj > lastPeopleMJ) T.hourPeople[Math.floor(hourOf(simNow()))] += m.people.mj - lastPeopleMJ;
-    lastPeopleMJ = m.people.mj;
-    T.people = m.people; board = m.board;
+    if (lastPeopleMJ != null && m.people.mj > lastPeopleMJ) {
+      const d = m.people.mj - lastPeopleMJ;
+      T.hourPeople[Math.floor(hourOf(simAt(ms / 1000)))] += d; addPower(ms, d);
+    }
+    lastPeopleMJ = m.people.mj; T.people = m.people; board = m.board;
     const seen = new Set();
     for (const [id, name, color, x, y] of m.players) {
       if (id === me.id) continue;
       seen.add(id);
       const o = others.get(id);
-      if (o) { o.tx = x; o.ty = y; o.name = name; o.color = color; }
-      else others.set(id, { id, name, color, x, y, tx: x, ty: y });
+      if (o) { const h = Math.hypot(x - o.tx, y - o.ty); if (h > 0.02) { o.hx = (x - o.tx) / h; o.hy = (y - o.ty) / h; } o.tx = x; o.ty = y; o.name = name; o.color = color; }
+      else others.set(id, { id, name, color, x, y, tx: x, ty: y, hx: 1, hy: 0 });
     }
     for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
-    setStatus(`Live · ${onlineCount} ${onlineCount === 1 ? 'person' : 'people'} here`, true);
   } else if (m.t === 'steps') {
-    const now = performance.now();
-    for (const [key, color, id] of m.list) {
-      if (id === me.id) continue;
-      const c = cellFromKey(key); if (c) light(key, c.x, c.y, color, now, id);
-    }
+    for (const [key, color, id] of m.list) { if (id === me.id) continue; const [q, r] = key.split(',').map(Number); if (Number.isFinite(q) && Number.isFinite(r)) press(q, r, color, id, ms); }
   }
 }
 
-// ---- camera ------------------------------------------------------------------------------
+// ---- camera ----------------------------------------------------------------------------------
+// Landscape: the street runs left to right. Portrait phones: it runs top to bottom.
 const cv = $('#map'), ctx = cv.getContext('2d');
-let DPR = 1, CW = 0, CH = 0;
-const cam = { x: 0, y: 420, s: 1, fit: 1, follow: false };
+let DPR = 1, CW = 0, CH = 0, SB = 0;
+const cam = { x: 40, y: 2.8, s: 50, s0: 50, rot: false, follow: false, ready: false };
+const cx0 = () => (CW - SB) / 2;
 function resize() {
   DPR = Math.min(2, devicePixelRatio || 1);
-  const r = cv.getBoundingClientRect(); CW = r.width; CH = r.height;
+  CW = innerWidth; CH = innerHeight;
+  SB = matchMedia('(min-width: 901px)').matches ? $('#kiroku').offsetWidth : 0;
   cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR);
-  const f = Math.min(CW / BW, CH / BH);
-  const first = !cam.ready; cam.ready = true;
-  cam.fit = f;
-  if (first) fit(); else clampCam();
-}
-function fit() {
-  cam.s = cam.fit; cam.x = (B.x0 + B.x1) / 2; cam.y = (B.y0 + B.y1) / 2;
-  // phones in portrait: start zoomed onto Spadina instead of a tiny whole map
-  if (CW < 600) { cam.s = Math.max(cam.fit, CW / 260); cam.x = 0; cam.y = me.y; }
-  // wide screens: fill the width and pan along the street
-  else if (!SCREEN && CW / CH > BW / BH) { cam.s = CW / BW; cam.y = Math.max(B.y0, me.y - 80); }
+  cam.rot = CH > CW * 1.15;
+  cam.s0 = (cam.rot ? CW : CH) / 18; // about 15 m across the street: tiles are clearly visible
+  if (!cam.ready) { cam.s = cam.s0; cam.x = me.x; cam.y = 2.6; cam.ready = true; }
   clampCam();
 }
+const halfAlong = () => (cam.rot ? CH : CW - SB) / 2 / cam.s, halfAcross = () => (cam.rot ? CW : CH) / 2 / cam.s;
 function clampCam() {
-  cam.s = Math.max(cam.fit * 0.9, Math.min(16, cam.s));
-  const hw = CW / 2 / cam.s, hh = CH / 2 / cam.s;
-  cam.x = BW / 2 < hw ? (B.x0 + B.x1) / 2 : Math.max(B.x0 + hw, Math.min(B.x1 - hw, cam.x));
-  cam.y = BH / 2 < hh ? (B.y0 + B.y1) / 2 : Math.max(B.y0 + hh, Math.min(B.y1 - hh, cam.y));
+  cam.s = Math.max(cam.s0 * 0.5, Math.min(cam.s0 * 2.6, cam.s));
+  const ha = halfAlong(), hc = halfAcross();
+  cam.x = ha * 2 > S.L + 16 ? S.L / 2 : Math.max(-8 + ha, Math.min(S.L + 8 - ha, cam.x));
+  cam.y = hc * 2 > W.Y1 - W.Y0 ? (W.Y0 + W.Y1) / 2 : Math.max(W.Y0 + hc, Math.min(W.Y1 - hc, cam.y));
 }
-const toScreen = (x, y) => [(x - cam.x) * cam.s + CW / 2, (y - cam.y) * cam.s + CH / 2];
-const toWorld = (sx, sy) => [(sx - CW / 2) / cam.s + cam.x, (sy - CH / 2) / cam.s + cam.y];
-function zoomAt(f, sx, sy) {
-  const [wx, wy] = toWorld(sx, sy);
-  cam.s *= f; clampCam();
-  const [nx, ny] = toWorld(sx, sy); cam.x += wx - nx; cam.y += wy - ny; clampCam();
+function applyCam() {
+  const s = cam.s * DPR, cx = cx0() * DPR, cy = CH / 2 * DPR;
+  if (cam.rot) ctx.setTransform(0, s, -s, 0, cx + s * cam.y, cy - s * cam.x);
+  else ctx.setTransform(s, 0, 0, s, cx - s * cam.x, cy - s * cam.y);
 }
+const toScreen = (x, y) => cam.rot ? [cx0() - cam.s * (y - cam.y), CH / 2 + cam.s * (x - cam.x)] : [cx0() + cam.s * (x - cam.x), CH / 2 + cam.s * (y - cam.y)];
+const toWorld = (px, py) => cam.rot ? [cam.x + (py - CH / 2) / cam.s, cam.y - (px - cx0()) / cam.s] : [cam.x + (px - cx0()) / cam.s, cam.y + (py - CH / 2) / cam.s];
+function zoomAt(f, px, py) {
+  const [wx, wy] = toWorld(px, py); cam.s *= f; clampCam();
+  const [nx, ny] = toWorld(px, py); cam.x += wx - nx; cam.y += wy - ny; clampCam();
+}
+function panBy(dx, dy) { if (cam.rot) { cam.x -= dy / cam.s; cam.y += dx / cam.s; } else { cam.x -= dx / cam.s; cam.y -= dy / cam.s; } clampCam(); }
 
-// pointer: drag to pan, pinch to zoom, tap to walk
 const pts = new Map();
-let dragMoved = 0, pinch0 = null;
+let dragged = 0, pinch = null;
 cv.addEventListener('pointerdown', e => {
-  cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.offsetX, e.offsetY]); dragMoved = 0;
-  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: cam.s }; }
+  cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); dragged = 0;
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: cam.s }; }
 });
 cv.addEventListener('pointermove', e => {
-  if (!pts.has(e.pointerId)) { hover(e.offsetX, e.offsetY); return; }
-  const [px, py] = pts.get(e.pointerId);
-  pts.set(e.pointerId, [e.offsetX, e.offsetY]);
-  if (pts.size === 2 && pinch0) {
-    const [a, b] = [...pts.values()];
-    const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    zoomAt(pinch0.s * d / pinch0.d / cam.s, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); dragMoved += 99; return;
-  }
-  const dx = e.offsetX - px, dy = e.offsetY - py;
-  dragMoved += Math.abs(dx) + Math.abs(dy);
-  if (dragMoved > 6) { cv.classList.add('drag'); cam.x -= dx / cam.s; cam.y -= dy / cam.s; clampCam(); setFollow(false); }
+  if (!pts.has(e.pointerId)) { hover(e.clientX, e.clientY); return; }
+  const [px, py] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; zoomAt(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d / cam.s, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); dragged = 99; return; }
+  dragged += Math.abs(e.clientX - px) + Math.abs(e.clientY - py);
+  if (dragged > 6) { cv.classList.add('drag'); panBy(e.clientX - px, e.clientY - py); setFollow(false); }
 });
-const up = e => {
+cv.addEventListener('pointerup', e => {
   if (!pts.has(e.pointerId)) return;
-  pts.delete(e.pointerId); if (pts.size < 2) pinch0 = null;
-  cv.classList.remove('drag');
-  if (dragMoved <= 6 && pts.size === 0) { const [wx, wy] = toWorld(e.offsetX, e.offsetY); routeTo(wx, wy); }
-};
-cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch0 = null; });
-cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, { passive: false });
-cv.addEventListener('pointerleave', () => { $('#tip').style.opacity = 0; });
+  pts.delete(e.pointerId); if (pts.size < 2) pinch = null; cv.classList.remove('drag');
+  if (dragged <= 6 && pts.size === 0) { const [wx, wy] = toWorld(e.clientX, e.clientY); routeTo(wx, wy); }
+});
+cv.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = null; });
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.ctrlKey) zoomAt(Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+  else { cam.x += (cam.rot ? e.deltaY : e.deltaY + e.deltaX) / cam.s * 0.6; clampCam(); setFollow(false); }
+}, { passive: false });
+cv.addEventListener('pointerleave', () => { tip.style.opacity = 0; });
 const KEYS = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'd', s: 'd', S: 'd' };
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const k = KEYS[e.key]; if (k) { me.keys.add(k); e.preventDefault(); hint(false); } });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const k = KEYS[e.key]; if (k) { me.keys.add(k); e.preventDefault(); hideHint(); } });
 addEventListener('keyup', e => { const k = KEYS[e.key]; if (k) me.keys.delete(k); });
 addEventListener('blur', () => me.keys.clear());
 
-function setFollow(on) { cam.follow = on; $('#b-follow').setAttribute('aria-pressed', on); }
-$('#b-follow').onclick = () => { setFollow(!cam.follow); if (cam.follow && cam.s < 3) cam.s = Math.min(6, Math.max(3, cam.fit * 4)); };
-$('#b-fit').onclick = () => { setFollow(false); cam.s = cam.fit; cam.x = (B.x0 + B.x1) / 2; cam.y = (B.y0 + B.y1) / 2; clampCam(); };
-$('#b-in').onclick = () => zoomAt(1.5, CW / 2, CH / 2);
-$('#b-out').onclick = () => zoomAt(1 / 1.5, CW / 2, CH / 2);
+function setFollow(on) { cam.follow = on; $('#b-me').setAttribute('aria-pressed', on); }
+$('#b-me').onclick = () => setFollow(!cam.follow);
+$('#b-in').onclick = () => zoomAt(1.4, cx0(), CH / 2);
+$('#b-out').onclick = () => zoomAt(1 / 1.4, cx0(), CH / 2);
 let heatOn = false;
 $('#b-heat').onclick = () => { heatOn = !heatOn; $('#b-heat').setAttribute('aria-pressed', heatOn); };
-let hintShown = true;
-function hint(show) { if (!show && hintShown) { hintShown = false; $('#hint').style.opacity = 0; } }
-
-function hover(sx, sy) {
-  const [wx, wy] = toWorld(sx, sy);
-  const p = patchAt(wx, wy), tip = $('#tip');
-  if (!p) { tip.style.opacity = 0; return; }
-  tip.innerHTML = `<b>${p.name}</b><br>${p.tiles.toLocaleString()} tiles · ${(p.rect.w * p.rect.h).toFixed(0)} m²<br>${p.steps.toLocaleString()} steps since you opened this`;
-  tip.style.left = Math.min(sx + 14, CW - 230) + 'px'; tip.style.top = (sy + 14) + 'px'; tip.style.opacity = 1;
+$('#b-rec').onclick = () => { const open = !$('#kiroku').classList.contains('open'); $('#kiroku').classList.toggle('open', open); $('#b-rec').setAttribute('aria-pressed', open); };
+let hintOn = true;
+function hideHint() { if (hintOn) { hintOn = false; const h = $('#hint'); if (h) { h.style.opacity = 0; setTimeout(() => h.remove(), 600); } } }
+const tip = $('#tip');
+function hover(px, py) {
+  const [wx, wy] = toWorld(px, py);
+  if (!S.onTiles(W, wx, wy)) { tip.style.opacity = 0; return; }
+  const [q, r] = S.hexAt(wx, wy), n = heat.get(q + ',' + r) || 0;
+  tip.innerHTML = `Tile ${q},${r}<br>${n} ${n === 1 ? 'press' : 'presses'} since you opened this`;
+  tip.style.left = px + 14 + 'px'; tip.style.top = py + 14 + 'px'; tip.style.opacity = 1;
 }
 
-// ---- static map (drawn once) ---------------------------------------------------------------
-const RES = 2.4; // px per metre in the pre-drawn map
-const base = document.createElement('canvas');
-function drawStatic() {
-  base.width = Math.round(BW * RES); base.height = Math.round(BH * RES);
-  const g = base.getContext('2d');
-  g.scale(RES, RES); g.translate(-B.x0, -B.y0);
-  // ground
-  g.fillStyle = '#E6E5DF'; g.fillRect(B.x0, B.y0, BW, BH);
-  // roads
-  g.fillStyle = '#CFD1CB';
-  for (const v of W.V) g.fillRect(v.x - v.hw, B.y0, v.hw * 2, BH);
-  for (const h of W.H) g.fillRect(B.x0, h.y - h.hw, BW, h.hw * 2);
-  // Spadina's streetcar median
-  const sp = W.V.find(v => v.median);
-  g.fillStyle = '#BFC3BC'; g.fillRect(sp.x - sp.median, B.y0, sp.median * 2, BH);
-  g.strokeStyle = '#8E948E'; g.lineWidth = 0.35;
-  for (const dx of [-2.6, -1.1, 1.1, 2.6]) { g.beginPath(); g.moveTo(sp.x + dx, B.y0); g.lineTo(sp.x + dx, B.y1); g.stroke(); }
-  // lane dashes
-  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 0.4; g.setLineDash([4, 5]);
-  for (const v of W.V) for (const dx of v.median ? [-(v.median + v.hw) / 2, (v.median + v.hw) / 2] : [0]) { g.beginPath(); g.moveTo(v.x + dx, B.y0); g.lineTo(v.x + dx, B.y1); g.stroke(); }
-  for (const h of W.H) { g.beginPath(); g.moveTo(B.x0, h.y); g.lineTo(B.x1, h.y); g.stroke(); }
-  g.setLineDash([]);
-  // sidewalks
-  g.fillStyle = '#F5F4F0';
-  for (const e of W.edges) if (e.kind === 'walk') {
-    const A = W.nodes[e.a], Bn = W.nodes[e.b], hw = e.w / 2;
-    if (e.horiz) g.fillRect(Math.min(A.x, Bn.x) - hw, A.y - hw, Math.abs(Bn.x - A.x) + 2 * hw, 2 * hw);
-    else g.fillRect(A.x - hw, Math.min(A.y, Bn.y) - hw, 2 * hw, Math.abs(Bn.y - A.y) + 2 * hw);
+// ---- drawing ---------------------------------------------------------------------------------
+const C = {
+  ground: '#D6CEBD', road: '#A2A5AA', roadEdge: '#8E9197', paint: '#F2EFE6', yellow: '#E8B23A',
+  bike: '#A9B99D', curb: '#CDC6B6', median: '#BDB8AC', rail: '#6E6C67', tie: '#9C968A',
+  platform: '#DAD3C2', tenji: '#F0B416', tileFace: '#EEE9DD', grout: '#CFC5AF',
+  roofs: ['#CEC4B1', '#C4B9A4', '#D5CCBA', '#BDB29C', '#D1C2A8'], parapet: '#A69A83',
+  awnings: ['#C73E2B', '#2E4A7A', '#3F8F68', '#C98A2A'],
+  coats: ['#2F3A52', '#4A4F5C', '#6B6357', '#3E4A3F', '#5E4B47', '#7C7F86', '#283041', '#8A7F6E'],
+  cars: ['#EDEBE4', '#B9BCC0', '#2A2D33', '#2E4A7A', '#8F3B2B', '#D7D3C8'],
+  ink: '#1D2D4A',
+};
+// one repeat of the hex paving, mapped to exact metres with the pattern's transform
+let pattern = null;
+function makePattern() {
+  const tw = 200, th = Math.round(tw * 3 * S.HR / S.HEX);
+  const c = document.createElement('canvas'); c.width = tw; c.height = th;
+  const g = c.getContext('2d');
+  g.fillStyle = C.grout; g.fillRect(0, 0, tw, th);
+  g.setTransform(tw / S.HEX, 0, 0, th / (3 * S.HR), 0, 0);
+  for (const [x, y] of [[0, 0], [S.HEX, 0], [S.HEX / 2, 1.5 * S.HR], [-S.HEX / 2, 1.5 * S.HR], [S.HEX * 1.5, 1.5 * S.HR], [0, 3 * S.HR], [S.HEX, 3 * S.HR]]) {
+    hexPath(g, x, y, S.HR * 0.9); g.fillStyle = C.tileFace; g.fill();
+    hexPath(g, x, y, S.HR * 0.9); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 0.012; g.stroke();
   }
-  // crosswalk zebras
-  g.fillStyle = 'rgba(255,255,255,.92)';
-  for (const e of W.edges) if (e.kind === 'cross') {
-    const A = W.nodes[e.a], Bn = W.nodes[e.b], hw = e.w / 2;
-    if (e.horiz) for (let x = Math.min(A.x, Bn.x); x < Math.max(A.x, Bn.x); x += 1.4) g.fillRect(x, A.y - hw, 0.7, 2 * hw);
-    else for (let y = Math.min(A.y, Bn.y); y < Math.max(A.y, Bn.y); y += 1.4) g.fillRect(A.x - hw, y, 2 * hw, 0.7);
-  }
-  // streetcar platforms
-  for (const st of W.stops) {
-    const y0 = st.sy < 0 ? st.y - 40 : st.y + 2;
-    g.fillStyle = '#ECE8DE'; g.fillRect(sp.x - 1.6, y0, 3.2, 38);
-    g.fillStyle = '#E0B23A'; g.fillRect(sp.x - 1.6, y0, 0.4, 38); g.fillRect(sp.x + 1.2, y0, 0.4, 38);
-  }
-  // parks
-  for (const p of W.parks) {
-    g.fillStyle = '#CFDDC2'; g.fillRect(p.x, p.y, p.w, p.h);
-    g.fillStyle = '#B6CCA6';
-    for (let k = 0; k < p.w * p.h / 90; k++) { const x = p.x + 4 + S.hash(k, p.x) * (p.w - 8), y = p.y + 4 + S.hash(k, p.y, 3) * (p.h - 8); g.beginPath(); g.arc(x, y, 2.4 + S.hash(k, 9) * 2.2, 0, 7); g.fill(); }
-  }
-  // buildings
-  const KENS = ['#EBCDBA', '#CFE0C9', '#F2E0A9', '#C9D7E8', '#E9C6D2', '#DCCDEA'];
-  for (const b of W.buildings) {
-    let fill = '#DAD8D0';
-    if (b.district === 'kensington') fill = KENS[Math.floor(b.r * KENS.length)];
-    else if (b.district === 'chinatown') fill = b.r < 0.5 ? '#E6D6C4' : '#DCCBB8';
-    else if (b.district === 'uoft') fill = '#D8CFC0';
-    else if (b.district === 'queen') fill = b.r < 0.5 ? '#DDD7CC' : '#D4CEC4';
-    g.fillStyle = fill; g.fillRect(b.x, b.y, b.w, b.h);
-    g.strokeStyle = 'rgba(29,45,74,.12)'; g.lineWidth = 0.4; g.strokeRect(b.x, b.y, b.w, b.h);
-    if (b.district === 'chinatown' && b.r > 0.35) { g.fillStyle = b.r > 0.7 ? '#C73E2B' : '#D9822B'; g.fillRect(b.x + 0.6, b.face > 0 ? b.y : b.y + b.h - 1.3, b.w - 1.2, 1.3); }
-    if (b.district === 'kensington' && b.r > 0.6) { g.fillStyle = 'rgba(29,45,74,.18)'; g.fillRect(b.x + 0.6, b.face > 0 ? b.y : b.y + b.h - 1, b.w - 1.2, 1); }
-  }
-  // tile patches: amber hex paving
-  for (const p of W.patches) {
-    const r = p.rect;
-    g.fillStyle = '#F7E7B4'; g.fillRect(r.x, r.y, r.w, r.h);
-    g.strokeStyle = 'rgba(217,154,8,.55)'; g.lineWidth = 0.18;
-    for (let i = 0; i < r.w / S.CELL; i++) for (let j = 0; j < r.h / S.CELL; j++) hexPath(g, r.x + (i + 0.5) * S.CELL, r.y + (j + 0.5) * S.CELL, S.CELL * 0.5), g.stroke();
-    g.strokeStyle = '#D99A08'; g.lineWidth = 0.35; g.strokeRect(r.x, r.y, r.w, r.h);
-  }
+  pattern = ctx.createPattern(c, 'repeat');
+  pattern.setTransform(new DOMMatrix([S.HEX / tw, 0, 0, 3 * S.HR / th, 0, 0]));
 }
-function hexPath(g, x, y, r) {
+function hexPath(g, cx, cy, R) {
   g.beginPath();
-  for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k; const px = x + r * Math.cos(a), py = y + r * Math.sin(a); k ? g.lineTo(px, py) : g.moveTo(px, py); }
+  for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 6; const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a); k ? g.lineTo(x, y) : g.moveTo(x, y); }
   g.closePath();
 }
-
-// glow sprites, one per colour
-const sprites = new Map();
-function sprite(color) {
-  if (sprites.has(color)) return sprites.get(color);
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, '#fff'); gr.addColorStop(0.18, color); gr.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  sprites.set(color, c); return c;
+function worldText(text, x, y, size, color, font) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(0.01, 0.01);
+  ctx.font = `${size * 100}px ${font}`; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, 0); ctx.restore();
 }
-
-// foot-traffic heat map, 8 m cells
-const HC = 8, HX = Math.ceil(BW / HC), HY = Math.ceil(BH / HC);
-const heat = new Float32Array(HX * HY);
-const heatCv = document.createElement('canvas'); heatCv.width = HX; heatCv.height = HY;
-function addHeat(x, y, w) { const i = Math.floor((x - B.x0) / HC), j = Math.floor((y - B.y0) / HC); if (i >= 0 && j >= 0 && i < HX && j < HY) heat[j * HX + i] += w; }
-function drawHeat() {
-  const g = heatCv.getContext('2d'), img = g.createImageData(HX, HY);
-  let mx = 0; for (const v of heat) mx = Math.max(mx, v);
-  for (let k = 0; k < heat.length; k++) {
-    const t = mx ? Math.sqrt(heat[k] / mx) : 0;
-    img.data[k * 4] = 255; img.data[k * 4 + 1] = Math.round(200 - 160 * t); img.data[k * 4 + 2] = Math.round(60 - 40 * t);
-    img.data[k * 4 + 3] = t > 0.03 ? Math.round(40 + 170 * t) : 0;
-  }
-  g.putImageData(img, 0, 0);
+// text that stays upright on a phone, where the street is turned 90 degrees
+function uprightText(text, x, y, size, color, font) {
+  ctx.save(); ctx.translate(x, y); ctx.transform(0, -1, 1, 0, 0, 0); ctx.scale(0.01, 0.01);
+  ctx.font = `${size * 100}px ${font}`; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, 0); ctx.restore();
 }
-
-// ---- frame -------------------------------------------------------------------------------
+const DELA = '"Dela","Hiragino Sans","Yu Gothic",sans-serif';
+const GOTHIC = '"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif';
 const nightness = h => h < 5 ? 1 : h < 7 ? 1 - (h - 5) / 2 : h < 18.5 ? 0 : h < 20.5 ? (h - 18.5) / 2 : 1;
-const lamps = [];
-{ const sp = W.V.find(v => v.median); for (let y = B.y0 + 10; y < B.y1; y += 28) for (const sx of [-1, 1]) lamps.push([sp.x + sx * (sp.hw + 0.8), y]);
-  for (const h of W.H) if (h.major) for (let x = B.x0 + 14; x < B.x1; x += 30) for (const sy of [-1, 1]) lamps.push([x, h.y + sy * (h.hw + 0.8)]); }
 
-let lastReal = performance.now(), heatTick = 0, heatDraw = 0;
-function frame(realNow) {
-  const dt = Math.min(0.1, (realNow - lastReal) / 1000); lastReal = realNow;
-  const now = simNow();
-  advanceBots(now, realNow);
-  moveMe(dt, realNow);
-  if (online && me.moved && realNow - me.lastSent > 100) { send({ t: 'pos', x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100 }); me.lastSent = realNow; me.moved = false; }
-  if (cam.follow) { cam.x += (me.x - cam.x) * Math.min(1, dt * 5); cam.y += (me.y - cam.y) * Math.min(1, dt * 5); clampCam(); }
+let lastFrame = performance.now();
+function frame(perf) {
+  const dt = Math.min(0.1, (perf - lastFrame) / 1000); lastFrame = perf;
+  const ms = nowMs(), tr = ms / 1000, simT = simAt(tr), act = S.activity(simT), night = nightness(hourOf(simT));
+  advance(ms);
+  moveMe(dt, ms);
+  if (online && me.moved && perf - me.sent > 100) { send({ t: 'pos', x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100 }); me.sent = perf; me.moved = false; }
+  if (cam.follow) { cam.x += (me.x - cam.x) * Math.min(1, dt * 4); cam.y += (me.y - cam.y) * Math.min(1, dt * 4); clampCam(); }
 
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#DADBD6'; ctx.fillRect(0, 0, CW, CH);
-  ctx.setTransform(DPR * cam.s, 0, 0, DPR * cam.s, DPR * (CW / 2 - cam.x * cam.s), DPR * (CH / 2 - cam.y * cam.s));
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(base, B.x0, B.y0, BW, BH);
-  const [vx0, vy0] = toWorld(0, 0), [vx1, vy1] = toWorld(CW, CH);
-  const vis = (x, y, m = 4) => x > vx0 - m && x < vx1 + m && y > vy0 - m && y < vy1 + m;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.ground; ctx.fillRect(0, 0, cv.width, cv.height);
+  applyCam();
+  const c1 = toWorld(0, 0), c2 = toWorld(CW, CH);
+  const vx0 = Math.min(c1[0], c2[0]) - 3, vx1 = Math.max(c1[0], c2[0]) + 3, vy0 = Math.min(c1[1], c2[1]) - 3, vy1 = Math.max(c1[1], c2[1]) + 3;
+  const pxm = cam.s * DPR;
 
+  // road, bike lane, curb, median
+  ctx.fillStyle = C.road; ctx.fillRect(W.road.x, W.road.y, W.road.w, W.road.h); ctx.fillRect(W.dundas.x, W.dundas.y, W.dundas.w, W.dundas.h);
+  ctx.fillStyle = C.bike; ctx.fillRect(W.bike.x, W.bike.y, W.bike.w, W.bike.h);
+  ctx.fillStyle = C.paint; ctx.fillRect(W.bike.x, 9.15, W.bike.w, 0.12);
+  for (let x = Math.ceil(vx0 / 9) * 9; x < vx1; x += 9) if (x < 79 || x > 104) ctx.fillRect(x, 12.74, 3, 0.12);
+  for (let x = Math.ceil(vx0 / 30) * 30 + 12; x < vx1; x += 30) if (x < 76 || x > 106) bikeGlyph(x, 8.0);
+  ctx.fillStyle = C.yellow; ctx.fillRect(88.8, W.Y0 - 2, 0.12, -W.Y0 + 2.3); ctx.fillRect(89.1, W.Y0 - 2, 0.12, -W.Y0 + 2.3);
+  ctx.fillStyle = C.paint; ctx.fillRect(89.3, -0.25, 8.7, 0.35);
+  ctx.fillStyle = C.curb; ctx.fillRect(W.curb.x, W.curb.y, W.curb.w, W.curb.h);
+  ctx.fillStyle = C.roadEdge; ctx.fillRect(W.curb.x, W.curb.y + W.curb.h - 0.05, W.curb.w, 0.05);
+  ctx.fillStyle = C.median; ctx.fillRect(W.median.x, W.median.y, W.median.w, W.median.h);
+  for (const ty of W.tracks) {
+    if (pxm > 14) { ctx.fillStyle = C.tie; for (let x = Math.ceil(vx0 / 0.75) * 0.75; x < vx1; x += 0.75) ctx.fillRect(x, ty - 1.1, 0.24, 2.2); }
+    ctx.fillStyle = C.rail; ctx.fillRect(vx0, ty - 0.76, vx1 - vx0, 0.08); ctx.fillRect(vx0, ty + 0.68, vx1 - vx0, 0.08);
+  }
+  const P = W.platform;
+  ctx.fillStyle = C.platform; ctx.fillRect(P.x, P.y, P.w, P.h);
+  ctx.fillStyle = C.tenji; ctx.fillRect(P.x, P.y + P.h - 0.32, P.w, 0.3);
+  ctx.fillStyle = 'rgba(46,74,122,.25)'; ctx.fillRect(116, P.y + 0.15, 7, 0.9); ctx.strokeStyle = 'rgba(46,74,122,.7)'; ctx.lineWidth = 0.05; ctx.strokeRect(116, P.y + 0.15, 7, 0.9);
+  ctx.fillStyle = C.paint;
+  for (let x = 80.4; x < 98; x += 1.1) ctx.fillRect(x, W.zebraDundas.y, 0.55, W.zebraDundas.h);
+  for (let y = 7.1; y < 16.2; y += 1.1) ctx.fillRect(W.zebraSpadina.x, y, W.zebraSpadina.w, 0.55);
+
+  // sidewalk: hex StepTiles
+  if (!pattern) makePattern();
+  ctx.fillStyle = pattern;
+  for (const r of W.tiled) ctx.fillRect(r.x, r.y, r.w, r.h);
+  for (const t of W.trees) if (t.x > vx0 - 4 && t.x < vx1 + 4) {
+    ctx.fillStyle = '#7B6E5B'; ctx.fillRect(t.x - 0.75, t.y - 0.75, 1.5, 1.5);
+    ctx.strokeStyle = '#5E5444'; ctx.lineWidth = 0.04;
+    for (let k = -0.5; k <= 0.5; k += 0.25) { ctx.beginPath(); ctx.moveTo(t.x + k, t.y - 0.7); ctx.lineTo(t.x + k, t.y + 0.7); ctx.stroke(); }
+  }
+
+  // which tiles get pressed most, and tiles pressed in the last second
   if (heatOn) {
-    if (realNow - heatDraw > 500) { drawHeat(); heatDraw = realNow; }
-    ctx.globalAlpha = 0.75; ctx.drawImage(heatCv, B.x0, B.y0, HX * HC, HY * HC); ctx.globalAlpha = 1;
-  }
-
-  // 510 streetcars in the median, one each way, timelapse speed
-  const sp = W.V.find(v => v.median), L = BH + 120;
-  for (const [dir, lane] of [[1, -1.85], [-1, 1.85]]) for (let k = 0; k < 3; k++) {
-    let y = ((now * 0.25 * dir + k * L / 3) % L + L) % L + B.y0 - 60;
-    ctx.fillStyle = '#C73E2B'; ctx.fillRect(sp.x + lane - 1.3, y, 2.6, 30);
-    ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let w = 2; w < 28; w += 3.4) ctx.fillRect(sp.x + lane - 1.3, y + w, 0.45, 2);
-  }
-
-  // night
-  const night = nightness(hourOf(now));
-  if (night > 0) {
-    ctx.fillStyle = `rgba(13,22,46,${0.5 * night})`; ctx.fillRect(B.x0, B.y0, BW, BH);
-    const sl = sprite('#FFD27A'); ctx.globalAlpha = 0.55 * night;
-    for (const [x, y] of lamps) if (vis(x, y, 10)) ctx.drawImage(sl, x - 7, y - 7, 14, 14);
-    // the patches' marker LEDs
-    ctx.globalAlpha = 0.5 * night; const sm = sprite('#F0B416');
-    for (const p of W.patches) { const r = p.rect; if (vis(r.x, r.y, 40)) ctx.drawImage(sm, r.x + r.w / 2 - 4, r.y + r.h / 2 - 4, 8, 8); }
+    let mx = 1; for (const v of heat.values()) mx = Math.max(mx, v);
+    for (const [k, n] of heat) {
+      const [q, r] = k.split(',').map(Number), [hx, hy] = S.hexCenter(q, r);
+      if (hx < vx0 || hx > vx1 || hy < vy0 || hy > vy1) continue;
+      const t = Math.sqrt(n / mx);
+      ctx.globalAlpha = 0.25 + 0.7 * t; ctx.fillStyle = t > 0.6 ? '#C73E2B' : t > 0.3 ? '#D9822B' : '#F0B416';
+      hexPath(ctx, hx, hy, S.HR * 0.9); ctx.fill();
+    }
     ctx.globalAlpha = 1;
   }
+  drawLit(ms, vx0, vx1, vy0, vy1, 1);
 
-  // pressed tiles glow (bots amber, players in their colour)
-  for (const [key, c] of lit) {
-    const age = realNow - c.t;
-    if (age > 900) { lit.delete(key); continue; }
-    if (!vis(c.x, c.y)) continue;
-    const a = 1 - age / 900, size = S.CELL * (c.color ? 4.2 : 2.8) * (1 + (RM ? 0 : 0.25 * (1 - a)));
-    ctx.globalAlpha = a * (c.color ? 1 : 0.85);
-    ctx.drawImage(sprite(c.color || '#F0B416'), c.x - size / 2, c.y - size / 2, size, size);
-  }
-  ctx.globalAlpha = 1;
+  for (const s of W.shops) if (s.x + s.w > vx0 && s.x < vx1) drawShop(s, pxm);
 
-  // bots: see-through dots
-  const e = Math.floor(now / S.EPOCH), r = Math.max(1.25, 3.4 / cam.s);
-  const doHeat = realNow - heatTick > 250; if (doHeat) heatTick = realNow;
-  ctx.fillStyle = night > 0.5 ? 'rgb(205,212,228)' : 'rgb(29,45,74)';
+  S.cars(tr, act, (x, y, r) => { if (x > vx0 - 5 && x < vx1 + 5) drawCar(x, y, C.cars[Math.floor(r * C.cars.length)]); });
+  const f1 = S.streetcar(tr); if (f1 != null) drawStreetcar(f1 - 30, W.tracks[0], 1);
+  const f2 = S.streetcar(tr + 47); if (f2 != null) drawStreetcar(S.L - f2, W.tracks[1], -1);
+
+  // walkers: simulated people see-through, players solid
+  const e = Math.floor(tr / S.EPOCH);
   for (let ep = e - 1; ep <= e; ep++) for (let i = 0; i < S.BOT_MAX; i++) {
     const t = bots.trip(i, ep);
-    if (!t || now < t.start || now > t.end) continue;
-    const s = (now - t.start) * t.v;
-    const [x, y] = S.pointAt(t.path, s, t.lane);
-    if (doHeat) addHeat(x, y, 1);
-    if (!vis(x, y)) continue;
-    const fade = Math.min(1, (now - t.start) / 120, (t.end - now) / 120);
-    ctx.globalAlpha = t.ghost * fade;
-    const bob = RM ? 0 : Math.sin(s * 4.2) * 0.12 * r;
-    ctx.beginPath(); ctx.arc(x, y + bob, r, 0, 6.283); ctx.fill();
+    if (!t || tr < t.start || tr > t.end) continue;
+    const s = (tr - t.start) * t.v, [x, y, dx, dy] = S.pointAt(t.path, s, t.lane);
+    if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
+    const fade = Math.min(1, (tr - t.start) / 1.2, (t.end - tr) / 1.2);
+    person(x, y, dx, dy, C.coats[Math.floor(t.coat * C.coats.length)], 0.5 * fade, t.size, false, s);
   }
-  ctx.globalAlpha = 1;
-
-  // players
-  const pr = Math.max(2.2, 6 / cam.s);
   for (const o of others.values()) {
     o.x += (o.tx - o.x) * Math.min(1, dt * 8); o.y += (o.ty - o.y) * Math.min(1, dt * 8);
-    drawPlayer(o.x, o.y, o.color, pr, false);
+    person(o.x, o.y, o.hx, o.hy, o.color, 1, 1.1, true, o.x + o.y);
   }
   if (me.route.length) {
-    ctx.strokeStyle = me.color; ctx.globalAlpha = 0.45; ctx.lineWidth = Math.max(0.6, 2 / cam.s); ctx.setLineDash([2, 2]);
+    ctx.strokeStyle = me.color; ctx.globalAlpha = 0.6; ctx.lineWidth = 0.06; ctx.setLineDash([0.25, 0.25]);
     ctx.beginPath(); ctx.moveTo(me.x, me.y); for (const [x, y] of me.route) ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    const [tx, ty] = me.route[me.route.length - 1]; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(tx, ty, 0.3, 0, TAU); ctx.stroke();
   }
-  drawPlayer(me.x, me.y, me.color, pr * 1.15, true, realNow);
+  ctx.strokeStyle = me.color; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(me.x, me.y, 0.48, 0, TAU); ctx.stroke();
+  person(me.x, me.y, me.hx, me.hy, me.color, 1, 1.15, true, me.x + me.y);
 
-  // labels in screen space so they stay readable at any zoom
+  for (const t of W.trees) if (t.x > vx0 - 4 && t.x < vx1 + 4) canopy(t);
+  for (const l of W.lamps) { ctx.fillStyle = '#3D4250'; ctx.beginPath(); ctx.arc(l.x, l.y, 0.14, 0, TAU); ctx.fill(); }
+
+  // night: darken, then lamps, shop windows and pressed tiles glow
+  if (night > 0) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(12,18,36,${0.62 * night})`; ctx.fillRect(0, 0, cv.width, cv.height); applyCam();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const l of W.lamps) if (l.x > vx0 - 8 && l.x < vx1 + 8) {
+      const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, 7); g.addColorStop(0, `rgba(255,205,140,${0.32 * night})`); g.addColorStop(1, 'rgba(255,205,140,0)');
+      ctx.fillStyle = g; ctx.fillRect(l.x - 7, l.y - 7, 14, 14);
+    }
+    for (const s of W.shops) if (s.x + s.w > vx0 && s.x < vx1 && s.k % 3 !== 1) {
+      const g = ctx.createLinearGradient(0, 0, 0, 2.6); g.addColorStop(0, `rgba(255,190,110,${0.22 * night})`); g.addColorStop(1, 'rgba(255,190,110,0)');
+      ctx.fillStyle = g; ctx.fillRect(s.x + 0.6, 0, s.w - 1.2, 2.6);
+    }
+    drawLit(ms, vx0, vx1, vy0, vy1, night);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  labels(night);
-  for (const o of others.values()) nameTag(o.x, o.y, o.name, o.color, pr);
-  nameTag(me.x, me.y, me.name ? me.name + ' (you)' : 'You', me.color, pr * 1.15);
-
+  streetSign();
+  for (const o of others.values()) nameTag(o.x, o.y, o.name, o.color);
+  nameTag(me.x, me.y, (me.name || 'You') + ' · あなた', me.color);
   requestAnimationFrame(frame);
 }
-function drawPlayer(x, y, color, r, mine, t) {
-  if (mine && !RM) { const k = (t / 1400) % 1; ctx.strokeStyle = color; ctx.globalAlpha = 0.5 * (1 - k); ctx.lineWidth = r * 0.25; ctx.beginPath(); ctx.arc(x, y, r * (1 + k * 1.6), 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, r * 1.28, 0, 6.283); ctx.fill();
-  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+function drawLit(ms, vx0, vx1, vy0, vy1, k) {
+  for (const [key, c] of lit) {
+    const age = ms - c.t;
+    if (age > 1100) { lit.delete(key); continue; }
+    const [q, r] = key.split(',').map(Number), [hx, hy] = S.hexCenter(q, r);
+    if (hx < vx0 || hx > vx1 || hy < vy0 || hy > vy1) continue;
+    const a = 1 - age / 1100;
+    ctx.globalAlpha = a * a * (c.color ? 0.95 : 0.8) * k;
+    ctx.fillStyle = c.color || C.tenji;
+    hexPath(ctx, hx, hy, S.HR * 0.9); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }
-function nameTag(x, y, text, color, r) {
+function person(x, y, hx, hy, coat, alpha, size, solid, phase) {
+  const a = Math.atan2(hy, hx), sw = RM ? 0 : Math.sin(phase * 4.4) * 0.05;
+  ctx.globalAlpha = alpha;
+  if (solid) { ctx.fillStyle = 'rgba(20,24,32,.18)'; ctx.beginPath(); ctx.ellipse(x + 0.08, y + 0.1, 0.2 * size, 0.3 * size, a, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = coat; ctx.beginPath(); ctx.ellipse(x, y, (0.15 + sw) * size, 0.26 * size, a, 0, TAU); ctx.fill();
+  if (solid) { ctx.strokeStyle = '#FBFAF6'; ctx.lineWidth = 0.045; ctx.stroke(); }
+  ctx.fillStyle = '#26211E';
+  ctx.beginPath(); ctx.arc(x + hx * 0.03, y + hy * 0.03, 0.105 * size, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function drawShop(s, pxm) {
+  const r = s.roof;
+  ctx.fillStyle = C.roofs[Math.floor(r * C.roofs.length)]; ctx.fillRect(s.x, -s.depth, s.w, s.depth);
+  ctx.strokeStyle = C.parapet; ctx.lineWidth = 0.22; ctx.strokeRect(s.x + 0.11, -s.depth + 0.11, s.w - 0.22, s.depth - 0.22);
+  ctx.fillStyle = '#E4DED2'; ctx.fillRect(s.x + s.w * (0.2 + r * 0.4), -s.depth * 0.62, 1.3, 0.9);
+  ctx.strokeStyle = '#B5AA95'; ctx.lineWidth = 0.05; ctx.strokeRect(s.x + s.w * (0.2 + r * 0.4), -s.depth * 0.62, 1.3, 0.9);
+  ctx.fillStyle = '#8E8473'; ctx.fillRect(s.x, -0.12, s.w, 0.12);
+  ctx.fillStyle = '#4E4337'; ctx.fillRect(s.door - 0.5, -0.32, 1, 0.32);
+  if (s.awning >= 0) {
+    ctx.fillStyle = C.awnings[s.awning]; ctx.fillRect(s.x + 0.35, -0.2, s.w - 0.7, 1.15);
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(s.x + 0.35, 0.85, s.w - 0.7, 0.1);
+    if (pxm > 10) {
+      const mid = s.x + s.w / 2;
+      if (cam.rot) {
+        // phone: the awning runs down the screen, so the sign is set vertically (縦書き), English in the next column
+        const ch = [...s.sign[1]], step = 0.62;
+        ch.forEach((c, i) => uprightText(c, mid - (ch.length - 1) * step / 2 + i * step, 0.3, 0.52, '#FBFAF6', DELA));
+        worldText(s.sign[0].toUpperCase(), mid, 0.8, 0.2, 'rgba(251,250,246,.85)', GOTHIC);
+      } else {
+        worldText(s.sign[1], mid, 0.24, 0.5, '#FBFAF6', DELA);
+        worldText(s.sign[0].toUpperCase(), mid, 0.7, 0.22, 'rgba(251,250,246,.85)', GOTHIC);
+      }
+    }
+  }
+}
+function drawCar(x, y, col) {
+  const L = 4.5, w = 1.85;
+  ctx.fillStyle = 'rgba(20,24,32,.2)'; ctx.beginPath(); ctx.roundRect(x - L / 2 + 0.18, y - w / 2 + 0.22, L, w, 0.45); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - L / 2, y - w / 2, L, w, 0.45); ctx.fill();
+  ctx.fillStyle = 'rgba(30,38,52,.78)'; ctx.fillRect(x + 0.55, y - w / 2 + 0.2, 0.85, w - 0.4); ctx.fillRect(x - 1.75, y - w / 2 + 0.25, 0.55, w - 0.5);
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x - 1.1, y - w / 2 + 0.25, 1.6, w - 0.5);
+}
+function drawStreetcar(x0, y, dir) {
+  const len = 30, w = 2.6;
+  ctx.fillStyle = 'rgba(20,24,32,.22)'; ctx.fillRect(x0 + 0.2, y - w / 2 + 0.25, len, w);
+  ctx.fillStyle = '#C73E2B'; ctx.beginPath(); ctx.roundRect(x0, y - w / 2, len, w, 0.9); ctx.fill();
+  ctx.fillStyle = '#A8321F'; ctx.fillRect(x0 + 1.2, y - 0.45, len - 2.4, 0.9);
+  ctx.fillStyle = '#2A2D33'; for (const k of [10, 20]) ctx.fillRect(x0 + k - 0.15, y - w / 2, 0.3, w);
+  ctx.fillStyle = 'rgba(243,238,228,.9)'; for (let k = 1.5; k < len - 1.5; k += 2.2) { ctx.fillRect(x0 + k, y - w / 2 + 0.12, 1.4, 0.22); ctx.fillRect(x0 + k, y + w / 2 - 0.34, 1.4, 0.22); }
+  ctx.fillStyle = '#1F2430'; ctx.fillRect(dir > 0 ? x0 + len - 0.7 : x0 + 0.1, y - w / 2 + 0.3, 0.6, w - 0.6);
+}
+function bikeGlyph(x, y) {
+  ctx.strokeStyle = C.paint; ctx.lineWidth = 0.09;
+  ctx.beginPath(); ctx.arc(x - 0.55, y, 0.35, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 0.55, y, 0.35, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 0.55, y); ctx.lineTo(x, y - 0.45); ctx.lineTo(x + 0.55, y); ctx.moveTo(x, y - 0.45); ctx.lineTo(x - 0.2, y); ctx.stroke();
+}
+function canopy(t) {
+  ctx.globalAlpha = 0.4; ctx.fillStyle = '#5F7E4E';
+  ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 0.28; ctx.fillStyle = '#7C9A63';
+  for (let k = 0; k < 5; k++) { const a = k * 1.256 + t.x, d = t.r * 0.45; ctx.beginPath(); ctx.arc(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, t.r * 0.42, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+function streetSign() {
+  const [sx, sy] = toScreen(79.2, 7.2);
+  if (sx < -200 || sx > CW + 20 || sy < -60 || sy > CH + 20) return;
+  const w = 150, h = 40;
+  ctx.fillStyle = '#2E4A7A'; ctx.fillRect(sx, sy, w, h);
+  ctx.fillStyle = '#FBFAF6'; ctx.fillRect(sx, sy + h / 2 - 0.5, w, 1);
+  [['SPADINA AV', '士巴丹拿道'], ['DUNDAS ST W', '登打士街']].forEach(([en, zh], i) => {
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = `700 11px ${GOTHIC}`; ctx.fillText(en, sx + 7, sy + 10.5 + i * 20);
+    ctx.textAlign = 'right'; ctx.font = `12px ${DELA}`; ctx.fillText(zh, sx + w - 6, sy + 10.5 + i * 20);
+  });
+}
+function nameTag(x, y, text, color) {
   const [sx, sy] = toScreen(x, y);
-  if (sx < -60 || sx > CW + 60 || sy < -30 || sy > CH + 30) return;
-  ctx.font = '700 11px ' + getComputedStyle(document.body).fontFamily;
-  const w = ctx.measureText(text).width + 10, ty = sy - r * cam.s * 1.3 - 20;
-  ctx.fillStyle = 'rgba(250,250,248,.94)'; ctx.strokeStyle = color; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.roundRect(sx - w / 2, ty, w, 16, 8); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#1D2D4A'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, sx, ty + 8.5);
-}
-const FONT = getComputedStyle(document.documentElement).getPropertyValue('--gothic');
-const MINCHO = getComputedStyle(document.documentElement).getPropertyValue('--mincho');
-function labels(night) {
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const ink = night > 0.5 ? 'rgba(230,235,245,.9)' : 'rgba(29,45,74,.78)';
-  // street names
-  ctx.font = `700 ${cam.s > 2.2 ? 12 : 10.5}px ${FONT}`;
-  for (const v of W.V) {
-    const [sx] = toScreen(v.x, 0);
-    if (sx < 0 || sx > CW) continue;
-    for (let wy of [cam.y - 0.32 * CH / cam.s, cam.y + 0.3 * CH / cam.s]) {
-      wy = Math.max(B.y0 + 40, Math.min(B.y1 - 40, wy));
-      const [, sy] = toScreen(0, wy);
-      ctx.save(); ctx.translate(sx + (v.median ? (v.hw * 0.55) * cam.s : 0), sy); ctx.rotate(-Math.PI / 2);
-      ctx.fillStyle = ink; ctx.fillText(v.name, 0, 0); ctx.restore();
-    }
-  }
-  for (const h of W.H) {
-    const [, sy] = toScreen(0, h.y);
-    if (sy < 0 || sy > CH) continue;
-    for (let wx of [cam.x - 0.28 * CW / cam.s, cam.x + 0.3 * CW / cam.s]) {
-      wx = Math.max(B.x0 + 40, Math.min(B.x1 - 40, wx));
-      const [sx] = toScreen(wx, 0);
-      ctx.fillStyle = ink; ctx.fillText(h.name, sx, sy);
-    }
-  }
-  // districts
-  for (const l of W.labels) {
-    const [sx, sy] = toScreen(l.x, l.y);
-    if (sx < -80 || sx > CW + 80 || sy < -20 || sy > CH + 20) continue;
-    ctx.font = `700 ${cam.s > 2 ? 16 : 13}px ${MINCHO}`;
-    ctx.fillStyle = night > 0.5 ? 'rgba(240,180,22,.9)' : 'rgba(199,62,43,.85)';
-    ctx.fillText(l.ja, sx, sy - 9);
-    ctx.font = `700 ${cam.s > 2 ? 12 : 10.5}px ${FONT}`; ctx.fillStyle = ink; ctx.fillText(l.text, sx, sy + 8);
-  }
+  if (sx < -80 || sx > CW + 80 || sy < -40 || sy > CH + 40) return;
+  ctx.font = `700 11.5px ${GOTHIC}`;
+  const w = ctx.measureText(text).width + 14, ty = sy - 0.5 * cam.s - 24;
+  ctx.fillStyle = '#FBFAF6'; ctx.fillRect(sx - w / 2, ty, w, 18);
+  ctx.fillStyle = color; ctx.fillRect(sx - w / 2, ty, 4, 18);
+  ctx.strokeStyle = 'rgba(29,45,74,.25)'; ctx.lineWidth = 1; ctx.strokeRect(sx - w / 2 + 0.5, ty + 0.5, w - 1, 17);
+  ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, sx + 2, ty + 9.5);
 }
 
-// ---- side panel --------------------------------------------------------------------------
+// ---- readings and the sidebar ----------------------------------------------------------------
 function fmtJ(mj) {
   const j = mj / 1000;
   if (j < 1) return `${Math.round(mj)} mJ`;
-  if (j < 1000) return `${j.toFixed(1)} J`;
+  if (j < 1000) return `${j.toFixed(j < 10 ? 2 : 1)} J`;
   if (j < 1e6) return `${(j / 1000).toFixed(2)} kJ`;
   return `${(j / 1e6).toFixed(2)} MJ`;
 }
+const fmtW = w => w < 1 ? `${Math.round(w * 1000)} mW` : `${w.toFixed(2)} W`;
 function fmtDur(sec) {
-  if (sec < 1) return `${(sec * 1000).toFixed(0)} ms`;
+  if (sec < 1) return `${Math.round(sec * 1000)} ms`;
   if (sec < 120) return `${sec.toFixed(sec < 10 ? 1 : 0)} s`;
-  if (sec < 7200) return `${(sec / 60).toFixed(0)} min`;
+  if (sec < 7200) return `${Math.round(sec / 60)} min`;
   if (sec < 172800) return `${(sec / 3600).toFixed(1)} h`;
-  if (sec < 3.15e7 * 2) return `${(sec / 86400).toFixed(0)} days`;
+  if (sec < 6.3e7) return `${Math.round(sec / 86400)} days`;
   return `${(sec / 3.15e7).toFixed(1)} years`;
 }
 const fmtN = n => Math.round(n).toLocaleString();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function syncMe() {
-  $('#mydot').style.background = me.color; $('#lg-me').style.background = me.color;
+  $('#swatch').style.background = me.color; $('#k-me').style.background = me.color;
   if (document.activeElement !== $('#myname')) $('#myname').value = me.name;
 }
-$('#myname').addEventListener('change', e => {
-  const name = e.target.value.trim().slice(0, 18);
-  me.name = name; localStorage.setItem('nt-city-name', name);
-  send({ t: 'name', name });
-});
+$('#myname').addEventListener('change', e => { me.name = e.target.value.trim().slice(0, 18); localStorage.setItem('nt-city-name', me.name); send({ t: 'name', name: me.name }); });
 $('#myname').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-
-const loadsEl = $('#loads');
-loadsEl.innerHTML = S.LOADS.map((l, k) => `<div class="load${l.watts === 50 ? ' contrast' : ''}"><div class="top"><span>${l.name}</span><b id="ld${k}">–</b></div><div class="note">${l.note}</div><div class="bar"><b id="lb${k}" style="width:0"></b></div></div>`).join('');
+$('#loads').innerHTML = S.LOADS.map((l, k) => `<div class="load${l.contrast ? ' contrast' : ''}"><div class="top"><span><i>${l.ja}</i>${l.name}</span><b id="ld${k}">–</b></div><div class="note">${l.note}</div><div class="meter"><b id="lm${k}" style="width:0"></b></div></div>`).join('');
 
 function panel() {
-  const now = simNow(), h = hourOf(now);
+  const ms = nowMs(), h = hourOf(simAt(ms / 1000));
   $('#clock').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
-  $('#daypart').textContent = h < 5 ? 'night 夜' : h < 11 ? 'morning 朝' : h < 17 ? 'day 昼' : h < 21 ? 'evening 夕' : 'night 夜';
-  const all = T.bot.mj + T.people.mj;
-  $('#v-bot').textContent = fmtJ(T.bot.mj); $('#s-bot').textContent = `${fmtN(T.bot.steps)} steps`;
-  $('#v-ppl').textContent = fmtJ(T.people.mj); $('#s-ppl').textContent = `${fmtN(T.people.steps)} steps · ${online ? 'everyone on this page' : qs.has('solo') || location.protocol === 'file:' ? 'just you, offline' : 'connecting…'}`;
-  $('#v-all').textContent = fmtJ(all); $('#s-all').textContent = `${(all / 3.6e6).toFixed(2)} Wh · ${fmtN(T.bot.steps + T.people.steps)} steps`;
-  const pp = all ? Math.max(T.people.mj > 0 ? 1.5 : 0, T.people.mj / all * 100) : 0;
-  $('#sp-bot').style.width = (100 - pp) + '%'; $('#sp-ppl').style.width = pp + '%';
+  $('#daypart').textContent = h < 5 ? '夜' : h < 11 ? '朝' : h < 17 ? '昼' : h < 20 ? '夕' : '夜';
+  const live = $('#live');
+  if (online) { live.textContent = `● ${onlineCount}人`; live.classList.remove('off'); live.title = `${onlineCount} people on this page`; }
+  else { live.textContent = qs.has('solo') ? '● 一人' : '● 接続中'; live.classList.add('off'); }
+  $('#v-bot').textContent = fmtJ(T.bot.mj); $('#v-ppl').textContent = fmtJ(T.people.mj); $('#v-me').textContent = fmtJ(T.me.mj);
+  $('#v-now').textContent = fmtW(powerW(ms));
   $('#my-steps').textContent = fmtN(T.me.steps); $('#my-j').textContent = fmtJ(T.me.mj); $('#my-shared').textContent = fmtN(T.me.shared);
-  // loads
-  const J = all / 1000;
+  const J = (T.bot.mj + T.people.mj) / 1000;
   S.LOADS.forEach((l, k) => {
     let txt, frac;
-    if (l.joules) { const pct = J / l.joules * 100; txt = `${pct < 10 ? pct.toFixed(1) : pct.toFixed(0)}% of a charge`; frac = Math.min(1, J / l.joules); }
-    else { const sec = J / l.watts; txt = `runs ${fmtDur(sec)}`; frac = Math.min(1, Math.log10(1 + sec) / Math.log10(1 + 86400 * 365)); }
-    $('#ld' + k).textContent = txt; $('#lb' + k).style.width = (frac * 100).toFixed(1) + '%';
+    if (l.joules) { const p = J / l.joules * 100; txt = `${p < 1 ? p.toFixed(2) : p.toFixed(1)}% of a charge`; frac = Math.min(1, J / l.joules); }
+    else { const sec = J / l.watts; txt = fmtDur(sec); frac = Math.min(1, Math.log10(1 + sec) / Math.log10(1 + 3.15e7)); }
+    $('#ld' + k).textContent = txt; $('#lm' + k).style.width = (frac * 100).toFixed(1) + '%';
   });
-  // leaderboard
-  const lb = $('#lb');
-  if (!board.length && !(solo && T.me.mj)) lb.innerHTML = '<li class="empty" style="display:block">No one yet. Walk onto a tile patch.</li>';
-  else {
-    const rows = board.length ? board : [{ id: me.id, name: me.name || 'You', color: me.color, mj: T.me.mj }];
-    lb.innerHTML = rows.slice(0, 5).map(r => `<li class="${r.id === me.id ? 'me' : ''}"><i style="background:${r.color}"></i><span>${esc(r.name)}</span><b>${fmtJ(r.mj)}</b></li>`).join('');
-  }
+  const rows = board.length ? board : T.me.mj ? [{ id: me.id, name: me.name || 'You', color: me.color, mj: T.me.mj }] : [];
+  $('#lb').innerHTML = rows.length ? rows.slice(0, 5).map(r => `<li class="${r.id === me.id ? 'me' : ''}"><i style="background:${r.color}"></i><span>${esc(r.name)}</span><b>${fmtJ(r.mj)}</b></li>`).join('')
+    : '<li class="empty">No one yet. Walk on the tiles.</li>';
   drawChart(h);
   syncMe();
 }
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function drawChart(hNow) {
-  const c = $('#chart'), r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+  const c = $('#chart'), r = c.getBoundingClientRect(); if (!r.width) return;
+  const d = Math.min(2, devicePixelRatio || 1);
   if (c.width !== Math.round(r.width * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
   const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, r.width, r.height);
-  const mx = Math.max(1, ...T.hourBot.map((b, i) => b + T.hourPeople[i]));
-  const bw = r.width / 24;
+  const mx = Math.max(1, ...T.hourBot.map((b, i) => b + T.hourPeople[i])), bw = r.width / 24, H = r.height - 12;
   for (let i = 0; i < 24; i++) {
-    const hb = T.hourBot[i] / mx * (r.height - 14), hp = T.hourPeople[i] / mx * (r.height - 14);
-    const x = i * bw + 1.5, w = bw - 3;
-    g.fillStyle = i === Math.floor(hNow) ? '#1D2D4A' : '#AEB6C4'; g.fillRect(x, r.height - hb, w, hb);
-    if (hp > 0) { g.fillStyle = '#C73E2B'; g.fillRect(x, r.height - hb - Math.max(2, hp), w, Math.max(2, hp)); }
+    const hb = T.hourBot[i] / mx * H, hp = T.hourPeople[i] / mx * H, x = i * bw + 1;
+    g.fillStyle = i === Math.floor(hNow) ? '#1D2D4A' : '#B9B2A2'; g.fillRect(x, r.height - hb, bw - 2, hb);
+    if (hp > 0) { g.fillStyle = '#C73E2B'; g.fillRect(x, r.height - hb - Math.max(2, hp), bw - 2, Math.max(2, hp)); }
   }
-  g.fillStyle = '#545F75'; g.font = '10px ' + FONT; g.textAlign = 'right'; g.fillText(fmtJ(mx) + ' / h', r.width, 10);
+  g.fillStyle = '#55607A'; g.font = `10px ${GOTHIC}`; g.textAlign = 'right'; g.fillText(`${fmtJ(mx)} / h`, r.width, 9);
 }
 
-// ---- host controls -----------------------------------------------------------------------
+// ---- host controls and the booth screen --------------------------------------------------------
 function markSpeed() { document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.speed === clock.speed)); }
 if (HOST) {
-  $('#hostcard').hidden = false;
+  $('#hostsec').hidden = false;
   document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
     const speed = +b.dataset.speed;
-    if (online) send({ t: 'speed', speed });
-    else { const t = simNow(); clock = { simAnchor: t, realAnchor: serverNow(), speed }; markSpeed(); }
+    if (online) send({ t: 'speed', speed }); else setClock({ simAnchor: simAt(nowMs() / 1000), realAnchor: nowMs(), speed });
   });
   let armed = 0;
   $('#b-reset').onclick = e => {
-    if (Date.now() - armed > 3000) { armed = Date.now(); e.target.textContent = 'Press again to reset'; setTimeout(() => (e.target.textContent = 'Reset day'), 3000); return; }
+    if (Date.now() - armed > 3000) { armed = Date.now(); e.target.textContent = 'Press again'; setTimeout(() => (e.target.textContent = 'Reset day'), 3000); return; }
     armed = 0; e.target.textContent = 'Reset day';
-    if (online) send({ t: 'reset' });
-    else handle({ t: 'reset', clock: { simAnchor: 6 * 3600, realAnchor: Date.now(), speed: S.SPEED_DEFAULT } });
+    if (online) send({ t: 'reset' }); else handle({ t: 'reset', clock: { simAnchor: 6 * 3600, realAnchor: nowMs(), speed: S.SPEED_DEFAULT } });
   };
-  markSpeed();
 }
 if (SCREEN) {
   const url = qs.get('public') || location.origin + '/';
   $('#qr').src = '/qr.svg?u=' + encodeURIComponent(url);
   $('#joinurl').textContent = url.replace(/^https?:\/\//, '');
-  hint(false);
+  hideHint();
 }
 
-// ---- go ----------------------------------------------------------------------------------
-drawStatic();
+// ---- go --------------------------------------------------------------------------------------
 syncMe();
 addEventListener('resize', resize);
 resize();
-catchUp();
 connect();
-if (solo) setStatus(qs.has('solo') || location.protocol === 'file:' ? 'Offline: just you' : 'Connecting…', false);
 setInterval(panel, 250); panel();
 requestAnimationFrame(frame);
-// test hooks
-window.cityTest = { W, T, me, get bots() { return bots; }, simNow, routeTo, cam };
+window.cityTest = { W, T, me, cam, routeTo, setClock, get clock() { return clock; }, get bots() { return bots; }, simAt, nowMs };
