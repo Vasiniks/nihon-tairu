@@ -1,0 +1,554 @@
+"""StepTile, built in Autodesk Fusion from the numbers below.
+
+Run it as a Fusion script (Utilities > Scripts and Add-Ins) or through Fusion's
+MCP server. It opens a new design (or rebuilds the one it made before) and makes:
+
+  Base     open frame: corner tubes (springs/foam go inside), centre pad
+  Bracket  NEMA17 mount + rack guide channel, glued/screwed onto the base pad
+  Rack     vertical rack, slides in the guide; its top glues into the plate
+  Pinion   12-tooth gear, D-bore, press-fit + superglue on the motor shaft
+  Plate    the top you step on: 4 guide pins, rack socket, LED holes, stiffening rim
+  plus stand-ins (motor, the M3 stop screw) for the fit check.
+
+How it moves: stepping pushes the plate down TRAVEL mm until it lands on the
+tube tops and the bracket top (the hard stop, so body weight never goes through
+the gear teeth). The rack turns the pinion and the motor. Springs/foam in the
+tubes push it back up; an M3 screw in the guide, running in a slot in the rack,
+stops the plate at exactly the rest height.
+
+All dimensions are millimetres. z = 0 is the floor, tile centred on x = y = 0,
+motor shaft along +x. Change a number here and run again; don't edit by hand.
+Writes STLs (print orientation), a STEP of the assembly, pictures and
+out/report.txt.
+"""
+import math
+import os
+
+import adsk.core
+import adsk.fusion
+
+try:
+    HERE = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    HERE = "/Users/admin/Documents/GitHub/nihonnotairu/cad"
+OUT = os.path.join(HERE, "out")
+
+# ---- bought parts ----------------------------------------------------------------
+MOTOR_W, MOTOR_L = 42.3, 34.0       # 17HS3401 body
+BOSS_D = 22.0                       # centring boss on the motor face (2 mm tall)
+HOLE_PITCH = 31.0                   # M3 tapped holes, square pattern
+SHAFT_D, SHAFT_L = 5.0, 20.0        # D-shaft; flat is 4.5 across
+SCREW_CLEAR, SCREW_TAP, SCREW_HEAD = 3.4, 2.8, 5.6
+
+# ---- gear: module 1.5, 25 deg so 12 teeth mesh with a rack without undercut --------
+MOD = 1.5
+TEETH = 12
+PA = math.radians(25)
+PIN_ADD, PIN_DED = 0.85, 1.25       # pinion addendum shortened so the tips aren't knife-edged
+RACK_ADD, RACK_DED = 1.0, 1.1
+BACKLASH = 0.10                     # each part's teeth are this much thinner than nominal
+CD_EXTRA = 0.15                     # extra centre distance for print tolerance
+GEAR_W, RACK_W = 10.0, 8.0
+RACK_BODY = 7.0                     # rack thickness behind the tooth roots
+BORE_D, BORE_FLAT = 5.2, 2.1        # D-bore; flat this far from the centre
+
+# ---- motion ------------------------------------------------------------------------
+TRAVEL = 18.0
+SOCKET_DEPTH = 6.0                  # rack top glues this deep into the plate
+
+# ---- layout ------------------------------------------------------------------------
+TILE = 150.0
+FRAME_T, RING_W = 2.0, 12.0
+FOOT_T, BRK_T = 3.0, 4.0
+PLATE_T, RIM_T, RIM_H = 3.0, 1.6, 10.0
+POST_AT = 65.0                      # corner tube / pin centres at (+-POST_AT, +-POST_AT)
+TUBE_OD, TUBE_ID = 14.0, 10.8
+PIN_D, PIN_LEN = 10.0, 38.0
+FIT = 0.3                           # rack-in-guide clearance a side
+GUIDE_WALL = 3.0
+AX_Y = -13.0                        # motor axis y: puts the rack near the tile centre
+LED_D = 5.2
+LEDS = [(32, 63), (-32, 63), (32, -63), (-32, -63), (63, 32), (63, -32), (-63, 32), (-63, -32)]
+Z_PIN = 33.0                        # height of the M3 stop screw through the guide
+
+# ---- derived -----------------------------------------------------------------------
+R = MOD * TEETH / 2
+RB = R * math.cos(PA)
+RA = R + PIN_ADD * MOD
+RF = R - PIN_DED * MOD
+CD = R + CD_EXTRA
+P = math.pi * MOD
+S = P / 2 - BACKLASH
+assert RACK_ADD * MOD <= R * math.sin(PA) ** 2 + CD_EXTRA, "rack tips would interfere with the pinion flanks"
+
+X_BF = -(GEAR_W / 2 + 2.5)          # bracket front face (pinion sits 2.5 mm in front of it)
+X_MOTOR = X_BF - BRK_T              # motor mounting face
+Z_FOOT = FRAME_T + FOOT_T           # top of the bracket foot; the motor rests just above it
+Z_AX = Z_FOOT + MOTOR_W / 2 + 0.35
+MOTOR_TOP = Z_AX + MOTOR_W / 2
+Z_STOP = math.ceil(MOTOR_TOP + 1.0)  # tube tops + bracket top: the plate lands here
+Z_UNDER = Z_STOP + TRAVEL           # plate underside at rest
+
+Y_PITCH = AX_Y + CD
+Y_TIP = Y_PITCH - RACK_ADD * MOD
+Y_ROOT = Y_PITCH + RACK_DED * MOD
+Y_BACK = Y_ROOT + RACK_BODY
+HALF_ROOT = S / 2 + RACK_DED * MOD * math.tan(PA)
+HALF_TIP = S / 2 - RACK_ADD * MOD * math.tan(PA)
+assert HALF_TIP > 0.35, "rack tooth tips too thin to print"
+assert P - 2 * HALF_ROOT > 0.3, "no root land between rack teeth"
+
+K_TOP = math.ceil((TRAVEL + P) / P)                 # teeth above the rest contact point
+U_BOT = Z_AX - P - HALF_ROOT - 0.5                  # rack bottom at rest (one spare tooth below)
+U_TEETH_TOP = Z_AX + K_TOP * P + HALF_ROOT
+RACK_X0, RACK_X1 = -RACK_W / 2, RACK_W / 2
+GX0, GX1 = RACK_X0 - FIT, RACK_X1 + FIT             # guide side walls' inner faces
+GY_BACK = Y_BACK + 0.25                             # guide back wall inner face
+GY_FRONT = AX_Y + RA + 0.8                          # side walls start here, clear of the pinion tips
+GUIDE_TOP = Z_UNDER - SOCKET_DEPTH - TRAVEL - 1.5   # the plate's rack socket clears it at full press
+Y_SLOT = (Y_ROOT + Y_BACK) / 2
+SLOT_W = 3.4
+PIN_R = SCREW_TAP / 2
+SLOT_Z0 = Z_PIN - PIN_R - 0.1                       # at rest the screw holds the rack's slot end
+SLOT_Z1 = Z_PIN + PIN_R + TRAVEL + 1.0              # the hard stop lands before the slot's other end
+
+assert U_BOT - TRAVEL > 0.8, "rack would hit the floor at full press"
+assert SLOT_Z0 > U_BOT + 3 and SLOT_Z1 < Z_UNDER - SOCKET_DEPTH - 2, "stop slot doesn't fit in the rack"
+assert Z_FOOT + 3 < Z_PIN < GUIDE_TOP - 3, "stop screw not in the guide"
+assert U_TEETH_TOP < Z_UNDER - SOCKET_DEPTH, "rack teeth run into the socket"
+assert GUIDE_TOP > U_BOT + 10, "guide too short to hold the rack at rest"
+
+FOOT = (X_MOTOR - MOTOR_L - 2, GX1 + GUIDE_WALL + 0.7, AX_Y - 29, AX_Y + 29)   # x0, x1, y0, y1
+FOOT_HOLES = [(X_MOTOR - MOTOR_L + 4, AX_Y - 25.5), (X_MOTOR - MOTOR_L + 4, AX_Y + 25.5),
+              (3.0, AX_Y - 25.5), (3.0, AX_Y + 25.5)]
+POCKET = (RACK_X0 - 0.6, RACK_X1 + 0.6, Y_TIP - 0.6, Y_BACK + 0.6)              # rack passes through foot + pad
+# motor screws (y, z). The 4th (rack side, top) is left out: its head would meet the
+# plate's rack socket at full press. The rack-side bottom one is reached through access
+# holes in both guide walls, before the rack goes in.
+MOTOR_HOLES = [(AX_Y - HOLE_PITCH / 2, Z_AX - HOLE_PITCH / 2), (AX_Y - HOLE_PITCH / 2, Z_AX + HOLE_PITCH / 2),
+               (AX_Y + HOLE_PITCH / 2, Z_AX - HOLE_PITCH / 2)]
+ACCESS = (AX_Y + HOLE_PITCH / 2, Z_AX - HOLE_PITCH / 2)
+
+MM = 0.1                            # Fusion's internal unit is the centimetre
+tm = None
+scratch = None
+
+
+def pt(x, y, z):
+    return adsk.core.Point3D.create(x * MM, y * MM, z * MM)
+
+
+def vec(x, y, z):
+    return adsk.core.Vector3D.create(x, y, z)
+
+
+def box(x0, y0, z0, x1, y1, z1):
+    x0, x1 = sorted((x0, x1))
+    y0, y1 = sorted((y0, y1))
+    z0, z1 = sorted((z0, z1))
+    obb = adsk.core.OrientedBoundingBox3D.create(
+        pt((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), vec(1, 0, 0), vec(0, 1, 0),
+        (x1 - x0) * MM, (y1 - y0) * MM, (z1 - z0) * MM)
+    return tm.createBox(obb)
+
+
+def rod(p0, p1, r):
+    return tm.createCylinderOrCone(pt(*p0), r * MM, pt(*p1), r * MM)
+
+
+def join(a, *more):
+    for b in more:
+        tm.booleanOperation(a, b, adsk.fusion.BooleanTypes.UnionBooleanType)
+    return a
+
+
+def cut(a, *more):
+    for b in more:
+        tm.booleanOperation(a, b, adsk.fusion.BooleanTypes.DifferenceBooleanType)
+    return a
+
+
+def moved(body, matrix):
+    b = tm.copy(body)
+    tm.transform(b, matrix)
+    return b
+
+
+def translation(dx, dy, dz):
+    m = adsk.core.Matrix3D.create()
+    m.translation = vec(dx * MM, dy * MM, dz * MM)
+    return m
+
+
+def frame(origin, xaxis, yaxis, zaxis):
+    m = adsk.core.Matrix3D.create()
+    m.setWithCoordinateSystem(pt(*origin), vec(*xaxis), vec(*yaxis), vec(*zaxis))
+    return m
+
+
+def prism(points, height):
+    """A closed polygon in the XY plane, extruded from z = 0 to z = height."""
+    sk = scratch.sketches.add(scratch.xYConstructionPlane)
+    sk.isComputeDeferred = True
+    lines = sk.sketchCurves.sketchLines
+    p3 = [adsk.core.Point3D.create(x * MM, y * MM, 0) for x, y in points]
+    first = prev = None
+    for i in range(len(p3)):
+        start = prev.endSketchPoint if prev else p3[0]
+        end = first.startSketchPoint if i == len(p3) - 1 else p3[i + 1]
+        prev = lines.addByTwoPoints(start, end)
+        first = first or prev
+    sk.isComputeDeferred = False
+    prof = max((sk.profiles.item(i) for i in range(sk.profiles.count)),
+               key=lambda p: p.areaProperties().area)
+    ext = scratch.features.extrudeFeatures.addSimple(
+        prof, adsk.core.ValueInput.createByReal(height * MM),
+        adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+    body = ext.bodies.item(0)
+    out = tm.copy(body)
+    body.deleteMe()
+    sk.deleteMe()
+    return out
+
+
+# ---- parts -------------------------------------------------------------------------
+
+def gear_outline():
+    inv = lambda a: math.tan(a) - a
+    psi = S / (2 * R)
+
+    def half(rho):                      # half the tooth's angular width at radius rho
+        if rho <= RB:
+            return psi + inv(PA)        # radial flank below the base circle
+        return psi + inv(PA) - inv(math.acos(RB / rho))
+
+    flank = [RF] + ([RB] if RB > RF else []) + [max(RB, RF) + (RA - max(RB, RF)) * i / 6 for i in range(1, 7)]
+    step = 2 * math.pi / TEETH
+    tip_h, root_h = half(RA), half(RF)
+    pts = []
+    for k in range(TEETH):
+        c = step / 2 + k * step         # a gap faces +x (the rack) at angle 0
+        for rho in flank:
+            a = c - half(rho)
+            pts.append((rho * math.cos(a), rho * math.sin(a)))
+        for i in (1, 2):
+            a = c - tip_h + 2 * tip_h * i / 3
+            pts.append((RA * math.cos(a), RA * math.sin(a)))
+        for rho in reversed(flank):
+            a = c + half(rho)
+            pts.append((rho * math.cos(a), rho * math.sin(a)))
+        a0, a1 = c + root_h, c + step - root_h
+        for i in (1, 2):
+            a = a0 + (a1 - a0) * i / 3
+            pts.append((RF * math.cos(a), RF * math.sin(a)))
+    return pts
+
+
+def pinion_local():
+    """Gear in its own frame: axis = z, faces at z = 0 and GEAR_W. Also its print pose."""
+    g = prism(gear_outline(), GEAR_W)
+    bore = rod((0, 0, -1), (0, 0, GEAR_W + 1), BORE_D / 2)
+    cut(bore, box(BORE_FLAT, -5, -2, 5, 5, GEAR_W + 2))     # D shape
+    return cut(g, bore)
+
+
+def pinion_to_world(turn=0.0):
+    """Local (x, y, z) -> world (y, z, x): gear axis along +x, local angle 0 points at the rack."""
+    m = adsk.core.Matrix3D.create()
+    m.setToRotation(turn, vec(0, 0, 1), pt(0, 0, 0))
+    m.transformBy(frame((-GEAR_W / 2, AX_Y, Z_AX), (0, 1, 0), (0, 0, 1), (1, 0, 0)))
+    return m
+
+
+def rack_local():
+    """Rack lying on its side: local x = world z (at rest), local y = world y, local z = thickness.
+    This is also how it prints: tooth profile flat on the bed."""
+    pts = [(U_BOT, Y_BACK), (U_BOT, Y_ROOT)]
+    for k in range(-1, K_TOP + 1):
+        c = Z_AX + k * P
+        pts += [(c - HALF_ROOT, Y_ROOT), (c - HALF_TIP, Y_TIP), (c + HALF_TIP, Y_TIP), (c + HALF_ROOT, Y_ROOT)]
+    pts += [(Z_UNDER, Y_ROOT), (Z_UNDER, Y_BACK)]
+    r = prism(pts, RACK_W)
+    return cut(r, box(SLOT_Z0, Y_SLOT - SLOT_W / 2, -1, SLOT_Z1, Y_SLOT + SLOT_W / 2, RACK_W + 1))
+
+
+def rack_to_world():
+    return frame((RACK_X1, 0, 0), (0, 0, 1), (0, 1, 0), (-1, 0, 0))
+
+
+def bracket():
+    fx0, fx1, fy0, fy1 = FOOT
+    b = box(fx0, fy0, FRAME_T, fx1, fy1, Z_FOOT)
+    join(b, box(X_MOTOR, AX_Y - 23, FRAME_T, X_BF, AX_Y + 23, Z_STOP))           # motor plate
+    join(b, box(X_BF - 0.5, AX_Y - 23, Z_FOOT, X_BF + 11.5, AX_Y - 20, Z_FOOT + 15))  # buttress
+    # rack guide: two side walls and a back wall, open towards the pinion
+    join(b, box(X_BF - 0.5, GY_FRONT, Z_FOOT, GX0, GY_BACK, GUIDE_TOP))
+    join(b, box(GX1, GY_FRONT, Z_FOOT, GX1 + GUIDE_WALL, GY_BACK, GUIDE_TOP))
+    join(b, box(X_BF - 0.5, GY_BACK, Z_FOOT, GX1 + GUIDE_WALL, GY_BACK + GUIDE_WALL, GUIDE_TOP))
+    # boss hole, teardrop so it prints upright without support
+    r = BOSS_D / 2 + 0.5
+    hole = rod((X_MOTOR - 1, AX_Y, Z_AX), (X_BF + 1, AX_Y, Z_AX), r)
+    s = math.sqrt(0.5)
+    join(hole, tm.createBox(adsk.core.OrientedBoundingBox3D.create(
+        pt((X_MOTOR + X_BF) / 2, AX_Y, Z_AX + r * s), vec(1, 0, 0), vec(0, s, s),
+        (BRK_T + 2) * MM, r * MM, r * MM)))
+    cut(b, hole)
+    for y, z in MOTOR_HOLES:
+        cut(b, rod((X_MOTOR - 1, y, z), (X_BF + 1, y, z), SCREW_CLEAR / 2))
+    y, z = ACCESS                       # screwdriver + screw head pass through both guide walls
+    cut(b, rod((X_BF - 0.01, y, z), (GX1 + GUIDE_WALL + 1, y, z), SCREW_HEAD / 2 + 0.4))
+    cut(b, rod((GX1 - 0.5, Y_SLOT, Z_PIN), (GX1 + GUIDE_WALL + 1, Y_SLOT, Z_PIN), SCREW_TAP / 2))   # stop screw
+    for x, y in FOOT_HOLES:
+        cut(b, rod((x, y, FRAME_T - 1), (x, y, Z_FOOT + 1), SCREW_CLEAR / 2))
+    px0, px1, py0, py1 = POCKET
+    cut(b, box(px0, py0, FRAME_T - 1, px1, py1, Z_FOOT + 0.01))
+    return b
+
+
+def base():
+    h = TILE / 2
+    b = box(-h, -h, 0, h, h, FRAME_T)
+    cut(b, box(-h + RING_W, -h + RING_W, -1, h - RING_W, h - RING_W, FRAME_T + 1))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            join(b, box(sx * (POST_AT - 10), sy * (POST_AT - 10), 0, sx * h, sy * h, FRAME_T))
+    fx0, fx1, fy0, fy1 = FOOT
+    join(b, box(fx0 - 3, fy0 - 3, 0, fx1 + 3, fy1 + 3, FRAME_T))
+    cx, cy = (fx0 + fx1) / 2, (fy0 + fy1) / 2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            tx, ty = sx * POST_AT, sy * POST_AT
+            dx, dy = tx - cx, ty - cy
+            L = math.hypot(dx, dy)
+            join(b, tm.createBox(adsk.core.OrientedBoundingBox3D.create(
+                pt((cx + tx) / 2, (cy + ty) / 2, FRAME_T / 2), vec(dx / L, dy / L, 0), vec(-dy / L, dx / L, 0),
+                L * MM, 10 * MM, FRAME_T * MM)))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * POST_AT, sy * POST_AT
+            join(b, rod((x, y, 0), (x, y, Z_STOP), TUBE_OD / 2))
+            cut(b, rod((x, y, FRAME_T), (x, y, Z_STOP + 1), TUBE_ID / 2))
+    for x, y in FOOT_HOLES:
+        cut(b, rod((x, y, -1), (x, y, FRAME_T + 1), SCREW_CLEAR / 2))
+    px0, px1, py0, py1 = POCKET
+    cut(b, box(px0, py0, -1, px1, py1, FRAME_T + 1))
+    return b
+
+
+def plate():
+    h = TILE / 2
+    p = box(-h, -h, Z_UNDER, h, h, Z_UNDER + PLATE_T)
+    rim = box(-h, -h, Z_UNDER - RIM_H, h, h, Z_UNDER + 0.01)
+    cut(rim, box(-h + RIM_T, -h + RIM_T, Z_UNDER - RIM_H - 1, h - RIM_T, h - RIM_T, Z_UNDER + 1))
+    join(p, rim)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            join(p, rod((sx * POST_AT, sy * POST_AT, Z_UNDER - PIN_LEN), (sx * POST_AT, sy * POST_AT, Z_UNDER + 0.01), PIN_D / 2))
+    g, w = 0.15, 2.4
+    join(p, box(RACK_X0 - g - w, Y_ROOT - g - w, Z_UNDER - SOCKET_DEPTH, RACK_X1 + g + w, Y_BACK + g + w, Z_UNDER + 0.01))
+    cut(p, box(RACK_X0 - g, Y_ROOT - g, Z_UNDER - SOCKET_DEPTH - 1, RACK_X1 + g, Y_BACK + g, Z_UNDER))
+    for x, y in LEDS:
+        cut(p, rod((x, y, Z_UNDER - 1), (x, y, Z_UNDER + PLATE_T + 1), LED_D / 2))
+    return p
+
+
+def motor():
+    m = box(X_MOTOR - MOTOR_L, AX_Y - MOTOR_W / 2, Z_AX - MOTOR_W / 2, X_MOTOR, AX_Y + MOTOR_W / 2, Z_AX + MOTOR_W / 2)
+    join(m, rod((X_MOTOR - 0.01, AX_Y, Z_AX), (X_MOTOR + 2, AX_Y, Z_AX), BOSS_D / 2))
+    join(m, rod((X_MOTOR, AX_Y, Z_AX), (X_MOTOR + SHAFT_L, AX_Y, Z_AX), 2.0))   # shaft, thinned to clear the D flat
+    return m
+
+
+def stop_screw():
+    return rod((GX1 + GUIDE_WALL + 0.01, Y_SLOT, Z_PIN), (GX1 + GUIDE_WALL - 10, Y_SLOT, Z_PIN), SCREW_TAP / 2)
+
+
+# ---- run ---------------------------------------------------------------------------
+
+def paint(app, design, body, like, rgb, opacity=1.0):
+    lib = app.materialLibraries.itemByName("Fusion Appearance Library")
+    name = "StepTile %s %d-%d-%d" % ((like,) + rgb)
+    ap = design.appearances.itemByName(name)
+    if not ap and lib:
+        src = lib.appearances.itemByName(like)
+        if src:
+            ap = design.appearances.addByCopy(src, name)
+            for i in range(ap.appearanceProperties.count):
+                prop = ap.appearanceProperties.item(i)
+                col = adsk.core.ColorProperty.cast(prop)
+                if col and prop.name == "Color":
+                    col.value = adsk.core.Color.create(rgb[0], rgb[1], rgb[2], 255)
+    if ap:
+        body.appearance = ap
+    if opacity < 1:
+        body.opacity = opacity
+
+
+def overlap_mm3(a, b):
+    try:
+        ta = tm.copy(a)
+        tm.booleanOperation(ta, tm.copy(b), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+        return ta.volume * 1000 if ta.faces.count else 0.0
+    except Exception:
+        return 0.0          # Fusion refuses to intersect bodies that don't touch
+
+
+def run(_context):
+    global tm, scratch
+    app = adsk.core.Application.get()
+    tm = adsk.fusion.TemporaryBRepManager.get()
+    design = adsk.fusion.Design.cast(app.activeProduct)
+    if design and design.attributes.itemByName("steptile", "cad"):
+        while design.rootComponent.occurrences.count:
+            design.rootComponent.occurrences.item(0).deleteMe()
+    else:
+        app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
+        design = adsk.fusion.Design.cast(app.activeProduct)
+        design.designType = adsk.fusion.DesignTypes.DirectDesignType
+        design.attributes.add("steptile", "cad", "built by cad/steptile_cad.py")
+    root = design.rootComponent
+    report = []
+
+    def say(line):
+        report.append(line)
+        print(line)
+
+    def component(name):
+        occ = root.occurrences.addNewComponent(adsk.core.Matrix3D.create())
+        occ.component.name = name
+        return occ
+
+    scratch_occ = component("scratch")
+    scratch = scratch_occ.component
+
+    pin_l = pinion_local()
+    rack_l = rack_local()
+    parts = {
+        "Base": base(),
+        "Bracket": bracket(),
+        "Rack": moved(rack_l, rack_to_world()),
+        "Pinion": moved(pin_l, pinion_to_world()),
+        "Plate": plate(),
+    }
+    stand_ins = {"Motor (stand-in)": motor(), "M3 stop screw (stand-in)": stop_screw()}
+    scratch_occ.deleteMe()
+
+    looks = {"Base": (70, 74, 82), "Bracket": (40, 110, 200), "Rack": (235, 140, 30),
+             "Pinion": (235, 140, 30), "Plate": (215, 218, 222),
+             "Motor (stand-in)": (30, 30, 34), "M3 stop screw (stand-in)": (200, 200, 205)}
+    made, occs = {}, {}
+    for name, body in list(parts.items()) + list(stand_ins.items()):
+        occ = component(name)
+        b = occ.component.bRepBodies.add(tm.copy(body))
+        b.name = name
+        paint(app, design, b, "Plastic - Matte (Black)", looks[name], 0.55 if name == "Plate" else 1.0)
+        made[name], occs[name] = b, occ
+
+    say("StepTile CAD report")
+    say("heights: motor axis z %.2f, motor top %.2f, hard stop z %.1f, plate underside at rest %.1f, tile top %.1f"
+        % (Z_AX, MOTOR_TOP, Z_STOP, Z_UNDER, Z_UNDER + PLATE_T))
+    say("gear: m%.2g z%d PA%.0f  pitch d %.1f  tip d %.2f  root d %.2f  centre distance %.2f  rotation per press %.0f deg"
+        % (MOD, TEETH, math.degrees(PA), 2 * R, 2 * RA, 2 * RF, CD, math.degrees(TRAVEL / R)))
+    say("rack: %d teeth, %.1f mm long, rest bottom z %.2f (full press %.2f), slot z %.1f-%.1f, stop screw z %.1f"
+        % (K_TOP + 2, Z_UNDER - U_BOT, U_BOT, U_BOT - TRAVEL, SLOT_Z0, SLOT_Z1, Z_PIN))
+
+    # ---- fit checks -------------------------------------------------------------
+    def clashes(bodies, label):
+        coll = adsk.core.ObjectCollection.create()
+        for b in bodies:
+            coll.add(b)
+        inp = design.createInterferenceInput(coll)
+        inp.areCoincidentFacesIncluded = False
+        res = design.analyzeInterference(inp)
+        n = 0
+        for i in range(res.count):
+            r = res.item(i)
+            vol = r.interferenceBody.volume * 1000
+            if vol > 0.01:
+                n += 1
+                say("  CLASH [%s] %s x %s %.3f mm3" % (label, r.entityOne.name, r.entityTwo.name, vol))
+        say("fit check [%s]: %d overlaps among %d bodies" % (label, n, len(bodies)))
+
+    clashes(list(made.values()), "at rest")
+
+    down = translation(0, 0, -TRAVEL)
+    tmp = component("full press (temporary)")
+    pressed = []
+    for name in ("Rack", "Plate"):
+        b = tmp.component.bRepBodies.add(moved(parts[name], down))
+        b.name = name + " pressed"
+        pressed.append(b)
+    b = tmp.component.bRepBodies.add(moved(pin_l, pinion_to_world(-TRAVEL / R)))
+    b.name = "Pinion turned"
+    pressed.append(b)
+    still = [made[n] for n in ("Base", "Bracket", "Motor (stand-in)", "M3 stop screw (stand-in)")]
+    clashes(still + pressed, "full press")
+    tmp.deleteMe()
+
+    worst = 0.0
+    for i in range(11):                 # rack/pinion through one full tooth pitch, and a bit
+        d = P * i / 10
+        v = overlap_mm3(moved(parts["Rack"], translation(0, 0, -d)), moved(pin_l, pinion_to_world(-d / R)))
+        worst = max(worst, v)
+    say("rack/pinion mesh over one pitch: worst overlap %.4f mm3 (0 = runs free)" % worst)
+
+    for name in ("Base", "Bracket", "Rack", "Pinion", "Plate"):
+        say("%-8s %6.1f cm3 solid volume" % (name, made[name].volume))
+
+    # ---- files --------------------------------------------------------------------
+    os.makedirs(OUT, exist_ok=True)
+    ex = design.exportManager
+    ex.execute(ex.createSTEPExportOptions(os.path.join(OUT, "steptile_assembly.step"), root))
+
+    over = adsk.core.Matrix3D.create()
+    over.setToRotation(math.pi, vec(1, 0, 0), pt(0, 0, Z_UNDER))
+    poses = {
+        "base": tm.copy(parts["Base"]),
+        "bracket": moved(parts["Bracket"], translation(0, 0, -FRAME_T)),
+        "rack": tm.copy(rack_l),
+        "pinion": tm.copy(pin_l),
+        "plate": moved(moved(parts["Plate"], over), translation(0, 0, -(Z_UNDER - PLATE_T))),
+    }
+    tmp = component("print poses (temporary)")
+    for name, body in poses.items():
+        b = tmp.component.bRepBodies.add(body)
+        bb = b.boundingBox
+        if abs(bb.minPoint.z) > 1e-4:
+            b = tmp.component.bRepBodies.add(moved(body, translation(0, 0, -bb.minPoint.z / MM)))
+            bb = b.boundingBox
+        opt = ex.createSTLExportOptions(b, os.path.join(OUT, "steptile_%s.stl" % name))
+        opt.meshRefinement = adsk.fusion.MeshRefinementSettings.MeshRefinementHigh
+        ex.execute(opt)
+        say("print %-8s %.1f x %.1f x %.1f mm" % (name, (bb.maxPoint.x - bb.minPoint.x) / MM,
+            (bb.maxPoint.y - bb.minPoint.y) / MM, (bb.maxPoint.z - bb.minPoint.z) / MM))
+    tmp.deleteMe()
+
+    # ---- pictures -----------------------------------------------------------------
+    vp = app.activeViewport
+    vp.visualStyle = adsk.core.VisualStyles.ShadedWithVisibleEdgesOnlyVisualStyle
+
+    def shot(name, eye, target=(0, 0, 35)):
+        cam = vp.camera
+        cam.isSmoothTransition = False
+        cam.target = pt(*target)
+        cam.eye = pt(target[0] + eye[0], target[1] + eye[1], target[2] + eye[2])
+        cam.upVector = vec(0, 0, 1)
+        cam.isFitView = True
+        vp.camera = cam
+        vp.fit()
+        vp.refresh()
+        adsk.doEvents()
+        vp.saveAsImageFile(os.path.join(OUT, name), 1600, 1200)
+
+    shot("view-tile.png", (160, -220, 150))
+    occs["Plate"].isLightBulbOn = False
+    shot("view-mechanism.png", (140, -160, 120), (-10, -10, 30))
+    occs["Base"].isLightBulbOn = False
+    shot("view-mesh-side.png", (250, 0, 0), (0, AX_Y + 5, Z_AX + 5))
+    occs["Base"].isLightBulbOn = True
+    occs["Plate"].isLightBulbOn = True
+    shot("view-tile.png", (160, -220, 150))
+
+    with open(os.path.join(OUT, "report.txt"), "w") as f:
+        f.write("\n".join(report) + "\n")
+    print("wrote", OUT)

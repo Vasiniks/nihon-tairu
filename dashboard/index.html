@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15233A">
+<title>StepTile live</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2315233A'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23FFC21A'/%3E%3C/svg%3E">
+<style>
+:root{
+  --concrete:#E4E6E3; --plate:#FFFFFF; --ink:#15233A; --ink-2:#4A5668; --line:#C8CDC8;
+  --signal:#FFC21A; --alert:#B3122B; --ok:#1E7F4A;
+  --panel:#15233A; --panel-text:#AFBCCE; --panel-line:#30446A; --bar:#3A5078;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --din:"DIN Alternate","Bahnschrift","D-DIN","Roboto Condensed","sans-serif-condensed",var(--sans);
+  --count-max:128px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--concrete);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,p,dl,dd{margin:0}
+button{font:inherit}
+.wrap{max-width:1380px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 20px max(16px,env(safe-area-inset-left))}
+
+/* header */
+.top{display:grid;grid-template-columns:1fr auto;grid-template-areas:"brand status" "tag tag";align-items:center;gap:6px 16px;padding:2px 0 16px}
+.brand{grid-area:brand;display:flex;align-items:center;gap:10px}
+.mark{flex:none;width:32px;height:32px}
+.name{font:700 26px/1 var(--din);letter-spacing:-.01em}
+.tagline{grid-area:tag;font-size:15px;line-height:1.4;color:var(--ink-2);max-width:56ch}
+.status{grid-area:status;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap;padding:7px 12px;border-radius:999px;background:var(--plate);border:1px solid var(--line)}
+.status-dot{width:9px;height:9px;border-radius:50%;background:var(--ink-2)}
+.status[data-state=live] .status-dot{background:var(--ok)}
+.status[data-state=lost]{color:var(--alert);border-color:var(--alert)}
+.status[data-state=lost] .status-dot{background:var(--alert)}
+.status[data-state=demo] .status-dot{background:transparent;box-shadow:inset 0 0 0 2px var(--ink)}
+.status[data-state=connecting] .status-dot{animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+
+/* banner */
+.banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--plate);border:1px solid var(--line);border-left:6px solid var(--ink);border-radius:10px;padding:12px 14px 12px 16px;margin:0 0 16px;font-size:15px;line-height:1.45}
+.banner[data-kind=alert]{border-left-color:var(--alert)}
+.banner[data-kind=alert] strong{color:var(--alert)}
+.banner p{flex:1 1 280px;max-width:72ch}
+.banner a{color:inherit}
+.banner-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* grid */
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"live" "read" "honest" "proj"}
+.live{grid-area:live}.readings{grid-area:read}.honest{grid-area:honest}.project{grid-area:proj}
+body[data-conn=lost] .live,body[data-conn=lost] .readings{opacity:.45;transition:opacity .3s}
+
+/* live panel */
+.live{background:var(--panel);color:#fff;border-radius:16px;padding:18px 18px 16px;display:grid;grid-template-columns:128px minmax(0,1fr);grid-template-areas:"count count" "tile spm" "recent recent";gap:16px 18px;align-items:center}
+.count-block{grid-area:count;min-width:0}
+.live-label{font:600 15px/1.2 var(--sans);color:var(--panel-text)}
+.count{margin-top:8px;white-space:nowrap;overflow:hidden;line-height:.86}
+.count span{display:inline-block;font:700 var(--count-max)/.86 var(--din);font-variant-numeric:tabular-nums;letter-spacing:-.025em;color:#fff}
+.spm-block{grid-area:spm;min-width:0}
+.spm{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.spm b{font:700 46px/1 var(--din);font-variant-numeric:tabular-nums}
+.spm span{font-size:15px;color:var(--panel-text);line-height:1.2}
+.source{margin-top:8px;font-size:14px;line-height:1.35;color:var(--panel-text)}
+
+.tile-frame{grid-area:tile;width:100%;aspect-ratio:1;padding:7%;border-radius:12px;background:#0C1626;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.tile{position:relative;width:100%;height:100%;border-radius:7px;background:linear-gradient(155deg,#2B3D5A,#1F2E46);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 2px 0 rgba(0,0,0,.4);display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);padding:12%;gap:9%;place-items:center}
+.dot{position:relative;width:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 32%,#53688A,#33455F 60%,#28374F);box-shadow:inset 0 -1px 1px rgba(0,0,0,.35)}
+.glow{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 40% 36%,#FFF7D6,#FFD447 42%,#F2A900);box-shadow:0 0 8px 2px rgba(255,194,26,.65),0 0 22px 6px rgba(255,194,26,.25);opacity:0}
+.wash{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle,rgba(255,194,26,.30),rgba(255,194,26,0) 72%);opacity:0;pointer-events:none}
+
+.recent{grid-area:recent;min-width:0}
+.recent-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;line-height:1.3;color:var(--panel-text);margin-bottom:8px}
+.recent-head b{font:600 14px var(--din);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars{position:relative;height:72px;display:flex;align-items:flex-end;gap:3px;border-bottom:1px solid var(--panel-line)}
+.bar{flex:1 1 0;min-width:0;height:0;background:var(--bar);border-radius:2px 2px 0 0;transform-origin:50% 100%}
+.bar.is-new{background:var(--signal)}
+.thresh{position:absolute;left:0;right:0;bottom:10%;border-top:1px dashed rgba(255,255,255,.45);pointer-events:none}
+.thresh span,.scale{position:absolute;left:0;font-size:11px;line-height:1;color:var(--panel-text);background:var(--panel);padding:2px 6px 2px 0}
+.thresh span{bottom:2px}
+.scale{top:0}
+.bars-empty{position:absolute;inset:0 0 14px;display:grid;place-items:center;font-size:14px;color:var(--panel-text);text-align:center}
+
+/* readings */
+.readings dl{display:grid;border-top:3px solid var(--ink)}
+.readings dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 2px 11px;border-bottom:1px solid var(--line)}
+dt{font-size:15px;color:var(--ink-2)}
+dd{font:700 30px/1.1 var(--din);font-variant-numeric:tabular-nums;white-space:nowrap}
+dd small,.pj-big small{font:600 .55em var(--sans);color:var(--ink-2);margin-left:4px}
+
+/* honest */
+.honest p{font-size:17px;line-height:1.55;max-width:66ch}
+.honest strong{font-weight:700}
+
+/* projection */
+.project{background:var(--plate);border:1px solid var(--line);border-radius:16px;padding:20px 18px;display:flex;flex-direction:column;gap:18px}
+.project h2{font:700 23px/1.15 var(--din);letter-spacing:-.005em}
+.field label{display:block;font-weight:600;font-size:15px;margin-bottom:8px}
+.field-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=number]{font:700 24px/1 var(--din);color:var(--ink);font-variant-numeric:tabular-nums;width:calc(7ch + 30px);min-height:48px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:8px;background:var(--plate);-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.presets{display:flex;gap:6px;flex:1 1 240px}.presets .chip{flex:1 1 0}
+.chip{font-weight:600;font-size:15px;min-height:48px;padding:0 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--plate);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.stepper{display:inline-flex}
+.stepper button{width:48px;min-height:48px;font-size:22px;font-weight:600;line-height:1;border:1.5px solid var(--ink);background:var(--plate);color:var(--ink);cursor:pointer}
+.stepper button:first-child{border-radius:8px 0 0 8px}
+.stepper button:last-child{border-radius:0 8px 8px 0}
+.stepper input[type=number]{border-radius:0;border-left:0;border-right:0;width:calc(4ch + 26px);text-align:center}
+.pj-out{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px}
+.pj-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.pj-big b{font:700 52px/1 var(--din);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.pj-big span{font-size:16px;color:var(--ink-2)}
+.pj-line{font-size:17px;line-height:1.45;max-width:46ch}
+.pj-line strong{font-weight:700}
+.pj-note{font-size:14px;color:var(--ink-2);line-height:1.4}
+
+/* footer */
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 20px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-2)}
+.foot-meta{display:flex;flex-wrap:wrap;gap:4px 20px}
+.foot-meta b{color:var(--ink);font-weight:700}
+.foot-actions{display:flex;gap:8px;align-items:center}
+.btn{font-weight:600;font-size:15px;line-height:1;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn-primary{background:var(--ink);color:#fff}
+.btn-quiet{border-color:transparent;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;padding:0 10px}
+.btn[data-confirm]{background:var(--alert);border-color:var(--alert);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+@media (hover:hover){
+  .btn:not(.btn-primary):not([data-confirm]):hover,.chip:not([aria-pressed=true]):hover,.stepper button:hover{background:#EEF0ED}
+  .btn-primary:hover{background:#22345A}
+}
+:focus-visible{outline:2.5px solid var(--ink);outline-offset:3px}
+
+/* laptop / projector */
+@media (min-width:960px){
+  :root{--count-max:236px}
+  .wrap{padding:22px 32px 22px}
+  .top{grid-template-columns:auto 1fr auto;grid-template-areas:"brand tag status";gap:12px 28px;padding-bottom:20px}
+  .name{font-size:30px}
+  .mark{width:36px;height:36px}
+  .tagline{font-size:16px;padding-left:24px;border-left:1px solid var(--line)}
+  .grid{gap:20px 28px;grid-template-columns:minmax(0,1.5fr) minmax(380px,1fr);grid-template-rows:auto 1fr auto;grid-template-areas:"live read" "live proj" "honest proj"}
+  .live{padding:26px 32px 26px;grid-template-columns:minmax(0,1fr) 272px;grid-template-rows:auto auto 1fr;grid-template-areas:"count count" "spm tile" "recent tile";gap:18px 40px;align-items:end}
+  .live-label{font-size:17px}
+  .count{margin-top:12px}
+  .spm-block{align-self:start}
+  .spm b{font-size:56px}
+  .spm span{font-size:17px}
+  .source{font-size:15px}
+  .bars{height:96px}
+  .readings dl{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .readings dl>div{display:block;padding:12px 14px 14px;border-bottom:0;border-left:1px solid var(--line)}
+  .readings dl>div:first-child{border-left:0;padding-left:2px}
+  dd{font-size:36px;margin-top:6px}
+  .honest p{font-size:18px}
+  .project{padding:24px 26px}
+  .project h2{font-size:26px}
+}
+@media (min-width:960px) and (max-height:820px){:root{--count-max:200px}.bars{height:76px}}
+@media (prefers-reduced-motion:reduce){.status[data-state=connecting] .status-dot{animation:none}body[data-conn=lost] .live{transition:none}}
+</style>
+</head>
+<body data-conn="connecting">
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="7" fill="#15233A"/><g fill="#53688A"><circle cx="10" cy="10" r="3"/><circle cx="18" cy="10" r="3"/><circle cx="26" cy="10" r="3"/><circle cx="10" cy="18" r="3"/><circle cx="26" cy="18" r="3"/><circle cx="10" cy="26" r="3"/><circle cx="18" cy="26" r="3"/><circle cx="26" cy="26" r="3"/></g><circle cx="18" cy="18" r="3.4" fill="#FFC21A"/></svg>
+    <h1 class="name">StepTile</h1>
+  </div>
+  <p class="tagline">A sidewalk tile that lights itself and counts the people walking over it. No wiring, no batteries.</p>
+  <p class="status" id="status" data-state="connecting" role="status"><span class="status-dot" aria-hidden="true"></span><span id="statusText">Connecting to the tile</span></p>
+</header>
+
+<div class="banner" id="banner" hidden>
+  <p id="bannerText"></p>
+  <div class="banner-actions"><button type="button" class="btn btn-primary" id="usbBtn" hidden>Connect USB</button></div>
+</div>
+
+<main class="grid">
+  <section class="live" aria-label="Live from the tile">
+    <div class="count-block">
+      <h2 class="live-label">Steps counted</h2>
+      <p class="count" id="countBox"><span id="count">0</span></p>
+    </div>
+    <div class="tile-frame" aria-hidden="true"><div class="tile" id="tile"><div class="wash" id="wash"></div></div></div>
+    <div class="spm-block">
+      <p class="spm"><b id="spm">0</b><span>steps per minute</span></p>
+      <p class="source" id="source">Waiting for the first step</p>
+    </div>
+    <div class="recent">
+      <div class="recent-head"><span>Peak voltage of each recent step</span><b id="liveV"></b></div>
+      <div class="bars" id="bars">
+        <span class="scale" id="scale">10 V</span>
+        <div class="thresh" id="thresh"><span id="threshLabel">1.0 V step threshold</span></div>
+        <p class="bars-empty" id="barsEmpty">Step on the tile to see each pulse.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="readings" aria-label="Last step and totals">
+    <dl>
+      <div><dt>Last step peak</dt><dd id="peak">–</dd></div>
+      <div><dt>Last step energy</dt><dd id="energy">–</dd></div>
+      <div><dt>Energy collected</dt><dd id="total">0<small>mJ</small></dd></div>
+    </dl>
+  </section>
+
+  <section class="honest" aria-label="Reality check">
+    <p><strong>Reality check.</strong> <span id="reality"></span></p>
+  </section>
+
+  <section class="project" aria-labelledby="pjTitle">
+    <h2 id="pjTitle">One day at a busy location</h2>
+    <div class="field">
+      <label for="footfall">Daily footfall at this location</label>
+      <div class="field-row">
+        <input id="footfall" type="number" inputmode="numeric" min="0" step="1000" value="10000">
+        <div class="presets" role="group" aria-label="Footfall presets">
+          <button type="button" class="chip" data-v="1000">1,000</button>
+          <button type="button" class="chip" data-v="10000">10,000</button>
+          <button type="button" class="chip" data-v="50000">50,000</button>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="tiles">Tiles</label>
+      <div class="stepper">
+        <button type="button" id="tilesDown" aria-label="One tile fewer">&minus;</button>
+        <input id="tiles" type="number" inputmode="numeric" min="1" max="100000" value="1">
+        <button type="button" id="tilesUp" aria-label="One tile more">+</button>
+      </div>
+    </div>
+    <div class="pj-out" aria-live="polite">
+      <p class="pj-big"><b id="pjJ">30 J</b><span>per day, <span id="pjWh">0.0083 Wh</span></span></p>
+      <p class="pj-note" id="pjPerTile" hidden></p>
+      <p class="pj-line">Enough to run a 1 W LED marker light for <strong id="pjLight">30 seconds</strong> per day.</p>
+      <p class="pj-line">And it counted <strong id="pjPeople">10,000 people</strong> — useful data for planning sidewalks and transit.</p>
+      <p class="pj-note" id="pjBasis"></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="foot-meta"><span>StepTile · Hack the Ridge 2026</span><span>Mode <b id="modeLabel">WiFi</b></span><span id="uptime"></span></p>
+  <div class="foot-actions">
+    <button type="button" class="btn btn-quiet" id="simBtn">Test step</button>
+    <button type="button" class="btn" id="resetBtn">Reset count</button>
+  </div>
+</footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Reality-check physics: a 70 kg person dropping the tile's 18 mm travel.
+const MASS_KG = 70, G = 9.81, DROP_M = 0.018;
+const E_IN_J = MASS_KG * G * DROP_M;            // ≈ 12.4 J
+const FALLBACK_MJ = 3;                          // per step, until a real step is measured
+const POLL_MS = 150, RETRY_MS = 1000, TIMEOUT_MS = 1500, BAR_SLOTS = 32;
+
+const S = { count: 0, spm: 0, peak: null, energy: null, totalMJ: 0, avgMJ: null, liveV: null,
+            uptime: null, source: null, threshold: 1.0, peaks: [], lastStepAt: null };
+let mode = 'wifi', conn = 'connecting';
+
+const el = {};
+['count','countBox','spm','source','liveV','bars','scale','thresh','threshLabel','barsEmpty','peak','energy','total',
+ 'reality','footfall','tiles','tilesDown','tilesUp','pjJ','pjWh','pjPerTile','pjLight','pjPeople','pjBasis',
+ 'status','statusText','banner','bannerText','usbBtn','modeLabel','uptime','simBtn','resetBtn','tile','wash']
+ .forEach((k) => { el[k] = $(k); });
+
+// formatting
+const nf = new Intl.NumberFormat('en-US');
+const fmtInt = (n) => nf.format(Math.round(n));
+const sig = (x, n = 2) => x === 0 ? '0' : Number(x.toPrecision(n)).toLocaleString('en-US', { maximumSignificantDigits: n });
+const trim0 = (s) => s.replace(/\.0$/, '');
+const plural = (n, w) => n + ' ' + w + (n === '1' ? '' : 's');
+const num = (v, d = null) => { if (v === null || v === undefined || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
+function fmtV(v) { return v == null ? null : [v < 10 ? v.toFixed(2) : v.toFixed(1), 'V']; }
+function fmtMJ(mj) {
+  if (mj == null) return null;
+  if (mj === 0) return ['0', 'mJ'];
+  if (mj < 1000) return [mj < 10 ? mj.toFixed(2) : mj < 100 ? mj.toFixed(1) : String(Math.round(mj)), 'mJ'];
+  const j = mj / 1000;
+  return [j < 10 ? j.toFixed(2) : j < 100 ? j.toFixed(1) : fmtInt(j), 'J'];
+}
+function fmtJ(j) {
+  if (j <= 0) return '0 J';
+  if (j < 1) return Math.round(j * 1000) + ' mJ';
+  if (j < 10) return j.toFixed(1) + ' J';
+  if (j < 100000) return fmtInt(j) + ' J';
+  return fmtInt(j / 1000) + ' kJ';
+}
+function fmtWh(wh) { return (wh < 10 ? sig(wh, 2) : wh < 100 ? wh.toFixed(1) : fmtInt(wh)) + ' Wh'; }
+function fmtLight(j) {                     // a 1 W light uses 1 J per second
+  if (j < 1) return 'less than a second';
+  if (j < 90) return plural(String(Math.round(j)), 'second');
+  const m = j / 60;
+  if (m < 90) return plural(m < 10 ? trim0(m.toFixed(1)) : String(Math.round(m)), 'minute');
+  const h = m / 60;
+  if (h >= 24) return 'all 24 hours, with energy to spare';
+  return plural(h < 10 ? trim0(h.toFixed(1)) : String(Math.round(h)), 'hour');
+}
+function fmtDur(s) {
+  s = Math.max(0, Math.floor(s));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  if (h) return h + 'h ' + String(m).padStart(2, '0') + 'm';
+  if (m) return m + 'm ' + String(r).padStart(2, '0') + 's';
+  return r + 's';
+}
+function setText(node, t) { if (node.textContent !== t) node.textContent = t; }
+function setVal(node, pair) {
+  const key = pair ? pair.join(' ') : '–';
+  if (node.dataset.v === key) return;
+  node.dataset.v = key;
+  node.textContent = pair ? pair[0] : '–';
+  if (pair) { const u = document.createElement('small'); u.textContent = pair[1]; node.appendChild(u); }
+}
+
+// tile graphic
+const glows = [], dist = [];
+for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+  const d = document.createElement('i'); d.className = 'dot';
+  const g = document.createElement('b'); g.className = 'glow';
+  d.appendChild(g); el.tile.appendChild(d);
+  glows.push(g); dist.push(Math.hypot(r - 2, c - 2));
+}
+const bars = [];
+for (let i = 0; i < BAR_SLOTS; i++) { const b = document.createElement('div'); b.className = 'bar'; el.bars.appendChild(b); bars.push(b); }
+
+let anims = [];
+function flash() {
+  if (!el.tile.animate) return;
+  anims.forEach((a) => a.cancel()); anims = [];
+  const reduce = reduceMQ.matches;
+  if (!reduce) anims.push(el.tile.animate(
+    [{ transform: 'scale(1)' }, { transform: 'scale(.95)', offset: .22 }, { transform: 'scale(1)' }],
+    { duration: 480, easing: 'cubic-bezier(.3,.7,.2,1)' }));
+  glows.forEach((g, i) => anims.push(g.animate(
+    [{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: .9, offset: .4 }, { opacity: 0 }],
+    { duration: reduce ? 900 : 1300, delay: reduce ? 0 : dist[i] * 55, easing: 'ease-out' })));
+  anims.push(el.wash.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 0 }], { duration: 1100, easing: 'ease-out' }));
+  anims.push(el.count.animate([{ color: '#FFC21A' }, { color: '#FFC21A', offset: .25 }, { color: '#FFFFFF' }], { duration: 1100, easing: 'ease-out' }));
+  if (!reduce) anims.push(bars[BAR_SLOTS - 1].animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+}
+
+function renderBars() {
+  const n = S.peaks.length;
+  const top = Math.max(10, Math.ceil(Math.max(S.threshold || 0, ...S.peaks) / 5) * 5);
+  for (let i = 0; i < BAR_SLOTS; i++) {
+    const v = S.peaks[n - BAR_SLOTS + i];
+    bars[i].style.height = v == null ? '0' : 'max(3px,' + (Math.min(v, top) / top * 100).toFixed(1) + '%)';
+    bars[i].classList.toggle('is-new', v != null && i === BAR_SLOTS - 1);
+  }
+  setText(el.scale, top + ' V');
+  el.thresh.style.bottom = (Math.min(S.threshold || 0, top) / top * 100) + '%';
+  setText(el.threshLabel, (S.threshold || 0).toFixed(1) + ' V step threshold');
+  el.barsEmpty.hidden = n > 0;
+}
+
+function newStep(peak) {
+  S.lastStepAt = Date.now();
+  S.peaks.push(Number.isFinite(peak) ? peak : 0);
+  if (S.peaks.length > BAR_SLOTS) S.peaks.splice(0, S.peaks.length - BAR_SLOTS);
+  renderBars();
+  flash();
+}
+function clearHistory() { S.peaks = []; S.lastStepAt = null; renderBars(); }
+
+// big number fit
+let fitLen = -1;
+function fitCount(force) {
+  const len = el.count.textContent.length;
+  if (!force && len === fitLen) return;
+  fitLen = len;
+  el.count.style.fontSize = '';
+  const w = el.countBox.clientWidth, sw = el.count.offsetWidth;
+  if (sw > w && sw > 0) {
+    const max = parseFloat(getComputedStyle(el.count).fontSize);
+    el.count.style.fontSize = Math.floor(max * w / sw) + 'px';
+  }
+}
+let fitRaf = 0;
+addEventListener('resize', () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => fitCount(true)); });
+
+// render
+function sourceText() {
+  if (!S.count) return mode === 'usb' && conn !== 'live' ? 'Connect the tile to start counting' : 'Waiting for the first step';
+  const via = S.source === 'motor' ? 'sensed by the generator itself' : S.source === 'ir' ? 'sensed by the backup IR sensor' : '';
+  const ago = S.lastStepAt ? Math.round((Date.now() - S.lastStepAt) / 1000) : -1;
+  const when = ago < 0 ? '' : ago < 2 ? ' just now' : ' ' + fmtDur(ago) + ' ago';
+  return ago < 0 && !via ? 'Counting' : 'Last step' + when + (via ? (when ? ', ' : ' ') + via : '');
+}
+function renderReality() {
+  const ein = E_IN_J.toFixed(1);
+  let html = 'A ' + MASS_KG + ' kg person dropping ' + Math.round(DROP_M * 1000) + ' mm puts about <strong>' + ein + ' J</strong> into the tile. ';
+  if (S.avgMJ != null) {
+    const pct = S.avgMJ / 1000 / E_IN_J * 100;
+    html += 'This tile captures roughly <strong>' + fmtMJ(S.avgMJ).join(' ') + '</strong> of it per step, about ' + sig(pct, 2) + '%. ';
+  } else {
+    html += 'A tile like this captures only a few millijoules of it per step; the measured figure appears here after the first step. ';
+  }
+  html += 'That is enough to flash its own LEDs, not to run the step counter, which is on USB power in this prototype.';
+  if (el.reality.dataset.h !== html) { el.reality.dataset.h = html; el.reality.innerHTML = html; }
+}
+function clampInt(v, lo, hi, d) { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; }
+function renderProjection() {
+  const ff = clampInt(el.footfall.value, 0, 100000000, 0);
+  const tiles = clampInt(el.tiles.value, 1, 100000, 1);
+  const mj = S.avgMJ != null ? S.avgMJ : FALLBACK_MJ;
+  const perTileJ = mj * ff / 1000, j = perTileJ * tiles;
+  setText(el.pjJ, fmtJ(j));
+  setText(el.pjWh, fmtWh(j / 3600));
+  setText(el.pjLight, fmtLight(j));
+  setText(el.pjPeople, fmtInt(ff) + (ff === 1 ? ' person' : ' people'));
+  el.pjPerTile.hidden = tiles < 2;
+  if (tiles > 1) setText(el.pjPerTile, fmtJ(perTileJ) + ' from each of ' + fmtInt(tiles) + ' tiles');
+  setText(el.pjBasis, S.avgMJ != null
+    ? 'Based on ' + fmtMJ(mj).join(' ') + ' per step, the average measured so far.'
+    : S.count > 0 ? 'No generator energy measured yet, so this assumes 3 mJ per step.'
+                  : 'Assumes 3 mJ per step until the first step is measured.');
+  document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(Number(c.dataset.v) === ff)));
+}
+function renderUptime() {
+  let t = '';
+  if (mode === 'wifi' && S.uptime != null) t = 'Tile up ' + fmtDur(S.uptime);
+  else if (mode === 'usb' && usb.since) t = 'Connected ' + fmtDur((Date.now() - usb.since) / 1000);
+  else if (mode === 'demo') t = 'Running ' + fmtDur((Date.now() - L.t0) / 1000);
+  setText(el.uptime, t);
+}
+function render() {
+  setText(el.count, fmtInt(S.count)); fitCount();
+  setText(el.spm, fmtInt(S.spm));
+  setText(el.source, sourceText());
+  setVal(el.peak, fmtV(S.peak));
+  setVal(el.energy, fmtMJ(S.energy));
+  setVal(el.total, fmtMJ(S.totalMJ || 0));
+  setText(el.liveV, S.liveV == null ? '' : 'Now ' + S.liveV.toFixed(2) + ' V');
+  renderReality(); renderProjection(); renderUptime();
+}
+
+// connection status + banner
+const STATUS = {
+  wifi: { connecting: 'Connecting to the tile', live: 'Live over WiFi', lost: 'No signal' },
+  usb:  { connecting: 'USB not connected', live: 'Live over USB', lost: 'USB disconnected' },
+  demo: { demo: 'Demo data' }
+};
+function setConn(state) {
+  conn = state;
+  el.status.dataset.state = state;
+  setText(el.statusText, (STATUS[mode] && STATUS[mode][state]) || state);
+  document.body.dataset.conn = state;
+  setText(el.modeLabel, mode === 'wifi' ? 'WiFi' : mode === 'usb' ? 'USB' : 'Demo');
+}
+function banner(kind, html, btnLabel) {
+  if (!kind) { el.banner.hidden = true; return; }
+  el.banner.hidden = false; el.banner.dataset.kind = kind;
+  el.bannerText.innerHTML = html;
+  el.usbBtn.hidden = !btnLabel;
+  if (btnLabel) el.usbBtn.textContent = btnLabel;
+}
+let noticeTimer = 0;
+function notice(msg) {
+  clearTimeout(noticeTimer);
+  banner('alert', '<strong>' + msg + '</strong>');
+  noticeTimer = setTimeout(() => { if (mode === 'wifi' && conn === 'live') banner(null); }, 4000);
+}
+
+// mode 1: WiFi (served by the ESP32)
+const wifi = { prev: null, fails: 0, timer: 0, inflight: false };
+const hasSerial = 'serial' in navigator;
+const looksMobile = matchMedia('(pointer: coarse)').matches;
+function applyState(j) {
+  const c = Math.max(0, Math.round(num(j.count, 0)));
+  if (wifi.prev === null) { if (c > 0 && !S.peaks.length) { S.peaks.push(num(j.last_peak_v, 0)); renderBars(); } }
+  else if (c > wifi.prev) newStep(num(j.last_peak_v, 0));
+  else if (c < wifi.prev) clearHistory();
+  wifi.prev = c;
+  S.count = c;
+  S.spm = Math.max(0, Math.round(num(j.spm, 0)));
+  S.peak = c > 0 ? num(j.last_peak_v) : null;
+  S.energy = c > 0 ? num(j.last_energy_mj) : null;
+  S.totalMJ = Math.max(0, num(j.total_energy_mj, 0));
+  S.avgMJ = c > 0 && S.totalMJ > 0 ? S.totalMJ / c : null;
+  S.liveV = num(j.live_v);
+  S.uptime = num(j.uptime_s);
+  S.source = typeof j.source === 'string' ? j.source : null;
+  const th = num(j.threshold_v);
+  if (th !== null && th !== S.threshold) { S.threshold = th; renderBars(); }
+  render();
+}
+async function poll() {
+  wifi.timer = 0;
+  if (mode !== 'wifi' || wifi.inflight) return;
+  wifi.inflight = true;
+  const t0 = performance.now();
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetch('/api/state', { cache: 'no-store', signal: ctrl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (mode !== 'wifi') return;
+    applyState(j);
+    wifi.fails = 0;
+    if (conn !== 'live') { setConn('live'); banner(null); }
+  } catch (e) {
+    if (mode !== 'wifi') return;
+    wifi.fails++;
+    if (wifi.fails >= 2 && conn !== 'lost') {
+      setConn('lost');
+      banner('alert', '<strong>No signal from the tile.</strong> Retrying every second. Check that this device is on the StepTile WiFi network.',
+             hasSerial && !looksMobile ? 'Use USB instead' : null);
+    }
+  } finally {
+    clearTimeout(to);
+    wifi.inflight = false;
+  }
+  if (mode === 'wifi' && !document.hidden)
+    wifi.timer = setTimeout(poll, wifi.fails ? RETRY_MS : Math.max(0, POLL_MS - (performance.now() - t0)));
+}
+document.addEventListener('visibilitychange', () => {
+  if (mode === 'wifi' && !document.hidden && !wifi.timer && !wifi.inflight) poll();
+});
+async function post(path) {
+  const r = await fetch(path, { method: 'POST', cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+}
+function startWifi() { mode = 'wifi'; setConn('connecting'); render(); poll(); }
+
+// shared local engine (USB + demo)
+const L = { times: [], eSteps: 0, t0: Date.now() };
+function localSpm() { const cut = Date.now() - 60000; while (L.times.length && L.times[0] < cut) L.times.shift(); S.spm = L.times.length; }
+function localStep(peak, energyMJ, count) {
+  S.count = count != null ? count : S.count + 1;
+  L.times.push(Date.now());
+  S.peak = Number.isFinite(peak) ? peak : null;
+  S.energy = Number.isFinite(energyMJ) ? energyMJ : null;
+  if (S.energy != null) { S.totalMJ += S.energy; L.eSteps++; }
+  S.avgMJ = L.eSteps && S.totalMJ > 0 ? S.totalMJ / L.eSteps : null;
+  localSpm();
+  newStep(S.peak);
+  render();
+}
+function localReset() {
+  S.count = 0; S.spm = 0; S.totalMJ = 0; S.peak = S.energy = S.avgMJ = null;
+  L.times = []; L.eSteps = 0;
+  usb.base = usb.lastEsp == null ? 0 : usb.lastEsp; usb.fakes = 0;
+  clearHistory(); render();
+}
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// mode 2: USB (Web Serial, 115200 baud)
+const usb = { port: null, reader: null, lastEsp: null, base: 0, fakes: 0, since: 0, version: '' };
+
+// One line per step: STEP,<count>,<peak_volts>,<energy_mJ>. Boot: HELLO,steptile,<version>. Anything else is ignored.
+function parseLine(line) {
+  const s = String(line).trim();
+  if (!s) return null;
+  const f = s.split(',').map((x) => x.trim());
+  if (f[0] === 'STEP' && f.length >= 3) {
+    const count = Number(f[1]), peak = Number(f[2]);
+    const energy = f.length >= 4 && f[3] !== '' ? Number(f[3]) : NaN;
+    if (f[1] === '' || !Number.isInteger(count) || count < 0 || f[2] === '' || !Number.isFinite(peak)) return null;
+    return { type: 'step', count, peak, energy: Number.isFinite(energy) ? energy : null };
+  }
+  if (f[0] === 'HELLO' && f[1] === 'steptile') return { type: 'hello', version: f[2] || '' };
+  return null;
+}
+function lineSplitter(onLine) {
+  let buf = '';
+  return (chunk) => {
+    buf += chunk;
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) { onLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+    if (buf.length > 1024) buf = '';
+  };
+}
+function handleLine(line) {
+  const m = parseLine(line);
+  if (!m) return;
+  if (m.type === 'hello') {               // the tile (re)booted: its count starts again
+    usb.version = m.version; usb.lastEsp = 0; localReset();
+    if (conn === 'live') setText(el.statusText, 'Live over USB' + (m.version ? ', firmware ' + m.version : ''));
+    return;
+  }
+  if (usb.lastEsp !== null && m.count < usb.lastEsp) { usb.lastEsp = 0; localReset(); }
+  usb.lastEsp = m.count;
+  localStep(m.peak, m.energy == null ? NaN : m.energy, Math.max(0, m.count - usb.base + usb.fakes));
+}
+function usbBanner(state) {
+  if (state === 'unsupported') banner('alert', '<strong>This browser can’t open USB ports.</strong> Use Chrome or Edge on a laptop, or join the StepTile WiFi network and open 192.168.4.1. You can also <a href="?demo=1">watch it with simulated steps</a>.');
+  else if (state === 'lost') banner('alert', '<strong>USB disconnected.</strong> Plug the cable back in and it reconnects by itself, or choose the port again.', 'Reconnect USB');
+  else if (state === 'idle') banner('info', '<strong>Plug the tile into this laptop</strong>, then connect to read its steps over the USB cable.', 'Connect USB');
+  else banner(null);
+}
+async function usbOpen(port) {
+  if (usb.port) return;
+  usb.port = port;
+  try { await port.open({ baudRate: 115200 }); }
+  catch (e) {
+    if (!/already open/i.test(e.message || '')) {
+      usb.port = null;
+      banner('alert', '<strong>Couldn’t open the USB port.</strong> Close any serial monitor (Arduino IDE) using it, then try again.', 'Connect USB');
+      return;
+    }
+  }
+  usb.lastEsp = null; usb.base = 0; usb.fakes = 0; usb.since = Date.now();
+  setConn('live'); usbBanner(null); render();
+  const feed = lineSplitter(handleLine);
+  const dec = new TextDecoderStream();
+  const piped = port.readable.pipeTo(dec.writable).catch(() => {});
+  usb.reader = dec.readable.getReader();
+  try {
+    for (;;) { const { value, done } = await usb.reader.read(); if (done) break; if (value) feed(value); }
+  } catch (e) { /* cable pulled or port lost */ }
+  finally { try { usb.reader.releaseLock(); } catch (e) {} }
+  await piped;
+  try { await port.close(); } catch (e) {}
+  usb.reader = null; usb.port = null; usb.since = 0;
+  if (mode === 'usb') { setConn('lost'); usbBanner('lost'); render(); }
+}
+async function usbConnectClick() {
+  if (!hasSerial) { usbBanner('unsupported'); return; }
+  let port;
+  try { port = await navigator.serial.requestPort(); } catch (e) { return; }   // picker cancelled
+  if (mode !== 'usb') switchToUsb();
+  usbOpen(port);
+}
+function switchToUsb() {
+  mode = 'usb'; clearTimeout(wifi.timer); wifi.timer = 0;
+  S.uptime = null; S.liveV = null; S.source = null; localReset();
+  setConn('connecting');
+}
+function startUsb() {
+  mode = 'usb'; setConn('connecting'); render();
+  if (!hasSerial) { usbBanner('unsupported'); return; }
+  usbBanner('idle');
+  navigator.serial.getPorts().then((ports) => { if (ports.length === 1 && !usb.port) usbOpen(ports[0]); }).catch(() => {});
+}
+if (hasSerial) navigator.serial.addEventListener('connect', (e) => { if (mode === 'usb' && !usb.port) usbOpen(e.target); });
+
+// mode 3: demo (?demo=1)
+let demoLive = null;
+function demoStep() {
+  const p = rand(2, 9);
+  demoLive = { peak: p, t: performance.now() };
+  localStep(p, rand(0.5, 6));
+}
+function demoLoop() { demoStep(); setTimeout(demoLoop, rand(600, 3000)); }
+function startDemo() {
+  mode = 'demo';
+  const seed = clampInt(qs.get('start') || 0, 0, 1000000, 0);   // optional: ?demo=1&start=1284 to begin mid-session
+  if (seed) {
+    let total = 0;
+    for (let i = 0; i < seed; i++) total += rand(0.5, 6);
+    S.count = seed; S.totalMJ = total; L.eSteps = seed; S.avgMJ = total / seed;
+    const now = Date.now();
+    for (let i = Math.min(seed, 14); i > 0; i--) L.times.push(now - i * 4000);
+    for (let i = 0; i < Math.min(seed, BAR_SLOTS); i++) S.peaks.push(rand(2, 9));
+    S.peak = S.peaks[S.peaks.length - 1]; S.energy = rand(0.5, 6); S.lastStepAt = now - 1500;
+    localSpm();
+  }
+  S.liveV = 0.01;
+  setConn('demo'); renderBars(); render();
+  setTimeout(demoLoop, 900);
+  setInterval(() => {
+    const v = demoLive ? demoLive.peak * Math.exp(-(performance.now() - demoLive.t) / 90) : 0;
+    S.liveV = Math.max(v, 0) + Math.random() * 0.02;
+    setText(el.liveV, 'Now ' + S.liveV.toFixed(2) + ' V');
+  }, 150);
+}
+
+// controls
+let resetArm = 0;
+el.resetBtn.addEventListener('click', async () => {
+  if (!resetArm) {                         // two presses, so nobody resets mid-demo by accident
+    el.resetBtn.dataset.confirm = '1'; el.resetBtn.textContent = 'Confirm reset';
+    resetArm = setTimeout(disarm, 3000);
+    return;
+  }
+  disarm();
+  if (mode === 'wifi') {
+    try { await post('/api/reset'); wifi.prev = null; clearHistory(); poll(); }
+    catch (e) { notice('Reset failed: no connection to the tile.'); }
+  } else localReset();
+});
+function disarm() { clearTimeout(resetArm); resetArm = 0; delete el.resetBtn.dataset.confirm; el.resetBtn.textContent = 'Reset count'; }
+el.simBtn.addEventListener('click', async () => {
+  if (mode === 'wifi') { try { await post('/api/sim'); } catch (e) { notice('Test step failed: no connection to the tile.'); } }
+  else if (mode === 'demo') demoStep();
+  else { usb.fakes++; localStep(rand(2, 9), NaN); }   // local only; adds no energy to the totals
+});
+el.usbBtn.addEventListener('click', usbConnectClick);
+el.footfall.addEventListener('input', renderProjection);
+el.tiles.addEventListener('input', renderProjection);
+el.footfall.addEventListener('change', () => { el.footfall.value = clampInt(el.footfall.value, 0, 100000000, 0); renderProjection(); });
+el.tiles.addEventListener('change', () => { el.tiles.value = clampInt(el.tiles.value, 1, 100000, 1); renderProjection(); });
+document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => { el.footfall.value = c.dataset.v; renderProjection(); }));
+const bumpTiles = (d) => { el.tiles.value = clampInt(Number(el.tiles.value) + d, 1, 100000, 1); renderProjection(); };
+el.tilesDown.addEventListener('click', () => bumpTiles(-1));
+el.tilesUp.addEventListener('click', () => bumpTiles(1));
+
+setInterval(() => { if (mode !== 'wifi') localSpm(); render(); }, 1000);
+
+// boot
+const demoOn = qs.has('demo') && qs.get('demo') !== '0';
+if (demoOn) startDemo();
+else if (location.protocol === 'file:' || qs.has('usb')) startUsb();
+else startWifi();
+renderBars();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCount(true));
+
+// test hooks (browser console)
+function selfTest() {
+  const results = [];
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const check = (name, got, want) => results.push({ name, pass: eq(got, want), got, want });
+  check('basic STEP', parseLine('STEP,12,6.42,3.10'), { type: 'step', count: 12, peak: 6.42, energy: 3.1 });
+  check('CRLF', parseLine('STEP,12,6.42,3.10\r'), { type: 'step', count: 12, peak: 6.42, energy: 3.1 });
+  check('spaces', parseLine('  STEP, 1, 0.98, 0.00 '), { type: 'step', count: 1, peak: 0.98, energy: 0 });
+  check('no energy field', parseLine('STEP,7,5.5'), { type: 'step', count: 7, peak: 5.5, energy: null });
+  check('HELLO', parseLine('HELLO,steptile,1.2.0'), { type: 'hello', version: '1.2.0' });
+  ['ADC,1234', 'STEP,abc,1,2', 'STEP,3', 'STEP,,1,2', 'STEP,-1,2,3', 'STEP,1.5,2,3', 'step,1,2,3', 'HELLO,other,1', '', 'debug: STEP,1,2,3']
+    .forEach((l) => check('ignore ' + JSON.stringify(l), parseLine(l), null));
+  const got = [];
+  const feed = lineSplitter((l) => { const m = parseLine(l); if (m) got.push(m); });
+  ['HELLO,stept', 'ile,1.0\r\nSTE', 'P,1,2.50,1.20\r\nnoise line\nSTEP,2,', '3.75,2.40\n', 'STEP,3,4.0,2.0'].forEach(feed);
+  check('chunked stream', got, [{ type: 'hello', version: '1.0' }, { type: 'step', count: 1, peak: 2.5, energy: 1.2 },
+                                { type: 'step', count: 2, peak: 3.75, energy: 2.4 }]);
+  return { pass: results.every((r) => r.pass), passed: results.filter((r) => r.pass).length, total: results.length,
+           failures: results.filter((r) => !r.pass) };
+}
+// Push raw serial text through the real USB handler (only in USB mode, e.g. ?usb=1).
+function feedSerial(text) {
+  if (mode !== 'usb') return 'not in USB mode; open with ?usb=1';
+  if (conn !== 'live') { usb.since = Date.now(); setConn('live'); usbBanner(null); }
+  lineSplitter(handleLine)(text);
+  return { count: S.count, spm: S.spm, peak: S.peak, energy: S.energy, totalMJ: S.totalMJ, avgMJ: S.avgMJ };
+}
+window.stepTile = { parseLine, selfTest, feedSerial, state: S, get mode() { return mode; } };
+})();
+</script>
+</body>
+</html>
