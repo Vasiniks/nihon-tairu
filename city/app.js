@@ -3,10 +3,23 @@ import * as S from './sim.js';
 
 const $ = s => document.querySelector(s);
 const qs = new URLSearchParams(location.search);
-const SCREEN = qs.has('screen'), HOST = SCREEN || qs.has('host');
+const SCREEN = qs.has('screen');
+// host key: ?host=<key> saves it in this browser (so the booth device keeps it); ?host=off forgets it.
+// Host controls show only with a key, and every speed and reset message carries it. The public booth
+// URL (?screen=1) without a key shows no host controls.
+const HOSTKEY = (() => {
+  const q = (qs.get('host') || '').trim();
+  try {
+    if (q === 'off') { localStorage.removeItem('nt-city-host'); return ''; }
+    if (q) localStorage.setItem('nt-city-host', q);
+    return q || localStorage.getItem('nt-city-host') || '';
+  } catch { return q === 'off' ? '' : q; }
+})();
+const HOST = !!HOSTKEY;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const WIDE = matchMedia('(min-width: 901px)');
 if (SCREEN) document.body.classList.add('screen');
+if (HOST) document.body.classList.add('host');
 const W = S.buildWorld();
 const TAU = Math.PI * 2;
 const PITS = W.pits || W.trees.map(t => ({ x: t.x - 0.7, y: t.y - 0.6, w: 1.4, h: 1.2 }));
@@ -152,35 +165,108 @@ function myStep(ms, fx, fy) {
   const [q, r] = S.hexAt(fx, fy), k = q + ',' + r, prev = lastPress.get(k), [x, y] = S.hexCenter(q, r);
   // someone else pressed this exact tile a moment ago: it's already down, so it counts once
   if (prev && prev.by !== 'me' && ms - prev.t < S.LOCKOUT_MS) { T.me.shared++; rings.push({ x, y, t: ms, shared: true }); return; }
-  const mj = S.stepMJ(Math.random());
-  T.me.steps++; T.me.mj += mj;
+  const mj = Math.round(S.stepMJ(Math.random()) * 10) / 10; // the server keeps 0.1 mJ, so the counter matches it
   mine.set(k, { t: ms, x, y }); lastPress.set(k, { t: ms, by: 'me' }); bump(k, x, y);
   rings.push({ x, y, t: ms }); pops.push({ x, y, t: ms, txt: `+${Math.round(mj)} mJ`, dx: me.foot ? 16 : -16 });
   if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(6);
-  if (online) send({ t: 'step', cell: k, mj: Math.round(mj * 10) / 10 });
+  pending.push({ cell: k, mj, t: Date.now(), sent: 0 });
+  if (pending.length > 300) { const d = pending.shift(); carry.steps++; carry.mj += d.mj; } // the counter keeps it
+  showMe();
+  if (online) flushSteps();
   else { T.people.steps++; T.people.mj += mj; addPower(ms, mj); }
 }
 
+// ---- my steps: kept until the server echoes them back ------------------------------------------
+// Every step waits in `pending` until the server's 'steps' broadcast echoes it (our id, same cell).
+// Offline steps wait there too (at most 300; at the next welcome, any older than 60 s are dropped);
+// after a welcome they go again, paced under the relay's 6 steps/s. "You" shows the server's total
+// plus the pending steps, and never runs backwards within a day (`carry` holds anything dropped).
+const pending = [], srv = { steps: 0, mj: 0, known: false }, carry = { steps: 0, mj: 0 }, bucket = { n: 5, t: 0 };
+function showMe() {
+  let s = srv.steps + carry.steps + pending.length, j = srv.mj + carry.mj;
+  for (const p of pending) j += p.mj;
+  if (s < T.me.steps) { carry.steps += T.me.steps - s; s = T.me.steps; }
+  if (j < T.me.mj - 1e-6) { carry.mj += T.me.mj - j; j = T.me.mj; }
+  T.me.steps = s; T.me.mj = j;
+}
+// at most 5 steps/s (burst 5): fresh steps first, since they light tiles for everyone, then the backlog
+function flushSteps() {
+  if (!online || !ws || ws.readyState !== 1) return;
+  const now = Date.now();
+  bucket.n = Math.min(5, bucket.n + (now - bucket.t) / 200); bucket.t = now;
+  for (const fresh of [true, false]) for (const p of pending) {
+    if (bucket.n < 1) return;
+    if (p.sent || (fresh && now - p.t > 1500)) continue;
+    send({ t: 'step', cell: p.cell, mj: p.mj }); p.sent = now; bucket.n--;
+  }
+}
+setInterval(flushSteps, 100);
+// the server echoed one of our steps: it's counted
+function acked(cell) {
+  const i = pending.findIndex(p => p.sent && p.cell === cell);
+  if (i < 0) return;
+  const [p] = pending.splice(i, 1); srv.steps++; srv.mj += p.mj;
+}
+function welcomeMe(m, prevId) {
+  if (srv.known && m.id === prevId) {
+    // steps sent on the last socket that the server counted but never echoed are already in its total
+    let extra = m.steps - srv.steps;
+    for (let i = 0; i < pending.length && extra > 0;) if (pending[i].sent) { pending.splice(i, 1); extra--; } else i++;
+  } else { carry.steps = carry.mj = 0; T.me.steps = T.me.mj = 0; } // first welcome, or a new player
+  const old = Date.now() - 60000;
+  for (let i = pending.length - 1; i >= 0; i--) {
+    const p = pending[i];
+    if (p.t < old) { pending.splice(i, 1); carry.steps++; carry.mj += p.mj; } else p.sent = 0; // the rest go again
+  }
+  srv.steps = m.steps; srv.mj = m.mj || 0; srv.known = true;
+  showMe();
+}
+
 // ---- network ---------------------------------------------------------------------------------
+// One live socket at a time. The Vercel relay closes each socket with code 4000 ('rotate') before its
+// 300 s cutoff: reconnect at once. Any other close waits 1.5 s. A watchdog drops a socket that gets no
+// welcome within 8 s of opening, or, once welcomed, hears nothing for 3 s (state comes at least once a
+// second; past Vercel's cutoff a socket can stay OPEN but silent for 10-15 s).
 let ws = null, others = new Map(), board = [], onlineCount = 0, pingTimer = null, lastPeopleMJ = null;
+let retryT = 0, lastMsg = 0, openedAt = 0, startedAt = 0, welcomed = false;
 const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
 function connect() {
   if (qs.has('solo') || location.protocol === 'file:') return;
+  clearTimeout(retryT); retryT = 0;
+  if (ws) return; // already connecting or connected
   const url = qs.get('relay') || (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
-  try { ws = new WebSocket(url); } catch { return; }
-  ws.onopen = () => {
+  let s;
+  try { s = new WebSocket(url); } catch { retry(1500); return; }
+  ws = s; welcomed = false; openedAt = 0; startedAt = lastMsg = Date.now();
+  s.onopen = () => {
+    if (ws !== s) return;
+    openedAt = lastMsg = Date.now();
     // the booth only watches: the server adds no player for it and doesn't count it
     send(SCREEN ? { t: 'hello', watch: true } : { t: 'hello', name: me.name, color: '', pid: me.id });
     clearInterval(pingTimer); ping(); pingTimer = setInterval(ping, 5000);
   };
-  ws.onmessage = ev => { try { handle(JSON.parse(ev.data)); } catch (err) { console.warn(err); } };
-  ws.onclose = () => { online = false; setTimeout(connect, 3000); };
+  s.onmessage = ev => { if (ws !== s) return; lastMsg = Date.now(); try { handle(JSON.parse(ev.data)); } catch (err) { console.warn(err); } };
+  // a socket that rotates within 5 s of opening waits too, so a relay that keeps closing can't spin us
+  s.onclose = ev => { if (ws !== s) return; dropSocket(); retry(ev.code === 4000 && Date.now() - startedAt > 5000 ? 0 : 1500); };
 }
+function dropSocket() {
+  const s = ws; ws = null; online = false; welcomed = false; clearInterval(pingTimer);
+  if (s) { s.onopen = s.onmessage = s.onclose = null; try { s.close(); } catch {} }
+}
+function retry(ms) { if (!retryT) retryT = setTimeout(() => { retryT = 0; connect(); }, ms); }
+setInterval(() => {
+  if (!ws) return;
+  const now = Date.now(), st = ws.readyState;
+  const stale = st === 0 ? now - startedAt > 8000 : st === 1 ? (welcomed ? now - lastMsg > 3000 : now - openedAt > 8000) : now - lastMsg > 3000;
+  if (stale) { dropSocket(); retry(0); }
+}, 500);
+addEventListener('online', () => { if (!ws) connect(); });
 const ping = () => send({ t: 'ping', c: Date.now() });
 function handle(m) {
   const ms = nowMs();
   if (m.t === 'welcome') {
-    online = true;
+    online = true; welcomed = true;
+    const prevId = me.id;
     if (!SCREEN && m.id) {
       me.id = m.id; sessionStorage.setItem('nt-city-pid', m.id); if (PRIMARY) { localStorage.setItem('nt-city-pid', m.id); claimTab(); }
       me.name = m.name ?? me.name; syncMe();
@@ -188,7 +274,8 @@ function handle(m) {
     }
     if (m.seed !== seed) { seed = m.seed; bots = new S.Bots(W, seed, simAt); }
     offset = m.now - Date.now(); setClock(m.clock);
-    if (!SCREEN && typeof m.steps === 'number') { T.me.steps = m.steps; T.me.mj = m.mj || 0; }
+    if (!SCREEN && typeof m.steps === 'number') welcomeMe(m, prevId);
+    bucket.n = 5; bucket.t = Date.now(); flushSteps(); // then the rest of the backlog at 5/s
     lastPeopleMJ = null;
   } else if (m.t === 'pong') {
     const rtt = Date.now() - m.c, off = m.now - (m.c + rtt / 2);
@@ -196,11 +283,16 @@ function handle(m) {
   } else if (m.t === 'clock') setClock(m.clock);
   else if (m.t === 'reset') {
     T.me = { steps: 0, mj: 0, shared: 0 }; T.people = { steps: 0, mj: 0 };
+    pending.length = 0; srv.steps = srv.mj = 0; carry.steps = carry.mj = 0;
     lit.clear(); mine.clear(); lastPress.clear(); heat.clear(); rings.length = 0; pops.length = 0; lastPeopleMJ = null; setClock(m.clock);
   } else if (m.t === 'state') {
     onlineCount = m.online;
     if (lastPeopleMJ != null && m.people.mj > lastPeopleMJ) addPower(ms, m.people.mj - lastPeopleMJ);
-    lastPeopleMJ = m.people.mj; T.people = m.people; board = m.board;
+    lastPeopleMJ = m.people.mj; board = m.board;
+    // our steps not yet re-sent after a reconnect still count here, so the players' total doesn't dip
+    let ps = m.people.steps, pj = m.people.mj;
+    for (const p of pending) if (!p.sent) { ps++; pj += p.mj; }
+    T.people = { steps: ps, mj: pj };
     const seen = new Set();
     for (const [id, name, , x, y] of m.players) {
       if (id === me.id) continue;
@@ -211,7 +303,7 @@ function handle(m) {
     }
     for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
   } else if (m.t === 'steps') {
-    for (const [key, , id] of m.list) { if (id === me.id) continue; const [q, r] = key.split(',').map(Number); if (Number.isFinite(q) && Number.isFinite(r)) press(q, r, 'o', id, ms); }
+    for (const [key, , id] of m.list) { if (me.id && id === me.id) { acked(key); continue; } const [q, r] = key.split(',').map(Number); if (Number.isFinite(q) && Number.isFinite(r)) press(q, r, 'o', id, ms); }
   }
 }
 
@@ -477,6 +569,7 @@ function frame(perf) {
 
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1;
   streetSign();
+  tags.length = 0;
   for (const o of others.values()) nameTag(o.x, o.y, o.name || '', false);
   // your tag steps back while you walk, so the rising "+N mJ" reads clean
   if (!SCREEN) { ctx.globalAlpha = 1 - me.walk; nameTag(me.x, me.y, me.name ? `${me.name}（あなた）` : 'あなた', true); ctx.globalAlpha = 1; }
@@ -767,11 +860,16 @@ function streetSign() {
   ctx.globalAlpha = 1;
 }
 // glass plate with a 2px top bar and a 1px stem down to the head
+const tags = []; // this frame's tag boxes: [x, y, w]
 function nameTag(x, y, text, you) {
   const [px, py] = toScreen(x, y), sx = Math.round(px), sy = Math.round(py);
   if (sx < -80 || sx > CW + 80 || sy < -40 || sy > CH + 40) return;
   ctx.font = `500 13px ${GOTHIC}`;
-  const w = Math.ceil(ctx.measureText(text).width) + 16, h = 22, bx = sx - Math.round(w / 2), by = sy - Math.round(0.45 * cam.s) - 12 - h;
+  const w = Math.ceil(ctx.measureText(text).width) + 16, h = 22, bx = sx - Math.round(w / 2);
+  let by = sy - Math.round(0.45 * cam.s) - 12 - h;
+  // players standing close: lift this tag above any tag already drawn there this frame
+  for (let i = 0, hit; i < 8 && (hit = tags.find(r => bx < r[0] + r[2] + 2 && bx + w + 2 > r[0] && by < r[1] + h + 2 && by + h + 2 > r[1])); i++) by = hit[1] - h - 3;
+  tags.push([bx, by, w]);
   ctx.fillStyle = 'rgba(34,31,27,.45)'; ctx.fillRect(sx, by + h, 1, Math.max(0, sy - Math.round(0.2 * cam.s) - by - h));
   ctx.save(); ctx.beginPath(); ctx.roundRect(bx, by, w, h, 4); ctx.fillStyle = 'rgba(250,247,240,.95)'; ctx.fill(); ctx.clip();
   ctx.fillStyle = you ? C.you : C.ink; ctx.fillRect(bx, by, w, 2); ctx.restore();
@@ -862,13 +960,13 @@ if (HOST) {
   $('#hostsec').hidden = false;
   document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
     const speed = +b.dataset.speed;
-    if (online) send({ t: 'speed', speed }); else setClock({ simAnchor: simAt(nowMs() / 1000), realAnchor: nowMs(), speed });
+    if (online) send({ t: 'speed', speed, key: HOSTKEY }); else setClock({ simAnchor: simAt(nowMs() / 1000), realAnchor: nowMs(), speed });
   });
   let armed = 0;
   $('#b-reset').onclick = e => {
     if (Date.now() - armed > 3000) { armed = Date.now(); e.target.textContent = 'Press again'; setTimeout(() => (e.target.textContent = 'Reset day'), 3000); return; }
     armed = 0; e.target.textContent = 'Reset day';
-    if (online) send({ t: 'reset' }); else handle({ t: 'reset', clock: { simAnchor: 11 * 3600, realAnchor: nowMs(), speed: S.SPEED_DEFAULT } });
+    if (online) send({ t: 'reset', key: HOSTKEY }); else handle({ t: 'reset', clock: { simAnchor: 11 * 3600, realAnchor: nowMs(), speed: S.SPEED_DEFAULT } });
   };
 }
 if (SCREEN) {
@@ -888,4 +986,5 @@ resize();
 connect();
 setInterval(panel, 250); panel();
 requestAnimationFrame(frame);
-window.cityTest = { W, T, me, cam, routeTo, setClock, setSheet, get clock() { return clock; }, get bots() { return bots; }, simAt, nowMs };
+window.cityTest = { W, T, me, cam, routeTo, setClock, setSheet, get clock() { return clock; }, get bots() { return bots; }, simAt, nowMs,
+  get ws() { return ws; }, get online() { return online; }, pending, srv, carry, HOST };

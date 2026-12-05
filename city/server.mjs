@@ -16,6 +16,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 8770;
 const DATA_DIR = process.env.CITY_DATA ? path.resolve(process.env.CITY_DATA) : path.join(ROOT, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
+const HOST_KEY = process.env.CITY_HOST_KEY || ''; // set it to require {key} on speed and reset
 
 const PALETTE = ['#C73E2B', '#2E4A7A', '#3F8F68', '#2C8C9C', '#6E4A8E', '#B5495B', '#6C6A2D', '#8F3B2B'];
 const BLOCK = ['fuck', 'shit', 'bitch', 'cunt', 'dick', 'cock', 'pussy', 'asshole', 'bastard', 'slut', 'whore', 'nigg', 'fag', 'retard', 'twat', 'wank'];
@@ -220,9 +221,10 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    // host controls (no auth: demo)
+    // host controls: with CITY_HOST_KEY set they need m.key to match it; without it (local dev) anyone may
+    if ((m.t === 'speed' || m.t === 'reset') && HOST_KEY && m.key !== HOST_KEY) return;
     if (m.t === 'speed') {
-      setSpeed(Math.min(600, Math.max(1, num(m.speed, 60))));
+      setSpeed(Math.min(900, Math.max(1, num(m.speed, 60))));
       broadcast({ t: 'clock', clock });
       console.log(`speed -> ${clock.speed}`);
       return;
