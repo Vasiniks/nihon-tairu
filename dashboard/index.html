@@ -10,6 +10,7 @@
   font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 
 :root {
+  --mast-h: 76px;
   --paper: #FFFFFF;
   --land: #EEF0EB;
   --water: #CADDE6;
@@ -27,7 +28,6 @@
   --sans: "Archivo", var(--jp);
   --ease: cubic-bezier(.2, .8, .2, 1);
   --panel-w: min(452px, 38vw);
-  --mast-h: 64px;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -35,27 +35,38 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
   font: 400 16px/1.5 var(--sans); font-kerning: normal;
-  min-height: 100vh; min-height: 100dvh;
-  display: grid; grid-template-rows: auto 1fr;
+  height: 100vh; height: 100dvh; overflow: hidden;
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
 }
 [lang="ja"] { font-family: var(--jp); }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-/* ---------- masthead ---------- */
+/* ---------- masthead: a station name board for the project ---------- */
 .mast {
   height: var(--mast-h); padding: 0 clamp(16px, 3vw, 40px);
-  display: flex; align-items: center; gap: 24px;
-  border-bottom: 1px solid var(--rule); background: var(--paper);
-  position: relative; z-index: 3;
+  display: flex; align-items: center; gap: 20px;
+  background: var(--paper); position: relative; z-index: 3;
+  border-bottom: 6px solid var(--line);
+  box-shadow: inset 0 -1px 0 var(--rule);
 }
-.brand { display: flex; align-items: baseline; gap: 14px; color: inherit; text-decoration: none; }
-.brand-ja { font-size: 26px; font-weight: 700; letter-spacing: .06em; line-height: 1; }
-.brand-en { font-size: 16px; font-weight: 600; font-stretch: 92%; color: var(--ink-2); }
-.mast-note { margin: 0 0 0 auto; color: var(--ink-2); font-size: 15px; }
+/* the rail under the board: white sleepers on the line colour, as on a station sign */
+.mast::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 46px, rgba(255,255,255,.55) 46px 48px);
+}
+.brand { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
+.mark { flex: none; width: 46px; height: 46px; display: block; }
+.brand-names { display: grid; line-height: 1; }
+.brand-ja { font-size: 30px; font-weight: 800; letter-spacing: .1em; line-height: 1.05; }
+.brand-ja rt { font-size: 10px; font-weight: 600; letter-spacing: .32em; color: var(--ink-3); }
+.brand-en { margin-top: 3px; font-size: 13px; font-weight: 600; letter-spacing: .32em; color: var(--line); }
+.mast-time { margin: 0 0 0 auto; display: grid; justify-items: end; line-height: 1.05; }
+.mast-time b { font-size: 26px; font-weight: 700; font-stretch: 84%; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.mast-time span { font-size: 13px; color: var(--ink-2); letter-spacing: .08em; }
 
 /* ---------- stage: map with a panel that flies out of it ---------- */
-.stage { position: relative; overflow: hidden; min-height: 520px; }
+.stage { position: relative; overflow: hidden; min-height: 0; }
 .map { position: absolute; inset: 0; background: var(--land); overflow: hidden; }
 .map-move { position: absolute; inset: 0; transition: transform .6s var(--ease); }
 #mapSvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
@@ -125,6 +136,7 @@ button { font: inherit; color: inherit; }
   transition: opacity .3s;
 }
 .map-key p { margin: 0; }
+@media (max-height: 640px) { .map-key .note { display: none; } }
 .map-key .k { display: flex; gap: 10px; align-items: center; }
 .map-key .k + .k { margin-top: 8px; }
 .key-line { flex: none; width: 28px; height: 6px; border-radius: 3px; background: var(--line); position: relative; }
@@ -175,12 +187,13 @@ button { font: inherit; color: inherit; }
 .bar-note [lang="ja"] { letter-spacing: .08em; margin-right: 8px; }
 
 /* the tiles, set into the street */
-.t3d { position: relative; height: clamp(230px, 34vh, 330px); margin: 0 -28px; overflow: hidden; perspective: 900px; background: var(--paper); }
+.t3d { position: relative; height: clamp(200px, 34vh, 340px); margin: 0 -28px; overflow: hidden; perspective: 900px; background: var(--paper); }
 .plane, .fly .plane {
   position: absolute; width: 170%; height: 230%; left: -35%; top: -65%;
   transform: rotateX(54deg) rotateZ(-14deg); transform-origin: 50% 50%;
-  -webkit-mask-image: radial-gradient(closest-side, #000 34%, rgba(0,0,0,.55) 58%, transparent 86%);
-          mask-image: radial-gradient(closest-side, #000 34%, rgba(0,0,0,.55) 58%, transparent 86%);
+  /* the fade ends inside the tile stage, so the stage's edges never cut it (and the flight lands without a jump) */
+  -webkit-mask-image: radial-gradient(closest-side, #000 26%, rgba(0,0,0,.6) 38%, rgba(0,0,0,.18) 50%, transparent 58%);
+          mask-image: radial-gradient(closest-side, #000 26%, rgba(0,0,0,.6) 38%, rgba(0,0,0,.18) 50%, transparent 58%);
 }
 .plane canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .fly { position: fixed; z-index: 9; pointer-events: none; perspective: 900px; }
@@ -244,10 +257,11 @@ button { font: inherit; color: inherit; }
 
 /* ---------- narrow screens: the map above, the panel as a sheet ---------- */
 @media (max-width: 899px) {
-  :root { --mast-h: 56px; }
-  .brand-ja { font-size: 22px; }
-  .mast-note { display: none; }
-  .stage { min-height: 0; height: calc(100dvh - var(--mast-h)); }
+  :root { --mast-h: 62px; }
+  .brand-ja { font-size: 23px; }
+  .brand-en { font-size: 11px; letter-spacing: .24em; }
+  .mark { width: 38px; height: 38px; }
+  .mast-time b { font-size: 20px; }
   .map-key { left: 12px; right: 12px; bottom: 12px; max-width: none; font-size: 13px; padding: 10px 12px; }
   .map-key .note { display: none; }
   .panel {
@@ -270,11 +284,18 @@ button { font: inherit; color: inherit; }
 </head>
 <body>
 <header class="mast">
-  <a class="brand" href="./">
-    <span class="brand-ja" lang="ja">日本のタイル</span>
-    <span class="brand-en">Nihon no Tairu</span>
+  <a class="brand" href="./" aria-label="Nihon no Tairu, 日本のタイル">
+    <svg class="mark" viewBox="-50 -50 100 100" aria-hidden="true">
+      <polygon points="48,0 24,41.6 -24,41.6 -48,0 -24,-41.6 24,-41.6" fill="#18212C"/>
+      <polygon points="42,0 21,36.4 -21,36.4 -42,0 -21,-36.4 21,-36.4" fill="#FFFFFF"/>
+      <circle cx="-24" cy="0" r="8" fill="#F2B01E"/><circle cx="12" cy="-21" r="8" fill="#D7261E"/>
+    </svg>
+    <span class="brand-names">
+      <span class="brand-ja" lang="ja"><ruby>日本<rt>にほん</rt></ruby>の<ruby>タイル<rt>&#8203;</rt></ruby></span>
+      <span class="brand-en">nihon no tairu</span>
+    </span>
   </a>
-  <p class="mast-note">Footstep energy on Toronto streets</p>
+  <p class="mast-time" aria-hidden="true"><b id="clock">00:00</b><span lang="ja" id="clockDate"></span></p>
 </header>
 
 <main class="stage" id="stage">
@@ -285,13 +306,13 @@ button { font: inherit; color: inherit; }
         <path class="m-water" d="M-3000 545 L20 545 L90 550 L140 560 L160 586 L200 593 L222 571 L242 556 L300 546 L360 540 L520 542 L600 540 L660 543 L720 548 L760 556 L792 561 L832 569 L846 602 L900 642 L962 652 L1000 641 L4000 641 L4000 4000 L-3000 4000 Z"/>
         <path class="m-island" d="M262 590 L330 584 L345 600 L420 615 L520 628 L610 632 L690 628 L736 620 L745 633 L700 651 L600 668 L500 672 L420 664 L350 648 L300 630 L262 615 Z"/>
         <path class="m-airport" d="M268 594 L326 589 L338 603 L330 616 L300 622 L270 611 Z"/>
-        <path class="m-river" d="M938 -40 C928 60 900 140 912 230 C924 320 902 400 914 470 C922 520 890 548 846 566"/>
+        <path class="m-river" d="M960 -1400 C950 -700 940 -300 938 -40 C928 60 900 140 912 230 C924 320 902 400 914 470 C922 520 890 548 846 566"/>
         <rect class="m-park" x="150" y="294" width="40" height="55" rx="3"/>
         <ellipse class="m-park" cx="515" cy="168" rx="20" ry="42"/>
         <rect class="m-park" x="448" y="295" width="26" height="17" rx="2"/>
         <rect class="m-park" x="734" y="221" width="26" height="24" rx="2"/>
         <rect class="m-park" x="770" y="354" width="30" height="20" rx="2"/>
-        <path class="m-rail" d="M-200 472 L300 468 L520 462 L640 458 L760 470 L1200 506"/>
+        <path class="m-rail" d="M-1800 476 L-200 472 L300 468 L520 462 L640 458 L760 470 L1200 506 L2800 640"/>
         <g id="streets"></g>
         <path class="m-line" d="M359 523 L359 78"/>
         <g id="labels">
@@ -434,8 +455,8 @@ function noteEnergy(n, total) {
 function powerMW(n) {
   const cut = performance.now() - 60000;
   while (n.E.length && n.E[0][0] < cut) n.E.shift();
-  // until a full minute has been seen, divide by the time actually watched (at least 5 s), so it doesn't read low
-  const span = n.Et0 == null ? 60 : Math.min(60, Math.max(5, (performance.now() - n.Et0) / 1000));
+  // until a full minute has been seen, divide by the time actually watched (at least 2 s), so it doesn't read low
+  const span = n.Et0 == null ? 60 : Math.min(60, Math.max(2, (performance.now() - n.Et0) / 1000));
   return n.E.reduce((a, x) => a + x[1], 0) / span;
 }
 // tiles light up on the selected node's street; the 現在地 marker blinks on the map
@@ -1083,12 +1104,12 @@ function districts() { return nodes.filter((n) => n.kind === 'district'); }
   const g = $('streets'), NS = 'http://www.w3.org/2000/svg';
   // [d, kind] in map units; major streets of downtown Toronto, schematic
   const S2 = [
-    ['M-200 78 L1200 78', ''], ['M-200 148 L505 148', 'minor'], ['M-200 218 L1200 218', ''], ['M-200 289 L1200 289', ''],
-    ['M-200 351 L1200 351', ''], ['M-200 398 L1200 398', ''], ['M150 437 L1200 437', ''], ['M-200 498 L1200 498', 'hwy'],
+    ['M-1800 78 L2800 78', ''], ['M-1800 148 L505 148', 'minor'], ['M-1800 218 L2800 218', ''], ['M-1800 289 L2800 289', ''],
+    ['M-1800 351 L2800 351', ''], ['M-1800 398 L2800 398', ''], ['M150 437 L2800 437', ''], ['M-1800 498 L2800 498', 'hwy'],
     ['M232 523 L770 523', 'minor'],
-    ['M47 -200 L47 515', ''], ['M234 -200 L234 518', ''], ['M359 -200 L359 523', ''], ['M515 437 L515 210', ''],
-    ['M515 210 C490 196 490 140 515 126 C540 140 540 196 515 210', ''], ['M515 126 L515 -200', ''],
-    ['M632 -200 L632 530', ''], ['M726 -200 L726 498', 'minor'], ['M843 -200 L843 498', 'minor'],
+    ['M47 -1400 L47 515', ''], ['M234 -1400 L234 518', ''], ['M359 -1400 L359 523', ''], ['M515 437 L515 210', ''],
+    ['M515 210 C490 196 490 140 515 126 C540 140 540 196 515 210', ''], ['M515 126 L515 -1400', ''],
+    ['M632 -1400 L632 530', ''], ['M726 -1400 L726 498', 'minor'], ['M843 -1400 L843 498', 'minor'],
     ['M359 168 C342 172 342 204 359 208 C376 204 376 172 359 168', 'minor']
   ];
   ['case', 'road'].forEach((layer) => S2.forEach(([d, k]) => {
@@ -1096,22 +1117,27 @@ function districts() { return nodes.filter((n) => n.kind === 'district'); }
   }));
   const L2 = [['Bloor St W', 250, 73], ['College St', 250, 213], ['Dundas St W', 250, 284], ['Queen St W', 250, 346], ['King St W', 250, 393],
               ['Front St', 250, 432], ['Gardiner Expy', 560, 516]];
-  const V2 = [['Bathurst St', 229, 262], ['Spadina Ave', 352, 140], ['University Ave', 510, 400], ['Yonge St', 627, 262], ['Ossington Ave', 42, 262]];
+  const V2 = [['Bathurst St', 229, 262], ['Spadina Ave', 343, 140], ['University Ave', 510, 400], ['Yonge St', 627, 262], ['Ossington Ave', 42, 262]];
   const lg = $('labels');
   L2.forEach(([t, x, y]) => { const e = document.createElementNS(NS, 'text'); e.setAttribute('class', 'm-lbl'); e.setAttribute('x', x); e.setAttribute('y', y); e.textContent = t; lg.appendChild(e); });
   V2.forEach(([t, x, y]) => { const e = document.createElementNS(NS, 'text'); e.setAttribute('class', 'm-lbl'); e.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(-90)'); e.textContent = t; lg.appendChild(e); });
 })();
 const mapEl = $('map'), mapMove = $('mapMove'), svg = $('mapSvg'), nodesEl = $('nodes');
 let VB = [0, 0, MAP_W, MAP_H];
+// The part that must stay in view (on a phone, the Spadina corridor so labels stay readable) is fitted inside the stage,
+// and the view grows to the stage's own shape around it, so the map always fills the window: no bars, nothing cut off.
 function setViewBox() {
-  // on a phone, crop to the Spadina corridor so labels stay readable
-  VB = narrowMQ.matches ? [195, 40, 470, 560] : [0, 0, MAP_W, MAP_H];
-  svg.setAttribute('viewBox', VB.join(' '));
+  const F = narrowMQ.matches ? [195, 40, 470, 560] : [30, 50, 940, 640];
+  const W = mapEl.clientWidth || 1, H = mapEl.clientHeight || 1, k = Math.min(W / F[2], H / F[3]);
+  const w = W / k, h = H / k;
+  VB = [F[0] - (w - F[2]) / 2, F[1] - (h - F[3]) / 2, w, h];
+  svg.setAttribute('viewBox', VB.map((v) => v.toFixed(2)).join(' '));
 }
 function project(x, y) {
   const W = mapEl.clientWidth, H = mapEl.clientHeight, s = Math.min(W / VB[2], H / VB[3]);
   return [(W - VB[2] * s) / 2 + (x - VB[0]) * s, (H - VB[3] * s) / 2 + (y - VB[1]) * s];
 }
+new ResizeObserver(() => { setViewBox(); placeNodes(); }).observe(mapEl);
 function nodeButton(n) {
   if (n.el) return n.el;
   const b = document.createElement('button');
@@ -1212,7 +1238,7 @@ function t3Layout() {
   n.tiles.forEach((t) => { const x = 1.5 * t.q, y = SQ3 * (t.r + t.q / 2); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
   if (!n.tiles.length) x0 = x1 = y0 = y1 = 0;
   // the tiles sit in the middle of the plane; the street around them fades out
-  t3.size = Math.max(3, Math.min(n.tiles.length <= 2 ? 64 : 44, (w * .5) / (x1 - x0 + 2), (h * .34) / (y1 - y0 + SQ3)));
+  t3.size = Math.max(3, Math.min(n.tiles.length <= 2 ? 64 : 44, (w * .38) / (x1 - x0 + 2), (h * .26) / (y1 - y0 + SQ3)));
   t3.ox = w / 2 - t3.size * (x0 + x1) / 2; t3.oy = h / 2 - t3.size * (y0 + y1) / 2;
   const gr = Math.ceil(t3.size * 1.6 * t3.dpr);
   t3.sprite = document.createElement('canvas'); t3.sprite.width = t3.sprite.height = gr * 2;
@@ -1273,13 +1299,17 @@ function t3Draw(now) {
     const f = Math.max(0, 1 - (now - t.flashAt) / FL);
     if (f <= 0) continue;
     moving = true;
-    g.fillStyle = 'rgba(24,33,44,' + (f * .1).toFixed(3) + ')'; hexPath(g, x, y, s * .9); g.fill();    // the plate gives a little underfoot
+    // the plate gives underfoot: the socket shows above it as it sinks, then it springs back
+    const sink = Math.min(1, (now - t.flashAt) / 120) * f * s * .07;
+    g.fillStyle = '#6E736E'; hexPath(g, x, y, s * .92); g.fill();
+    g.fillStyle = '#ECEEE9'; hexPath(g, x, y + sink, s * .9 - sink * .3); g.fill();
+    g.fillStyle = 'rgba(24,33,44,' + (f * .08).toFixed(3) + ')'; hexPath(g, x, y + sink, s * .9); g.fill();
     g.globalAlpha = f * Math.min(1, .55 + t.flashPeak / 14);
     const gr = t3.sprite.width / t3.dpr / 2;
     g.drawImage(t3.sprite, x - gr, y - gr, gr * 2, gr * 2);
     g.globalAlpha = 1;
     if (s >= 7) LED.forEach(([lx, ly, , lit]) => {
-      g.fillStyle = lit; g.beginPath(); g.arc(x + lx * s, y + ly * s, Math.max(1.4, s * .085), 0, Math.PI * 2); g.fill();
+      g.fillStyle = lit; g.beginPath(); g.arc(x + lx * s, y + ly * s + sink, Math.max(1.4, s * .085), 0, Math.PI * 2); g.fill();
     });
   }
   return moving;
@@ -1406,12 +1436,26 @@ function openNode(n, opts = {}) {
   placeNodes();
   try { history.replaceState(null, '', '#' + n.id); } catch (e) {}
   $('mapKey').style.opacity = narrowMQ.matches ? '0' : '';
-  if (!opts.quiet) $('pName').focus({ preventScroll: true });
-  if (opts.quiet || reduced() || !panel.animate) return;
-  if (!wasOpen) panel.animate(narrowMQ.matches
-    ? [{ transform: 'translateY(48px)', opacity: 0 }, { transform: 'none', opacity: 1 }]
-    : [{ transform: 'translateX(32px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: EZ });
+  if (!opts.nofocus) $('pName').focus({ preventScroll: true });
+  if (!panel.animate) return;
+  if (reduced()) {                       // reduced motion: a plain fade, no travel or tilt
+    if (!wasOpen) panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+    return;
+  }
+  if (!wasOpen) reveal(from, true);
   if (prevSel !== n) flyOut(n, from);
+}
+// the panel opens as a circle growing out of the node, and closes back into it
+function reveal(from, opening) {
+  const pr = panel.getBoundingClientRect();
+  const d = from ? from.querySelector('.dot').getBoundingClientRect() : null;
+  const cx = d ? d.left + d.width / 2 - pr.left : 0, cy = d ? d.top + d.height / 2 - pr.top : pr.height / 2;
+  const R = Math.hypot(Math.max(Math.abs(cx), Math.abs(cx - pr.width)), Math.max(Math.abs(cy), Math.abs(cy - pr.height)));
+  const at = ' at ' + cx.toFixed(0) + 'px ' + cy.toFixed(0) + 'px)';
+  const k = [{ clipPath: 'circle(0px' + at }, { clipPath: 'circle(' + R.toFixed(0) + 'px' + at }];
+  return panel.animate(opening ? k : k.reverse(), opening
+    ? { duration: 760, easing: 'cubic-bezier(.65,0,.25,1)' }
+    : { duration: 420, easing: 'cubic-bezier(.6,0,.8,.4)' });
 }
 // The one orchestrated moment: the street flies out of the map, top-down like the map, and tilts into 3D as it lands.
 function flyOut(n, from) {
@@ -1428,14 +1472,18 @@ function flyOut(n, from) {
   pl.appendChild(c); fly.appendChild(pl); document.body.appendChild(fly);
   stage.style.visibility = 'hidden';
   const dx = (b.left + b.width / 2) - (r.left + r.width / 2), dy = (b.top + b.height / 2) - (r.top + r.height / 2);
-  fly.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.08)', opacity: 0 }, { opacity: 1, offset: .2 },
-               { transform: 'none', opacity: 1 }], { duration: 640, easing: 'cubic-bezier(.3,.7,.15,1)', fill: 'both' });
+  // lifts off the map as a small top-down patch, rises (a shadow grows under it), travels, and tilts into 3D as it lands
+  const D = 1250;
+  fly.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.16)', opacity: .0, filter: 'drop-shadow(0 0 0 rgba(24,33,44,0))' },
+               { transform: 'translate(' + dx + 'px,' + (dy - 18) + 'px) scale(.24)', opacity: 1, filter: 'drop-shadow(0 14px 14px rgba(24,33,44,.35))', offset: .16 },
+               { transform: 'none', opacity: 1, filter: 'drop-shadow(0 0 0 rgba(24,33,44,0))' }],
+              { duration: D, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'both' });
   const done = () => { stage.style.visibility = ''; fly.remove(); };
-  pl.animate([{ transform: 'none' }, { transform: 'none', offset: .5 }, { transform: TILT }],
-             { duration: 1180, easing: 'cubic-bezier(.55,0,.2,1)', fill: 'both' }).onfinish = done;
-  setTimeout(done, 1600);              // finish events don't fire in hidden tabs
-  ['.key', '.more'].forEach((s, i) => { const e = panel.querySelector(s); e.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
-    { duration: 500, delay: 520 + i * 90, easing: EZ, fill: 'backwards' }); });
+  pl.animate([{ transform: 'none' }, { transform: 'none', offset: .3 }, { transform: TILT }],
+             { duration: D, easing: 'cubic-bezier(.5,0,.25,1)', fill: 'both' }).onfinish = done;
+  setTimeout(done, D + 500);           // finish events don't fire in hidden tabs
+  ['.status', '.key', '.more'].forEach((s, i) => { const e = panel.querySelector(s); e.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 520, delay: 820 + i * 110, easing: EZ, fill: 'backwards' }); });
 }
 function closePanel() {
   if (!sel) return;
@@ -1443,11 +1491,9 @@ function closePanel() {
   const back = sel.el;
   sel = null; cancelAnimationFrame(t3.raf); t3.raf = 0;
   const hide = () => { if (!sel) panel.hidden = true; };
-  if (!reduced() && panel.animate) panel.animate(narrowMQ.matches
-    ? [{ transform: 'none', opacity: 1 }, { transform: 'translateY(48px)', opacity: 0 }]
-    : [{ transform: 'none', opacity: 1 }, { transform: 'translateX(32px)', opacity: 0 }], { duration: 260, easing: 'ease-in' }).onfinish = hide;
+  if (!reduced() && panel.animate) reveal(back, false).onfinish = hide;
   else hide();
-  setTimeout(hide, 400);
+  setTimeout(hide, 600);
   $('mapKey').style.opacity = '';
   placeNodes();
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
@@ -1465,6 +1511,13 @@ setInterval(() => {
   if (sel && !document.hidden) { renderPanel(); kick(); }
   placeNodes();
 }, 1000);
+const WD = '日月火水木金土';
+function tickClock() {
+  const d = new Date();
+  setText($('clock'), String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'));
+  setText($('clockDate'), (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '）');
+}
+tickClock(); setInterval(tickClock, 5000);
 setInterval(() => { nodes.forEach((n) => { n.hist.push(n.m.spm); if (n.hist.length > 120) n.hist.shift(); }); }, 5000);
 (function loop() { if (panelDirty && sel && !document.hidden) renderPanel(); requestAnimationFrame(loop); })();
 addEventListener('resize', () => { setViewBox(); placeNodes(); });
@@ -1498,8 +1551,8 @@ placeNodes(); labMarker();
 // which node opens first: the one in the address (#lab, #d-dundas), else ours when the URL names a hardware source
 const hashNode = nodes.find((n) => '#' + n.id === location.hash);
 const wantsLab = viewQ === 'tile' || viewQ === 'cluster' || (viewQ !== 'city' && ['tile', 'tiles', 'cluster', 'usb', 'demo'].some((k) => qs.has(k)));
-if (hashNode) openNode(hashNode, { quiet: true });
-else if (wantsLab) openNode(lab, { quiet: true });
+const first = hashNode || (wantsLab ? lab : null);
+if (first) setTimeout(() => { if (!sel) openNode(first, { nofocus: true }); }, reduced() ? 0 : 1250);
 if (!reduced() && document.body.animate) {
   // first load: the line draws up Spadina, then the stations appear in order along it
   const line = svg.querySelector('.m-line'), len = 445;

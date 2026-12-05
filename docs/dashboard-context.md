@@ -31,7 +31,10 @@ The three views were replaced by one page. What it is and why:
   The LED board, ticker, sound effects and hanko seals of the earlier version were dropped for the simpler brief.
 - **The city is simulated until the simulator exists**, in exactly the `/api/city` shape, so `?city=<host>` replaces it with no other change. The panel says when numbers are simulated.
 - **The hardware panel shows both tiles.** Firmware 2.x reports tiles A and B; the plate whose count went up lights. USB `STEP` lines carry the tile as a 5th field, which `parseLine` now returns (one new self-test case).
-- **Power** is the rise in energy over the last minute. Until a minute has been watched it divides by the time watched (5 s at least), and a first reading or a tile coming online is a new baseline, not power.
+- **Power** is the rise in energy over the last minute. Until a minute has been watched it divides by the time watched (2 s at least), and a first reading or a tile coming online is a new baseline, not power.
+- **Header:** a station name board for the project: the tile itself as the mark (white plate, amber and red LEDs), 日本のタイル with furigana and the romaji under it, a station-board clock and date, and the line colour as a rail along the bottom.
+- **Fits the window:** the page is exactly the window's height. The map's view grows around a fixed area (the downtown core; on a phone the Spadina corridor) to the stage's own shape, so it fills any window with nothing cut off; the panel scrolls inside itself.
+- **Motion:** the panel opens as a circle growing out of the node and closes back into it; a page opened on a node (`#d-dundas`, or a hardware source) flies it out after the line has drawn. The street's fade ends inside its stage, so the stage never cuts it and the flight lands without a jump. Reduced motion: a plain fade.
 - **Where 現在地 sits** on the map is a placeholder (near Front St, east of Spadina): move `x`, `y` of the `lab` node in `index.html` to wherever the demo stands.
 
 ## Decisions (the earlier rework)
