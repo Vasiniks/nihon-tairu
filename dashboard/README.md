@@ -11,20 +11,22 @@ each view remembers the last source it used, so hopping between them keeps every
 | View | Open with | Reads |
 |---|---|---|
 | 一枚 Tile | `index.html` (USB, the default) or `?tile=192.168.4.1` | One tile: USB serial, or its `/api/state` over WiFi |
-| 群 Cluster | `?cluster=<gateway>` or `?tiles=192.168.4.1,192.168.4.2` | Many tiles: one cluster feed, or each tile's `/api/state` polled directly |
+| 群 Cluster | `?cluster=<gateway>` or `?tiles=192.168.4.1,192.168.4.2` | Many tiles: one cluster feed, or each tile's `/api/state` polled directly. Our two-tile ESP (firmware 2.0.0) serves the cluster feed itself: `?cluster=192.168.4.1` |
 | 街 City | `?city=<simulator>` | The city simulator's district feed (map to come with the simulator) |
 
 Practice without hardware: `?demo=1` (tile), `?view=cluster&demo=1&n=19` (cluster of `n` tiles, up to 600),
 `&start=1284` to begin mid-session, `&auto=0` to stop the simulated walkers.
 
-## Tile: `GET /api/state` (firmware 1.1.0)
+## Tile: `GET /api/state` (firmware 2.0.0: both tiles summed)
 
 ```json
 { "count": 1284, "spm": 12, "last_peak_v": 6.42, "last_energy_mj": 31.2, "total_energy_mj": 40061.5,
   "live_v": 0.02, "uptime_s": 1830, "source": "motor", "threshold_v": 0.5 }
 ```
 
-`POST /api/sim` adds a test step, `POST /api/reset` zeroes the count. USB sends `STEP,<count>,<peak_V>,<energy_mJ>` per step.
+`POST /api/sim` adds a test step, `POST /api/reset` zeroes the count. USB sends `STEP,<count>,<peak_V>,<energy_mJ>,<tile>` per step (count is both tiles together; the tile field is A or B).
+
+Firmware 2.0.0 adds `"tile"` (the tile stepped on last, `"A"`/`"B"`) and `"tiles"`: `[{"id":"A","count","last_peak_v","live_v","total_energy_mj"}, {"id":"B", ...}]` to `/api/state`, and serves `GET /api/cluster` (format below) with tiles A and B side by side. `POST /api/sim?id=A` or `?id=B` steps one tile; no id alternates.
 
 ## Cluster: `GET /api/cluster`
 

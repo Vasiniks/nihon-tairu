@@ -7,7 +7,7 @@ Board: **Freenove ESP32-S3-WROOM**. Arduino IDE with **esp32 by Espressif System
 2. Open `firmware/steptile/steptile.ino`.
 3. Tools > Board > **ESP32S3 Dev Module**. Plug into the board's **COM** (UART) USB-C port, pick that port, Upload.
    - If you use the other USB-C port (native USB) instead, set Tools > USB CDC On Boot > **Enabled**, or you won't see serial output.
-4. Serial Monitor at **115200**: you should see `HELLO,steptile,1.1.0` and the WiFi line.
+4. Serial Monitor at **115200**: you should see `HELLO,steptile,2.0.0`, then `tile A on GPIO1, tile B on GPIO2` and the WiFi line.
 
 ## Use
 The ESP does not host the dashboard; it only counts steps and serves the data. Open `dashboard/index.html` in Chrome or Edge on the laptop:
@@ -25,5 +25,7 @@ The ESP does not host the dashboard; it only counts steps and serves the data. O
 Edit `dashboard/index.html` and reload it. No firmware upload needed.
 
 ## API
-- `GET /api/state`: `{"count","spm","last_peak_v","last_energy_mj","total_energy_mj","live_v","uptime_s","source","threshold_v"}`
+- `GET /api/state`: `{"count","spm","last_peak_v","last_energy_mj","total_energy_mj","live_v","uptime_s","source","tile","threshold_v","tiles":[{"id":"A",...},{"id":"B",...}]}`; the top-level numbers are both tiles together.
+- `GET /api/cluster`: the dashboard's cluster feed, tiles A and B (`dashboard/index.html?cluster=192.168.4.1`).
+- Two tiles: tile A's divider on **GPIO1**, tile B's on **GPIO2** (wiring: `schematic/WIRING.md`). Serial `s` fakes a tile A step, `s 2` a tile B step.
 - `POST /api/reset`, `POST /api/sim` (fake a step): 204.

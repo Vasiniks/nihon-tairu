@@ -54,7 +54,7 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
 - **Voltage divider (10k over 2k):** reduces the voltage 6×, so a 12 V spike reaches the ESP as 2 V. Safe up to about 18 V.
   - **Never** connect the motor straight to the ESP or the Pico. Their pins only take up to 3.3 V.
 - **ESP32-S3 pins:**
-  - Use **GPIO1** (or GPIO2) for the analog read.
+  - **Two tiles (firmware 2.0.0):** tile A's divider on **GPIO1**, tile B's on **GPIO2**, each with its own bridges, isolation diode and LEDs. See `schematic/WIRING.md`.
   - **Avoid GPIO11–20** for analog. Those are on ADC2, which stops working while WiFi is on.
   - Many other pins on the Freenove board go to the camera connector.
 - **Capacitor bank:**
@@ -90,7 +90,7 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
   - energy for the last step and in total
   - a cluster view (many tiles as a honeycomb) and a city view waiting for the simulator
   - what was built and why: `docs/dashboard-context.md`
-- **Serial output format** (for the USB fallback): `HELLO,steptile,<version>` at boot, then one line per step: `STEP,<count>,<peak_volts>,<energy_mJ>`.
+- **Serial output format** (for the USB fallback): `HELLO,steptile,<version>` at boot, then one line per step: `STEP,<count>,<peak_volts>,<energy_mJ>,<tile A|B>` (count = both tiles together).
 - **Step detection:**
   - Read GPIO1 fast. Convert to real volts (× 6 for the divider).
   - A step is detected when the voltage crosses a threshold (firmware default 0.5 V real; set with `t <volts>` after measuring).

@@ -11,7 +11,7 @@ For the URL options and the JSON feeds, see `dashboard/README.md`.
 | `dashboard/index.html` | The whole dashboard: one file, no build step, opened on the laptop |
 | `dashboard/README.md` | Views, URL options, and the tile / cluster / city JSON contracts |
 | `dashboard/screenshots/` | Tile view (desktop, phone) and cluster view screenshots |
-| `firmware/steptile/steptile.ino` | Firmware 1.1.0: JSON API only, with CORS |
+| `firmware/steptile/steptile.ino` | Firmware 2.0.0: two tiles on one ESP (A on GPIO1, B on GPIO2), JSON API only, with CORS, plus `/api/cluster` |
 | `tools/mock_tile.py` | A fake tile and a fake 19-tile cluster, for working without hardware |
 
 ## Decisions
@@ -78,7 +78,7 @@ In the browser console:
 
 ## Open
 
-- **Re-flash the tile with firmware 1.1.0** and check `?tile=192.168.4.1` from the laptop. The firmware change was never compiled here (no arduino-cli on this machine), so watch for build errors.
+- **Re-flash the tile with firmware 2.0.0** (two tiles) and check `?tile=192.168.4.1` (both tiles summed) and `?cluster=192.168.4.1` (tiles A and B side by side) from the laptop. The firmware change was never compiled here (no arduino-cli on this machine), so watch for build errors.
 - **City map:** build it when the external simulator exists, against the `/api/city` contract.
 - **Cluster gateway:** real multi-tile use today means `?tiles=` with each ESP on one network. A gateway serving `/api/cluster` is not built.
 - **Sound effects and seals** are in the tile view only; the cluster view could add them on big stomps or at 1,000-step milestones.
