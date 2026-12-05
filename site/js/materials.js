@@ -183,20 +183,25 @@ export function groutMaterial (U) {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
         ${GLSL_FIELD}
+        attribute vec2 aCell;
         varying vec2 vW;
-        varying float vFadeG;`)
+        varying float vFadeG;
+        varying float vG;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vW = (modelMatrix * vec4(position, 1.0)).xz;
         vFadeG = max(focusFade(vW), uSplit);
+        // light the outline with its own tile's press (same sum as the plate), not the ring itself
+        vG = clamp(waveAt(aCell) * uWave, 0.0, 1.0) * uSeam;
         transformed.y -= vFadeG * 0.1;`)
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         ${GLSL_FIELD}
         uniform vec3 uSignal;
         varying vec2 vW;
-        varying float vFadeG;`)
+        varying float vFadeG;
+        varying float vG;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float g = waveAt(vW) * uSeam * (1.0 - vFadeG);
+        float g = vG * (1.0 - vFadeG);
         totalEmissiveRadiance += uSignal * g * 1.25;`)
   }
   m.customProgramCacheKey = () => 'grout'

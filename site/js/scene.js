@@ -181,6 +181,7 @@ export async function createScene ({ canvas, small, reduced }) {
   // grout ribbons along every cell edge (including the centre cell)
   {
     const pos = []
+    const cel = []
     const w = 0.0032
     const y = 0.0688
     const all = cells.concat([[0, 0]])
@@ -191,12 +192,16 @@ export async function createScene ({ canvas, small, reduced }) {
         const bx = cx + Math.cos(a1) * CORNER; const bz = cz + Math.sin(a1) * CORNER
         const dx = bx - ax; const dz = bz - az; const l = Math.hypot(dx, dz)
         const nx = -dz / l * w; const nz = dx / l * w
-        pos.push(ax + nx, y, az + nz, bx + nx, y, bz + nz, bx - nx, y, bz - nz)
-        pos.push(ax + nx, y, az + nz, bx - nx, y, bz - nz, ax - nx, y, az - nz)
+        // each cell owns the inner half of the grout around it (n points inward), so its outline
+        // can light with its own press without fighting the neighbour's ribbon
+        pos.push(ax + nx, y, az + nz, bx + nx, y, bz + nz, bx, y, bz)
+        pos.push(ax + nx, y, az + nz, bx, y, bz, ax, y, az)
+        for (let v = 0; v < 6; v++) cel.push(cx, cz)
       }
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('aCell', new THREE.Float32BufferAttribute(cel, 2))
     g.computeVertexNormals()
     const grout = new THREE.Mesh(g, groutMaterial(U))
     grout.frustumCulled = false
