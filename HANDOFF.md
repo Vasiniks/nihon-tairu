@@ -8,7 +8,7 @@ This file is the single source of truth for the team (and for any Claude account
 
 ## 1. The project in one line
 
-A **footstep energy tile**, inspired by the energy-harvesting floors Japan has trialled at train station ticket gates. Each step spins a NEMA17 stepper motor used as a generator, which flashes LEDs in the tile, and an ESP32-S3 counts every step and serves a live dashboard over its own WiFi.
+A **footstep energy tile**, inspired by the energy-harvesting floors Japan has trialled at train station ticket gates. Each step spins a NEMA17 stepper motor used as a generator, which flashes LEDs in the tile, and an ESP32-S3 counts every step and sends the data to a live dashboard on the laptop.
 
 ## 2. Pitch / problem framing
 
@@ -31,8 +31,8 @@ A **footstep energy tile**, inspired by the energy-harvesting floors Japan has t
   - Don't use the kit DC motors (small hobby motors, too weak).
   - Don't use the 28BYJ-48 (only one, and it's weaker).
 - **Controller: Freenove ESP32-S3-WROOM.**
-  - It hosts its own WiFi network (e.g. "StepTile"). Judges join and open `192.168.4.1`. This avoids the school WiFi.
-  - Backup: USB serial to a laptop, with a Chrome page using Web Serial (same dashboard, over the cable).
+  - It hosts its own WiFi network ("StepTile") with a JSON API at `192.168.4.1/api/state`; the laptop dashboard reads it with `?tile=192.168.4.1`. This avoids the school WiFi. The ESP does not host the dashboard page.
+  - USB serial to the laptop is the default data path (the dashboard uses Web Serial in Chrome/Edge).
   - Spare: a Raspberry Pi Pico (2 available, one from `breaker`), no WiFi, USB-only fallback.
 - **The motor is the sensor.** Each step makes a voltage spike, so no separate step sensor is needed.
 - **Capacitors:** currently only 10 µF (25 V / 50 V) on hand. Stack them in parallel (capacitance adds), and swap in bigger ones later if you get them.
@@ -82,7 +82,7 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
   - Use cardboard or plywood for the top plate if time is short (saves about 1 hour).
   - Use draft settings (about 0.28 mm layers, 10–15% infill).
 
-## 6. Dashboard (on the ESP32-S3)
+## 6. Dashboard (on the laptop; the ESP32-S3 only sends data)
 
 - **Shows:**
   - a big live step count
@@ -183,7 +183,7 @@ Files are in `cad/out/print/`. Each tile is a hexagon 100 mm across the flats, 7
 - [ ] Print started (job 1: gear test)
 - [ ] Rectifier + divider wired
 - [x] ESP32-S3 step detection (firmware written, not yet tested on hardware)
-- [x] WiFi dashboard (dashboard/index.html, baked into the firmware)
+- [x] Dashboard (dashboard/index.html, runs on the laptop; reads the ESP over USB serial or its WiFi JSON API)
 - [ ] Tile assembled
 - [ ] Backup video
 - [ ] Slides + Devpost

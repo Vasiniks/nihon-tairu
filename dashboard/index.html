@@ -3,170 +3,211 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#15233A">
+<meta name="theme-color" content="#ECEDEA">
 <title>StepTile live</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2315233A'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23FFC21A'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpolygon points='15.5,8 11.75,14.5 4.25,14.5 0.5,8 4.25,1.5 11.75,1.5' fill='%23FAFAF8' stroke='%231D2D4A' stroke-width='1.2'/%3E%3Ccircle cx='4' cy='8' r='1.6' fill='%23F0B416'/%3E%3Ccircle cx='10' cy='4.4' r='1.6' fill='%23C73E2B'/%3E%3C/svg%3E">
 <style>
+/*
+  Design: a patch of Japanese sidewalk. Grey concrete pavers, one yellow tactile warning block
+  (tenji block, 5 x 5 domes) that is the StepTile. Indigo ink for text, vermilion only for "newest"
+  and alerts. Type is the Japanese universal-design gothic used on public signage; mincho appears
+  only in the three vertical kanji markers. Served offline from the ESP32, so system fonts only.
+*/
 :root{
-  --concrete:#E4E6E3; --plate:#FFFFFF; --ink:#15233A; --ink-2:#4A5668; --line:#C8CDC8;
-  --signal:#FFC21A; --alert:#B3122B; --ok:#1E7F4A;
-  --panel:#15233A; --panel-text:#AFBCCE; --panel-line:#30446A; --bar:#3A5078;
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --din:"DIN Alternate","Bahnschrift","D-DIN","Roboto Condensed","sans-serif-condensed",var(--sans);
-  --count-max:128px;
+  --paper:#ECEDEA; --plate:#FAFAF8; --paver:#D6D7D2; --joint:#BCBEB8;
+  --kon:#1D2D4A; --kon-2:#545F75; --hair:#CDCFCA;
+  --tenji:#F0B416; --tenji-deep:#D99A08; --shu:#C73E2B; --ok:#2E7652;
+  --gothic:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","YuGothic","Noto Sans JP","Noto Sans CJK JP",Meiryo,system-ui,sans-serif;
+  --mincho:"BIZ UDPMincho","Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP","Noto Serif SC","Noto Serif CJK SC",serif;
+  --ease-out:cubic-bezier(.2,.8,.2,1);
+  --count-max:120px;
   color-scheme:light;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--concrete);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--paper);color:var(--kon);font:16px/1.6 var(--gothic);-webkit-font-smoothing:antialiased;font-feature-settings:"palt" 0}
 h1,h2,p,dl,dd{margin:0}
-button{font:inherit}
-.wrap{max-width:1380px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 20px max(16px,env(safe-area-inset-left))}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 24px max(18px,env(safe-area-inset-left))}
 
-/* header */
-.top{display:grid;grid-template-columns:1fr auto;grid-template-areas:"brand status" "tag tag";align-items:center;gap:6px 16px;padding:2px 0 16px}
-.brand{grid-area:brand;display:flex;align-items:center;gap:10px}
-.mark{flex:none;width:32px;height:32px}
-.name{font:700 26px/1 var(--din);letter-spacing:-.01em}
-.tagline{grid-area:tag;font-size:15px;line-height:1.4;color:var(--ink-2);max-width:56ch}
-.status{grid-area:status;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap;padding:7px 12px;border-radius:999px;background:var(--plate);border:1px solid var(--line)}
-.status-dot{width:9px;height:9px;border-radius:50%;background:var(--ink-2)}
+/* ---------- header ---------- */
+.top{display:grid;grid-template-columns:1fr auto;grid-template-areas:"brand status" "tag tag";align-items:center;gap:10px 16px;padding:4px 0 22px}
+.brand{grid-area:brand;display:flex;align-items:center;gap:12px;min-width:0}
+.mark{flex:none;width:30px;height:30px}
+.name{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;line-height:1.1}
+.name-ja{font:600 24px/1 var(--mincho);letter-spacing:.08em}
+.name-en{font-weight:700;font-size:15px;color:var(--kon-2);letter-spacing:.02em}
+.tagline{grid-area:tag;font-size:15px;line-height:1.55;color:var(--kon-2);max-width:52ch}
+.status{grid-area:status;display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:700;white-space:nowrap;padding:7px 14px 7px 12px;border-radius:999px;background:var(--plate);border:1px solid var(--hair)}
+.status-dot{position:relative;width:9px;height:9px;border-radius:50%;background:var(--kon-2)}
 .status[data-state=live] .status-dot{background:var(--ok)}
-.status[data-state=lost]{color:var(--alert);border-color:var(--alert)}
-.status[data-state=lost] .status-dot{background:var(--alert)}
-.status[data-state=demo] .status-dot{background:transparent;box-shadow:inset 0 0 0 2px var(--ink)}
-.status[data-state=connecting] .status-dot{animation:blink 1s steps(2,start) infinite}
-@keyframes blink{to{visibility:hidden}}
+.status[data-state=live] .status-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid var(--ok);opacity:0;animation:beacon 2.4s var(--ease-out) infinite}
+.status[data-state=lost]{color:var(--shu);border-color:var(--shu)}
+.status[data-state=lost] .status-dot{background:var(--shu)}
+.status[data-state=demo] .status-dot{background:var(--tenji);box-shadow:inset 0 0 0 1.5px var(--tenji-deep)}
+.status[data-state=connecting] .status-dot{animation:breathe 1.2s ease-in-out infinite alternate}
+@keyframes beacon{0%{transform:scale(.6);opacity:.8}70%,100%{transform:scale(1.6);opacity:0}}
+@keyframes breathe{to{opacity:.25}}
 
-/* banner */
-.banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--plate);border:1.5px solid var(--ink);border-radius:10px;padding:12px 16px;margin:0 0 16px;font-size:15px;line-height:1.45}
-.banner[data-kind=alert]{border-color:var(--alert);background:color-mix(in srgb,var(--alert) 8%,var(--plate))}
-.banner[data-kind=alert] strong{color:var(--alert)}
+/* ---------- banner ---------- */
+.banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--plate);border-left:4px solid var(--kon);border-radius:2px 6px 6px 2px;padding:12px 16px;margin:0 0 22px;font-size:15px;line-height:1.5;box-shadow:0 0 0 1px var(--hair)}
+.banner[data-kind=alert]{border-left-color:var(--shu)}
+.banner[data-kind=alert] strong{color:var(--shu)}
 .banner p{flex:1 1 280px;max-width:72ch}
-.banner a{color:inherit}
+.banner a{color:inherit;text-underline-offset:3px}
 .banner-actions{display:flex;gap:8px;flex-wrap:wrap}
 
-/* grid */
-.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"live" "read" "honest" "proj"}
-.live{grid-area:live}.readings{grid-area:read}.honest{grid-area:honest}.project{grid-area:proj}
-body[data-conn=lost] .live,body[data-conn=lost] .readings{opacity:.45;transition:opacity .3s}
+/* ---------- vertical kanji markers ---------- */
+.tate{writing-mode:vertical-rl;font:600 21px/1 var(--mincho);letter-spacing:.28em;color:var(--kon);flex:none;margin:0;padding-top:.1em}
+.marker-en{font-size:15px;font-weight:700;line-height:1.3;color:var(--kon-2)}
 
-/* live panel */
-.live{background:var(--panel);color:#fff;border-radius:16px;padding:18px 18px 16px;display:grid;grid-template-columns:128px minmax(0,1fr);grid-template-areas:"count count" "tile spm" "recent recent";gap:16px 18px;align-items:center}
-.count-block{grid-area:count;min-width:0}
-.live-label{font:600 15px/1.2 var(--sans);color:var(--panel-text)}
-.count{margin-top:8px;white-space:nowrap;overflow:hidden;line-height:.86}
-.count span{display:inline-block;font:700 var(--count-max)/.86 var(--din);font-variant-numeric:tabular-nums;letter-spacing:-.025em;color:#fff}
-.spm-block{grid-area:spm;min-width:0}
-.spm{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.spm b{font:700 46px/1 var(--din);font-variant-numeric:tabular-nums}
-.spm span{font-size:15px;color:var(--panel-text);line-height:1.2}
-.source{margin-top:8px;font-size:14px;line-height:1.35;color:var(--panel-text)}
+/* ---------- hero: the street + the live numbers ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+body[data-conn=lost] .hero,body[data-conn=lost] .readings{opacity:.45;transition:opacity .4s}
 
-.tile-frame{grid-area:tile;width:100%;aspect-ratio:1;padding:7%;border-radius:12px;background:#0C1626;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
-.tile{position:relative;width:100%;height:100%;border-radius:7px;background:linear-gradient(155deg,#2B3D5A,#1F2E46);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 2px 0 rgba(0,0,0,.4);display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);padding:12%;gap:9%;place-items:center}
-.dot{position:relative;width:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 32%,#53688A,#33455F 60%,#28374F);box-shadow:inset 0 -1px 1px rgba(0,0,0,.35)}
-.glow{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 40% 36%,#FFF7D6,#FFD447 42%,#F2A900);box-shadow:0 0 8px 2px rgba(255,194,26,.65),0 0 22px 6px rgba(255,194,26,.25);opacity:0}
-.wash{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle,rgba(255,194,26,.30),rgba(255,194,26,0) 72%);opacity:0;pointer-events:none}
+.street{position:relative;width:100%;aspect-ratio:5/3;border-radius:6px;overflow:hidden;background:var(--joint);isolation:isolate}
+.street svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hexpaver{fill:var(--paver)}.hexpaver.t1{fill:#D1D2CD}.hexpaver.t2{fill:#DBDCD7}
+.ring{fill:none;stroke:var(--kon);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center}
+.ring.warm{stroke:#FFC94A;stroke-width:4}
+.plate,.tileg{transform-box:view-box;transform-origin:50% 50%}
+.spill{opacity:0;mix-blend-mode:screen;transform-box:fill-box;transform-origin:center}
+.halo,.hot{opacity:0}
+.street-hint{position:absolute;left:14px;bottom:12px;z-index:3;font-size:13px;font-weight:700;color:var(--kon);background:rgba(250,250,248,.86);padding:4px 10px;border-radius:999px;transition:opacity .5s}
 
-.recent{grid-area:recent;min-width:0}
-.recent-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;line-height:1.3;color:var(--panel-text);margin-bottom:8px}
-.recent-head b{font:600 14px var(--din);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
-.bars{position:relative;height:72px;display:flex;align-items:flex-end;gap:3px;border-bottom:1px solid var(--panel-line)}
-.bar{flex:1 1 0;min-width:0;height:0;background:var(--bar);border-radius:2px 2px 0 0;transform-origin:50% 100%}
-.bar.is-new{background:var(--signal)}
-.thresh{position:absolute;left:0;right:0;bottom:10%;border-top:1px dashed rgba(255,255,255,.45);pointer-events:none}
-.thresh span,.scale{position:absolute;left:0;font-size:11px;line-height:1;color:var(--panel-text);background:var(--panel);padding:2px 6px 2px 0}
-.thresh span{bottom:2px}
-.scale{top:0}
-.bars-empty{position:absolute;inset:0 0 14px;display:grid;place-items:center;font-size:14px;color:var(--panel-text);text-align:center}
+.live{display:flex;flex-direction:column;gap:22px;min-width:0}
+.count-block{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:start}
+.count-block .tate{grid-row:1 / span 2;font-size:26px}
+.count{margin-top:6px;white-space:nowrap;overflow:hidden;font-weight:700;font-size:var(--count-max);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#count{display:inline-flex;align-items:flex-start}
+.dg{display:inline-block;height:1.08em;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent)}
+.reel{display:block;transition:transform .8s var(--ease-out);will-change:transform}
+.reel i{display:block;height:1.08em;line-height:1.08em;font-style:normal;text-align:center}
+.sep{display:inline-block;line-height:1.08em;width:.26em;font-weight:400;color:var(--kon-2)}
 
-/* readings */
-.readings dl{display:grid;border-top:3px solid var(--ink)}
-.readings dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 2px 11px;border-bottom:1px solid var(--line)}
-dt{font-size:15px;color:var(--ink-2)}
-dd{font:700 30px/1.1 var(--din);font-variant-numeric:tabular-nums;white-space:nowrap}
-dd small,.pj-big small{font:600 .55em var(--sans);color:var(--ink-2);margin-left:4px}
+.pace{display:flex;align-items:baseline;gap:14px 26px;flex-wrap:wrap}
+.spm{display:flex;align-items:baseline;gap:8px}
+.spm b{font-size:44px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.spm span{font-size:15px;color:var(--kon-2);line-height:1.2}
+.source{font-size:14px;line-height:1.4;color:var(--kon-2)}
 
-/* honest */
-.honest p{font-size:17px;line-height:1.55;max-width:66ch}
+.recent{min-width:0}
+.recent-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;line-height:1.3;color:var(--kon-2);margin-bottom:10px}
+.recent-head b{font-size:14px;color:var(--kon);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars{position:relative;height:76px;border-bottom:1.5px solid var(--kon)}
+.track{position:absolute;inset:0 0 0 0;display:flex;align-items:flex-end;gap:3px}
+.bar{flex:1 1 0;min-width:0;height:0;background:#8E97A8;border-radius:2px 2px 0 0;transition:height .6s var(--ease-out),background-color .6s}
+.bar.is-new{background:var(--shu)}
+.thresh{position:absolute;left:0;right:0;bottom:10%;border-top:1px dashed var(--kon-2);pointer-events:none;transition:bottom .6s var(--ease-out);z-index:1}
+.thresh span,.scale{position:absolute;left:0;font-size:11px;line-height:1;color:var(--kon-2);background:var(--paper);padding:2px 6px 2px 0}
+.thresh span{bottom:3px}
+.scale{top:0;z-index:1}
+.bars-empty{position:absolute;inset:0 0 14px;display:grid;place-items:center;font-size:14px;color:var(--kon-2);text-align:center}
+
+/* ---------- readings ---------- */
+.readings{display:flex;gap:14px;margin-top:34px;padding-top:18px;border-top:1px solid var(--hair)}
+.readings dl{flex:1;display:grid;grid-template-columns:minmax(0,1fr)}
+.readings dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0 10px;border-bottom:1px solid var(--hair)}
+.readings dl>div:last-child{border-bottom:0}
+dt{font-size:15px;color:var(--kon-2)}
+dd{font-size:30px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+dd small,.pj-big small{font-size:.5em;font-weight:700;color:var(--kon-2);margin-left:5px}
+
+/* ---------- lower: reality + projection ---------- */
+.lower{display:grid;gap:30px;grid-template-columns:minmax(0,1fr);margin-top:34px}
+.honest h2,.project h2{font-size:21px;line-height:1.3;font-weight:700;margin-bottom:10px}
+.honest p{font-size:17px;line-height:1.8;max-width:56ch}
 .honest strong{font-weight:700}
+.scaleviz{margin-top:22px;max-width:56ch}
+.scaleviz-row{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;align-items:center;gap:12px;font-size:14px;color:var(--kon-2);padding:5px 0}
+.scaleviz-row b{color:var(--kon);font-variant-numeric:tabular-nums;white-space:nowrap}
+.scaleviz-bar{height:10px;border-radius:2px;background:var(--hair);overflow:hidden}
+.scaleviz-bar i{display:block;height:100%;width:0;background:var(--kon);border-radius:2px;transition:width 1s var(--ease-out)}
+.scaleviz-row.cap .scaleviz-bar i{background:var(--tenji-deep);min-width:2px}
 
-/* projection */
-.project{background:var(--plate);border:1px solid var(--line);border-radius:16px;padding:20px 18px;display:flex;flex-direction:column;gap:18px}
-.project h2{font:700 23px/1.15 var(--din);letter-spacing:-.005em}
-.field label{display:block;font-weight:600;font-size:15px;margin-bottom:8px}
+.project{background:var(--plate);border-radius:6px;padding:22px 20px;display:flex;flex-direction:column;gap:20px;box-shadow:0 0 0 1px var(--hair)}
+.project-head{display:flex;gap:14px}
+.project-head h2{margin:0}
+.project-head p{font-size:14px;color:var(--kon-2);line-height:1.5;margin-top:4px}
+.field label{display:block;font-weight:700;font-size:15px;margin-bottom:8px}
 .field-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-input[type=number]{font:700 24px/1 var(--din);color:var(--ink);font-variant-numeric:tabular-nums;width:calc(7ch + 30px);min-height:48px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:8px;background:var(--plate);-moz-appearance:textfield;appearance:textfield}
+input[type=number]{font-weight:700;font-size:22px;line-height:1;font-variant-numeric:tabular-nums;width:calc(7ch + 30px);min-height:48px;padding:8px 12px;border:1.5px solid var(--kon);border-radius:4px;background:var(--plate);-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .presets{display:flex;gap:6px;flex:1 1 240px}.presets .chip{flex:1 1 0}
-.chip{font-weight:600;font-size:15px;min-height:48px;padding:0 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--plate);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
-.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip{font-weight:700;font-size:15px;min-height:48px;padding:0 12px;border-radius:4px;border:1.5px solid var(--hair);background:var(--plate);cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color .2s,border-color .2s,color .2s}
+.chip[aria-pressed=true]{background:var(--kon);border-color:var(--kon);color:#fff}
 .stepper{display:inline-flex}
-.stepper button{width:48px;min-height:48px;font-size:22px;font-weight:600;line-height:1;border:1.5px solid var(--ink);background:var(--plate);color:var(--ink);cursor:pointer}
-.stepper button:first-child{border-radius:8px 0 0 8px}
-.stepper button:last-child{border-radius:0 8px 8px 0}
+.stepper button{width:48px;min-height:48px;font-size:22px;font-weight:700;line-height:1;border:1.5px solid var(--kon);background:var(--plate);cursor:pointer}
+.stepper button:first-child{border-radius:4px 0 0 4px}
+.stepper button:last-child{border-radius:0 4px 4px 0}
 .stepper input[type=number]{border-radius:0;border-left:0;border-right:0;width:calc(4ch + 26px);text-align:center}
-.pj-out{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px}
+.pj-out{margin-top:auto;border-top:1px solid var(--hair);padding-top:18px;display:grid;gap:10px}
 .pj-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
-.pj-big b{font:700 52px/1 var(--din);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.pj-big span{font-size:16px;color:var(--ink-2)}
-.pj-line{font-size:17px;line-height:1.45;max-width:46ch}
-.pj-line strong{font-weight:700}
-.pj-note{font-size:14px;color:var(--ink-2);line-height:1.4}
+.pj-big b{font-size:48px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.pj-big span{font-size:16px;color:var(--kon-2)}
+.pj-line{font-size:16px;line-height:1.6;max-width:46ch}
+.pj-line strong{font-weight:700;font-variant-numeric:tabular-nums}
+.pj-note{font-size:13px;color:var(--kon-2);line-height:1.5}
 
-/* footer */
-.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 20px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-2)}
-.foot-meta{display:flex;flex-wrap:wrap;gap:4px 20px}
-.foot-meta b{color:var(--ink);font-weight:700}
+/* ---------- footer ---------- */
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 20px;margin-top:30px;padding-top:16px;border-top:1px solid var(--hair);font-size:14px;color:var(--kon-2)}
+.foot-meta{display:flex;flex-wrap:wrap;gap:4px 22px}
+.foot-meta b{color:var(--kon);font-weight:700}
 .foot-actions{display:flex;gap:8px;align-items:center}
-.btn{font-weight:600;font-size:15px;line-height:1;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
-.btn-primary{background:var(--ink);color:#fff}
-.btn-quiet{border-color:transparent;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;padding:0 10px}
-.btn[data-confirm]{background:var(--alert);border-color:var(--alert);color:#fff}
+.btn{font-weight:700;font-size:15px;line-height:1;min-height:44px;padding:0 16px;border-radius:4px;border:1.5px solid var(--kon);background:transparent;cursor:pointer;white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s}
+.btn-primary{background:var(--kon);color:#fff}
+.btn-quiet{border-color:transparent;color:var(--kon-2);text-decoration:underline;text-underline-offset:3px;padding:0 10px}
+.btn[data-confirm]{background:var(--shu);border-color:var(--shu);color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
 @media (hover:hover){
-  .btn:not(.btn-primary):not([data-confirm]):hover,.chip:not([aria-pressed=true]):hover,.stepper button:hover{background:#EEF0ED}
-  .btn-primary:hover{background:#22345A}
+  .btn:not(.btn-primary):not([data-confirm]):hover,.chip:not([aria-pressed=true]):hover,.stepper button:hover{background:#E6E7E3}
+  .btn-primary:hover{background:#2A3E63}
 }
-:focus-visible{outline:2.5px solid var(--ink);outline-offset:3px}
+:focus-visible{outline:2.5px solid var(--kon);outline-offset:3px}
 
-/* laptop / projector */
-@media (min-width:960px){
-  :root{--count-max:236px}
-  .wrap{padding:22px 32px 22px}
-  .top{grid-template-columns:auto 1fr auto;grid-template-areas:"brand tag status";gap:12px 28px;padding-bottom:20px}
-  .name{font-size:30px}
-  .mark{width:36px;height:36px}
-  .tagline{font-size:16px;padding-left:24px;border-left:1px solid var(--line)}
-  .grid{gap:20px 28px;grid-template-columns:minmax(0,1.5fr) minmax(380px,1fr);grid-template-rows:auto 1fr auto;grid-template-areas:"live read" "live proj" "honest proj"}
-  .live{padding:26px 32px 26px;grid-template-columns:minmax(0,1fr) 272px;grid-template-rows:auto auto 1fr;grid-template-areas:"count count" "spm tile" "recent tile";gap:18px 40px;align-items:end}
-  .live-label{font-size:17px}
-  .count{margin-top:12px}
-  .spm-block{align-self:start}
-  .spm b{font-size:56px}
-  .spm span{font-size:17px}
-  .source{font-size:15px}
-  .bars{height:96px}
+/* ---------- tablet ---------- */
+@media (min-width:640px){
   .readings dl{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .readings dl>div{display:block;padding:12px 14px 14px;border-bottom:0;border-left:1px solid var(--line)}
-  .readings dl>div:first-child{border-left:0;padding-left:2px}
-  dd{font-size:36px;margin-top:6px}
-  .honest p{font-size:18px}
-  .project{padding:24px 26px}
-  .project h2{font-size:26px}
+  .readings dl>div{display:block;padding:2px 18px 4px;border-bottom:0;border-left:1px solid var(--hair)}
+  .readings dl>div:first-child{border-left:0;padding-left:4px}
+  dd{font-size:34px;margin-top:6px}
 }
-@media (min-width:960px) and (max-height:820px){:root{--count-max:200px}.bars{height:76px}}
-@media (prefers-reduced-motion:reduce){.status[data-state=connecting] .status-dot{animation:none}body[data-conn=lost] .live{transition:none}}
+
+/* ---------- laptop / projector ---------- */
+@media (min-width:960px){
+  :root{--count-max:210px}
+  .wrap{padding:24px 36px 24px}
+  .top{grid-template-columns:auto 1fr auto;grid-template-areas:"brand tag status";gap:12px 30px;padding-bottom:30px}
+  .name-ja{font-size:27px}
+  .mark{width:34px;height:34px}
+  .tagline{padding-left:28px;border-left:1px solid var(--hair)}
+  .hero{grid-template-columns:minmax(340px,500px) minmax(0,1fr);gap:48px;align-items:stretch}
+  .street{aspect-ratio:1}
+  .live{justify-content:space-between;padding:4px 0 0}
+  .count-block .tate{font-size:30px}
+  .spm b{font-size:52px}
+  .bars{height:92px}
+  .readings{gap:20px}
+  .lower{grid-template-columns:minmax(0,1fr) minmax(400px,.85fr);gap:56px}
+  .honest{padding-top:22px}
+  .project{padding:26px 28px}
+}
+@media (min-width:960px) and (max-height:820px){:root{--count-max:176px}.hero{grid-template-columns:minmax(320px,440px) minmax(0,1fr)}.bars{height:72px}}
+
+@media (prefers-reduced-motion:reduce){
+  .reel,.bar,.thresh,.scaleviz-bar i,.street-hint{transition:none}
+  .status[data-state=connecting] .status-dot,.status[data-state=live] .status-dot::after{animation:none}
+  body[data-conn=lost] .hero{transition:none}
+}
 </style>
 </head>
 <body data-conn="connecting">
 <div class="wrap">
 <header class="top">
   <div class="brand">
-    <svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="7" fill="#15233A"/><g fill="#53688A"><circle cx="10" cy="10" r="3"/><circle cx="18" cy="10" r="3"/><circle cx="26" cy="10" r="3"/><circle cx="10" cy="18" r="3"/><circle cx="26" cy="18" r="3"/><circle cx="10" cy="26" r="3"/><circle cx="18" cy="26" r="3"/><circle cx="26" cy="26" r="3"/></g><circle cx="18" cy="18" r="3.4" fill="#FFC21A"/></svg>
-    <h1 class="name">StepTile</h1>
+    <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><polygon points="33,17 25,30.9 9,30.9 1,17 9,3.1 25,3.1" fill="#FAFAF8" stroke="#1D2D4A" stroke-width="2" stroke-linejoin="round"/><circle cx="8.5" cy="17" r="3" fill="#F0B416"/><circle cx="21.5" cy="9.2" r="3" fill="#C73E2B"/></svg>
+    <h1 class="name"><span class="name-ja" lang="ja">日本タイル</span><span class="name-en">StepTile</span></h1>
   </div>
   <p class="tagline">A sidewalk tile that lights itself and counts the people walking over it. No wiring, no batteries.</p>
   <p class="status" id="status" data-state="connecting" role="status"><span class="status-dot" aria-hidden="true"></span><span id="statusText">Connecting to the tile</span></p>
@@ -174,31 +215,40 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 
 <div class="banner" id="banner" hidden>
   <p id="bannerText"></p>
-  <div class="banner-actions"><button type="button" class="btn btn-primary" id="usbBtn" hidden>Connect USB</button></div>
+  <div class="banner-actions"><button type="button" class="btn btn-primary" id="usbBtn" hidden>Connect USB</button><button type="button" class="btn" id="wifiBtn" hidden>Use WiFi</button></div>
 </div>
 
-<main class="grid">
-  <section class="live" aria-label="Live from the tile">
-    <div class="count-block">
-      <h2 class="live-label">Steps counted</h2>
-      <p class="count" id="countBox"><span id="count">0</span></p>
+<main>
+  <section class="hero" aria-label="Live from the tile">
+    <div class="street" id="street" aria-hidden="true">
+      <svg id="streetSvg" viewBox="-300 -300 600 600" preserveAspectRatio="xMidYMid slice"></svg>
+      <p class="street-hint" id="hint">Step on the white tile</p>
     </div>
-    <div class="tile-frame" aria-hidden="true"><div class="tile" id="tile"><div class="wash" id="wash"></div></div></div>
-    <div class="spm-block">
-      <p class="spm"><b id="spm">0</b><span>steps per minute</span></p>
-      <p class="source" id="source">Waiting for the first step</p>
-    </div>
-    <div class="recent">
-      <div class="recent-head"><span>Peak voltage of each recent step</span><b id="liveV"></b></div>
-      <div class="bars" id="bars">
-        <span class="scale" id="scale">10 V</span>
-        <div class="thresh" id="thresh"><span id="threshLabel">1.0 V step threshold</span></div>
-        <p class="bars-empty" id="barsEmpty">Step on the tile to see each pulse.</p>
+
+    <div class="live">
+      <div class="count-block">
+        <p class="tate" lang="ja" aria-hidden="true">歩数</p>
+        <h2 class="marker-en">Steps counted</h2>
+        <p class="count" id="countBox" role="img" aria-label="0"><span id="count"></span></p>
+      </div>
+      <div class="pace">
+        <p class="spm"><b id="spm">0</b><span>steps per minute</span></p>
+        <p class="source" id="source">Waiting for the first step</p>
+      </div>
+      <div class="recent">
+        <div class="recent-head"><span>Peak voltage of each recent step</span><b id="liveV"></b></div>
+        <div class="bars" id="bars">
+          <div class="track" id="track"></div>
+          <span class="scale" id="scale">10 V</span>
+          <div class="thresh" id="thresh"><span id="threshLabel">1.0 V step threshold</span></div>
+          <p class="bars-empty" id="barsEmpty">Each step shows up here as one bar.</p>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="readings" aria-label="Last step and totals">
+    <p class="tate" lang="ja" aria-hidden="true">発電</p>
     <dl>
       <div><dt>Last step peak</dt><dd id="peak">–</dd></div>
       <div><dt>Last step energy</dt><dd id="energy">–</dd></div>
@@ -206,43 +256,53 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     </dl>
   </section>
 
-  <section class="honest" aria-label="Reality check">
-    <p><strong>Reality check.</strong> <span id="reality"></span></p>
-  </section>
+  <div class="lower">
+    <section class="honest" aria-labelledby="honestTitle">
+      <h2 id="honestTitle">Reality check</h2>
+      <p id="reality"></p>
+      <div class="scaleviz" aria-hidden="true">
+        <div class="scaleviz-row"><span>Put in by a step</span><span class="scaleviz-bar"><i id="vizIn"></i></span><b id="vizInV"></b></div>
+        <div class="scaleviz-row cap"><span>Captured</span><span class="scaleviz-bar"><i id="vizCap"></i></span><b id="vizCapV"></b></div>
+      </div>
+    </section>
 
-  <section class="project" aria-labelledby="pjTitle">
-    <h2 id="pjTitle">One day at a busy location</h2>
-    <div class="field">
-      <label for="footfall">Daily footfall at this location</label>
-      <div class="field-row">
-        <input id="footfall" type="number" inputmode="numeric" min="0" step="1000" value="10000">
-        <div class="presets" role="group" aria-label="Footfall presets">
-          <button type="button" class="chip" data-v="1000">1,000</button>
-          <button type="button" class="chip" data-v="10000">10,000</button>
-          <button type="button" class="chip" data-v="50000">50,000</button>
+    <section class="project" aria-labelledby="pjTitle">
+      <div class="project-head">
+        <p class="tate" lang="ja" aria-hidden="true">試算</p>
+        <div><h2 id="pjTitle">One day at a busy location</h2><p>Type how many people pass a spot, and see what tiles there would collect.</p></div>
+      </div>
+      <div class="field">
+        <label for="footfall">Daily footfall at this location</label>
+        <div class="field-row">
+          <input id="footfall" type="number" inputmode="numeric" min="0" step="1000" value="10000">
+          <div class="presets" role="group" aria-label="Footfall presets">
+            <button type="button" class="chip" data-v="1000">1,000</button>
+            <button type="button" class="chip" data-v="10000">10,000</button>
+            <button type="button" class="chip" data-v="50000">50,000</button>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="field">
-      <label for="tiles">Tiles</label>
-      <div class="stepper">
-        <button type="button" id="tilesDown" aria-label="One tile fewer">&minus;</button>
-        <input id="tiles" type="number" inputmode="numeric" min="1" max="100000" value="1">
-        <button type="button" id="tilesUp" aria-label="One tile more">+</button>
+      <div class="field">
+        <label for="tiles">Tiles</label>
+        <div class="stepper">
+          <button type="button" id="tilesDown" aria-label="One tile fewer">&minus;</button>
+          <input id="tiles" type="number" inputmode="numeric" min="1" max="100000" value="1">
+          <button type="button" id="tilesUp" aria-label="One tile more">+</button>
+        </div>
       </div>
-    </div>
-    <div class="pj-out" aria-live="polite">
-      <p class="pj-big"><b id="pjJ">30 J</b><span>per day, <span id="pjWh">0.0083 Wh</span></span></p>
-      <p class="pj-note" id="pjPerTile" hidden></p>
-      <p class="pj-line">One day of steps runs its own low-power step counter and radio for <strong id="pjLight">12 days</strong>.</p>
-      <p class="pj-line">And it counted <strong id="pjPeople">10,000 people</strong> — useful data for planning sidewalks and transit.</p>
-      <p class="pj-note" id="pjBasis"></p>
-    </div>
-  </section>
+      <div class="pj-out" aria-live="polite">
+        <p class="pj-big"><b id="pjJ">30 J</b><span>per day, <span id="pjWh">0.0083 Wh</span></span></p>
+        <p class="pj-note" id="pjPerTile" hidden></p>
+        <p class="pj-line">One day of steps runs its own low-power step counter and radio for <strong id="pjLight">12 days</strong>.</p>
+        <p class="pj-line">And it counted <strong id="pjPeople">10,000 people</strong>, useful data for planning sidewalks and transit.</p>
+        <p class="pj-note" id="pjBasis"></p>
+      </div>
+    </section>
+  </div>
 </main>
 
 <footer class="foot">
-  <p class="foot-meta"><span>StepTile · Hack the Ridge 2026</span><span>Mode <b id="modeLabel">WiFi</b></span><span id="uptime"></span></p>
+  <p class="foot-meta"><span>nihon-tairu, Hack the Ridge 2026</span><span>Mode <b id="modeLabel">WiFi</b></span><span id="uptime"></span></p>
   <div class="foot-actions">
     <button type="button" class="btn btn-quiet" id="simBtn">Test step</button>
     <button type="button" class="btn" id="resetBtn">Reset count</button>
@@ -256,11 +316,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+const reduced = () => reduceMQ.matches;
 
 // Reality-check physics: a 70 kg person dropping the tile's 18 mm travel.
 const MASS_KG = 70, G = 9.81, DROP_M = 0.018;
 const E_IN_J = MASS_KG * G * DROP_M;            // ≈ 12.4 J
-const FALLBACK_MJ = 3;                          // per step, until a real step is measured
+const FALLBACK_MJ = 30;                         // a walking step (docs/energy-budget.md), until a real step is measured
 const POLL_MS = 150, RETRY_MS = 1000, TIMEOUT_MS = 1500, BAR_SLOTS = 32;
 
 const S = { count: 0, spm: 0, peak: null, energy: null, totalMJ: 0, avgMJ: null, liveV: null,
@@ -268,12 +329,13 @@ const S = { count: 0, spm: 0, peak: null, energy: null, totalMJ: 0, avgMJ: null,
 let mode = 'wifi', conn = 'connecting';
 
 const el = {};
-['count','countBox','spm','source','liveV','bars','scale','thresh','threshLabel','barsEmpty','peak','energy','total',
- 'reality','footfall','tiles','tilesDown','tilesUp','pjJ','pjWh','pjPerTile','pjLight','pjPeople','pjBasis',
- 'status','statusText','banner','bannerText','usbBtn','modeLabel','uptime','simBtn','resetBtn','tile','wash']
+['count','countBox','spm','source','liveV','bars','track','scale','thresh','threshLabel','barsEmpty','peak','energy','total',
+ 'reality','vizIn','vizInV','vizCap','vizCapV','footfall','tiles','tilesDown','tilesUp','pjJ','pjWh','pjPerTile','pjLight',
+ 'pjPeople','pjBasis','status','statusText','banner','bannerText','usbBtn','wifiBtn','modeLabel','uptime','simBtn','resetBtn',
+ 'street','hint']
  .forEach((k) => { el[k] = $(k); });
 
-// formatting
+// ---------- formatting ----------
 const nf = new Intl.NumberFormat('en-US');
 const fmtInt = (n) => nf.format(Math.round(n));
 const sig = (x, n = 2) => x === 0 ? '0' : Number(x.toPrecision(n)).toLocaleString('en-US', { maximumSignificantDigits: n });
@@ -319,73 +381,203 @@ function setVal(node, pair) {
   if (pair) { const u = document.createElement('small'); u.textContent = pair[1]; node.appendChild(u); }
 }
 
-// tile graphic
-const glows = [], dist = [];
-for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-  const d = document.createElement('i'); d.className = 'dot';
-  const g = document.createElement('b'); g.className = 'glow';
-  d.appendChild(g); el.tile.appendChild(d);
-  glows.push(g); dist.push(Math.hypot(r - 2, c - 2));
+// Numbers that change because of an input glide to their new value instead of jumping.
+const tweens = new WeakMap(), gliding = new Set();
+function busy(node, on) {             // aria-busy keeps screen readers from announcing every in-between value
+  const region = node.closest('[aria-live]');
+  if (!region) return;
+  if (on) gliding.add(node); else gliding.delete(node);
+  region.setAttribute('aria-busy', String([...gliding].some((n) => region.contains(n))));
 }
-const bars = [];
-for (let i = 0; i < BAR_SLOTS; i++) { const b = document.createElement('div'); b.className = 'bar'; el.bars.appendChild(b); bars.push(b); }
+function tweenTo(node, to, fmt, dur = 650) {
+  let st = tweens.get(node);
+  if (!st || reduced() || !Number.isFinite(st.v)) {
+    if (st) { cancelAnimationFrame(st.raf); busy(node, false); }
+    tweens.set(node, { v: to, to, raf: 0 }); setText(node, fmt(to)); return;
+  }
+  if (st.to === to) return;
+  cancelAnimationFrame(st.raf);
+  const from = st.v, t0 = performance.now();
+  // large jumps (1,000 -> 50,000 people) read better on a log scale
+  const logy = from > 0 && to > 0 && Math.max(from, to) / Math.min(from, to) > 8;
+  st.to = to;
+  busy(node, true);
+  const tick = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    st.v = k === 1 ? to : logy ? Math.exp(Math.log(from) + (Math.log(to) - Math.log(from)) * e) : from + (to - from) * e;
+    setText(node, fmt(st.v));
+    if (k < 1) st.raf = requestAnimationFrame(tick); else busy(node, false);
+  };
+  st.raf = requestAnimationFrame(tick);
+}
+
+// ---------- the street: a kikko (hex) field of pavers around the real tile ----------
+// The tile is drawn as built: a white hexagonal plate with two LEDs, amber and red, near opposite corners.
+const NS = 'http://www.w3.org/2000/svg';
+const R = 96, SQ3 = Math.sqrt(3);
+const mk = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+const hexPts = (r, cx = 0, cy = 0) => [0, 1, 2, 3, 4, 5].map((i) => { const a = Math.PI / 3 * i; return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ');
+const svg = $('streetSvg');
+const defs = mk('defs', {}, svg);
+function radial(id, stops) {
+  const g = mk('radialGradient', { id }, defs);
+  stops.forEach(([o, c, a]) => mk('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g));
+}
+radial('gSpill', [[0, '#FFF1C4', .95], [.35, '#FFE08A', .45], [1, '#FFE08A', 0]]);
+radial('gAmber', [[0, '#FFFFFF', 1], [.18, '#FFE9A8', .95], [.45, '#FFC233', .5], [1, '#FFB000', 0]]);
+radial('gRed', [[0, '#FFFFFF', 1], [.18, '#FFC9BC', .95], [.45, '#FF5A3C', .5], [1, '#E8361C', 0]]);
+radial('gPlate', [[0, '#FFFFFF', 1], [1, '#EDEDE9', 1]]);
+for (let c = -4; c <= 4; c++) for (let r = -3; r <= 3; r++) {
+  if (!c && !r) continue;
+  const cx = c * 1.5 * R, cy = (r + (Math.abs(c) % 2) / 2) * SQ3 * R;
+  if (Math.abs(cx) > 420 || Math.abs(cy) > 400) continue;
+  mk('polygon', { class: 'hexpaver' + ['', ' t1', ' t2'][Math.abs(c * 5 + r * 3) % 3], points: hexPts(R - 4, cx, cy) }, svg);
+}
+const spill = mk('circle', { class: 'spill', r: R * 2.7, fill: 'url(#gSpill)' }, svg);
+const ripples = mk('g', {}, svg);
+const tileG = mk('g', { class: 'tileg' }, svg);
+mk('polygon', { points: hexPts(R - 4, 0, 9), fill: '#9EA19B' }, tileG);           // plate edge, seen as the plate sinks
+const plate = mk('g', { class: 'plate' }, tileG);
+mk('polygon', { points: hexPts(R - 4), fill: 'url(#gPlate)', stroke: '#FFFFFF', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, plate);
+const LEDS = [{ x: -R * .7, y: 0, dull: '#E0A93C', glow: 'url(#gAmber)' },
+              { x: R * .35, y: -R * .7 * SQ3 / 2, dull: '#C2412C', glow: 'url(#gRed)' }];
+const halos = [], hots = [];
+LEDS.forEach((d) => {
+  mk('circle', { cx: d.x, cy: d.y + 1.2, r: 7, fill: 'rgba(0,0,0,.18)' }, plate);
+  mk('circle', { cx: d.x, cy: d.y, r: 6.5, fill: d.dull }, plate);
+  mk('circle', { cx: d.x - 2, cy: d.y - 2.2, r: 2, fill: 'rgba(255,255,255,.7)' }, plate);
+  hots.push(mk('circle', { class: 'hot', cx: d.x, cy: d.y, r: 7, fill: '#FFFBEA' }, plate));
+  halos.push(mk('circle', { class: 'halo', cx: d.x, cy: d.y, r: R * .62, fill: d.glow }, plate));
+});
+const tile = tileG;
+
+function ripple(n) {
+  if (reduced() || document.hidden || !svg.animate) return;
+  for (let i = 0; i < n; i++) {
+    const ring = mk('circle', { class: 'ring' + (i === 0 ? ' warm' : ''), r: R * .9, 'vector-effect': 'non-scaling-stroke' }, ripples);
+    const a = ring.animate(
+      [{ transform: 'scale(1)', opacity: i === 0 ? .9 : .5 }, { transform: 'scale(' + (2.5 + i * .7) + ')', opacity: 0 }],
+      { duration: 1500 + i * 250, delay: i * 170, easing: 'cubic-bezier(.15,.6,.3,1)', fill: 'backwards' });
+    a.onfinish = () => ring.remove();
+    setTimeout(() => ring.remove(), 2600 + i * 450);    // finish events don't fire in hidden tabs
+  }
+}
 
 let anims = [];
-function flash() {
-  if (!el.tile.animate) return;
+function flash(opts = {}) {
+  if (!plate.animate) return;
   anims.forEach((a) => a.cancel()); anims = [];
-  const reduce = reduceMQ.matches;
-  if (!reduce) anims.push(el.tile.animate(
-    [{ transform: 'scale(1)' }, { transform: 'scale(.95)', offset: .22 }, { transform: 'scale(1)' }],
-    { duration: 480, easing: 'cubic-bezier(.3,.7,.2,1)' }));
-  glows.forEach((g, i) => anims.push(g.animate(
-    [{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: .9, offset: .4 }, { opacity: 0 }],
-    { duration: reduce ? 900 : 1300, delay: reduce ? 0 : dist[i] * 55, easing: 'ease-out' })));
-  anims.push(el.wash.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 0 }], { duration: 1100, easing: 'ease-out' }));
-  anims.push(el.count.animate([{ color: '#FFC21A' }, { color: '#FFC21A', offset: .25 }, { color: '#FFFFFF' }], { duration: 1100, easing: 'ease-out' }));
-  if (!reduce) anims.push(bars[BAR_SLOTS - 1].animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+  const reduce = reduced();
+  if (!reduce && !opts.intro) anims.push(plate.animate(
+    [{ transform: 'translateY(0)' }, { transform: 'translateY(7px)', offset: .16 }, { transform: 'translateY(0)' }],
+    { duration: 700, easing: 'cubic-bezier(.3,.7,.2,1)' }));
+  const lit = [{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: .85, offset: .45 }, { opacity: 0 }];
+  halos.forEach((h, i) => anims.push(h.animate(lit, { duration: reduce ? 900 : 1600, delay: reduce ? 0 : i * 60, easing: 'ease-out' })));
+  hots.forEach((h, i) => anims.push(h.animate(lit, { duration: reduce ? 900 : 1300, delay: reduce ? 0 : i * 60, easing: 'ease-out' })));
+  anims.push(spill.animate(reduce
+    ? [{ opacity: 0 }, { opacity: .8, offset: .15 }, { opacity: 0 }]
+    : [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)', offset: .15 }, { opacity: 0, transform: 'scale(1.1)' }],
+    { duration: reduce ? 900 : 1700, easing: 'ease-out' }));
+  ripple(opts.intro ? 1 : 3);
 }
 
-function renderBars() {
-  const n = S.peaks.length;
-  const top = Math.max(10, Math.ceil(Math.max(S.threshold || 0, ...S.peaks) / 5) * 5);
-  for (let i = 0; i < BAR_SLOTS; i++) {
-    const v = S.peaks[n - BAR_SLOTS + i];
-    bars[i].style.height = v == null ? '0' : 'max(3px,' + (Math.min(v, top) / top * 100).toFixed(1) + '%)';
-    bars[i].classList.toggle('is-new', v != null && i === BAR_SLOTS - 1);
+// ---------- the count: an odometer ----------
+let countStr = null, prevN = 0;
+function buildReel(start) {
+  const dg = document.createElement('span'); dg.className = 'dg';
+  const reel = document.createElement('span'); reel.className = 'reel';
+  for (let d = 0; d < 20; d++) { const i = document.createElement('i'); i.textContent = d % 10; reel.appendChild(i); }
+  reel.dataset.d = start;
+  reel.style.transform = 'translateY(' + (-start * 5) + '%)';
+  reel.addEventListener('transitionend', () => {   // after rolling past 9, jump back to the first set unseen
+    const d = Number(reel.dataset.d);
+    if (reel.dataset.wrap) { delete reel.dataset.wrap; reel.style.transition = 'none'; reel.style.transform = 'translateY(' + (-d * 5) + '%)'; void reel.offsetHeight; reel.style.transition = ''; }
+  });
+  dg.appendChild(reel);
+  return dg;
+}
+function renderCount(n) {
+  const s = fmtInt(n);
+  if (s === countStr) return;
+  el.countBox.setAttribute('aria-label', s + (n === 1 ? ' step' : ' steps'));
+  const prev = countStr; countStr = s;
+  const digits = s.replace(/,/g, '');
+  if (!prev || prev.length !== s.length) {
+    // rebuild; each reel starts on the digit that was in the same place (from the right), so it still rolls
+    const old = (prev || '').replace(/,/g, '');
+    el.count.textContent = '';
+    let di = 0;
+    for (const ch of s) {
+      if (ch === ',') { const c = document.createElement('span'); c.className = 'sep'; c.textContent = ','; el.count.appendChild(c); continue; }
+      const fromRight = digits.length - 1 - di;
+      const o = old[old.length - 1 - fromRight];
+      el.count.appendChild(buildReel(o === undefined ? 0 : Number(o)));
+      di++;
+    }
+    void el.count.offsetWidth;   // commit the start positions so the change below animates
+    fitCount(true);
   }
-  setText(el.scale, top + ' V');
-  el.thresh.style.bottom = (Math.min(S.threshold || 0, top) / top * 100) + '%';
-  setText(el.threshLabel, (S.threshold || 0).toFixed(1) + ' V step threshold');
-  el.barsEmpty.hidden = n > 0;
+  const up = n >= prevN; prevN = n;
+  el.count.querySelectorAll('.reel').forEach((r, i) => {
+    const d = Number(digits[i]), was = Number(r.dataset.d);
+    if (d === was && !r.dataset.wrap) return;
+    const wrap = up && d < was && !reduced();
+    if (wrap) r.dataset.wrap = '1'; else delete r.dataset.wrap;
+    r.dataset.d = d;
+    r.style.transform = 'translateY(' + (-(wrap ? d + 10 : d) * 5) + '%)';
+  });
 }
-
-function newStep(peak) {
-  S.lastStepAt = Date.now();
-  S.peaks.push(Number.isFinite(peak) ? peak : 0);
-  if (S.peaks.length > BAR_SLOTS) S.peaks.splice(0, S.peaks.length - BAR_SLOTS);
-  renderBars();
-  flash();
-}
-function clearHistory() { S.peaks = []; S.lastStepAt = null; renderBars(); }
-
-// big number fit
-let fitLen = -1;
 function fitCount(force) {
-  const len = el.count.textContent.length;
-  if (!force && len === fitLen) return;
-  fitLen = len;
   el.count.style.fontSize = '';
   const w = el.countBox.clientWidth, sw = el.count.offsetWidth;
   if (sw > w && sw > 0) {
-    const max = parseFloat(getComputedStyle(el.count).fontSize);
+    const max = parseFloat(getComputedStyle(el.countBox).fontSize);
     el.count.style.fontSize = Math.floor(max * w / sw) + 'px';
   }
 }
 let fitRaf = 0;
 addEventListener('resize', () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => fitCount(true)); });
 
-// render
+// ---------- recent pulses: bars slide left as new ones arrive ----------
+let barEls = [];
+for (let i = 0; i < BAR_SLOTS; i++) { const b = document.createElement('div'); b.className = 'bar'; el.track.appendChild(b); barEls.push(b); }
+function barTop() { return Math.max(10, Math.ceil(Math.max(S.threshold || 0, ...S.peaks) / 5) * 5); }
+function renderBars() {
+  const n = S.peaks.length, top = barTop();
+  for (let i = 0; i < BAR_SLOTS; i++) {
+    const v = S.peaks[n - BAR_SLOTS + i];
+    barEls[i].style.height = v == null ? '0' : 'max(3px,' + (Math.min(v, top) / top * 100).toFixed(1) + '%)';
+    barEls[i].classList.toggle('is-new', v != null && i === BAR_SLOTS - 1);
+  }
+  setText(el.scale, top + ' V');
+  el.thresh.style.bottom = (Math.min(S.threshold || 0, top) / top * 100) + '%';
+  setText(el.threshLabel, (S.threshold || 0).toFixed(1) + ' V step threshold');
+  el.barsEmpty.hidden = n > 0;
+}
+function slideBars() {
+  if (reduced() || document.hidden || !el.track.animate) return;
+  const old = barEls.shift();
+  const ease = { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' };
+  old.animate([{ flexGrow: 1, opacity: 1 }, { flexGrow: 0, opacity: 0, marginRight: '-3px' }], ease).onfinish = () => old.remove();
+  setTimeout(() => old.remove(), 800);
+  const nb = document.createElement('div'); nb.className = 'bar';
+  el.track.appendChild(nb); barEls.push(nb);
+  nb.animate([{ flexGrow: 0 }, { flexGrow: 1 }], ease);
+  void nb.offsetHeight;
+}
+
+function newStep(peak) {
+  S.lastStepAt = Date.now();
+  S.peaks.push(Number.isFinite(peak) ? peak : 0);
+  if (S.peaks.length > BAR_SLOTS) S.peaks.splice(0, S.peaks.length - BAR_SLOTS);
+  slideBars();
+  renderBars();
+  flash();
+  el.hint.style.opacity = '0';
+}
+function clearHistory() { S.peaks = []; S.lastStepAt = null; renderBars(); el.hint.style.opacity = ''; }
+
+// ---------- render ----------
 function sourceText() {
   if (!S.count) return mode === 'usb' && conn !== 'live' ? 'Connect the tile to start counting' : 'Waiting for the first step';
   const via = S.source === 'motor' ? 'sensed by the generator itself' : S.source === 'ir' ? 'sensed by the backup IR sensor' : '';
@@ -404,6 +596,12 @@ function renderReality() {
   }
   html += 'That is enough to flash its own LEDs, not to run the step counter, which is on USB power in this prototype.';
   if (el.reality.dataset.h !== html) { el.reality.dataset.h = html; el.reality.innerHTML = html; }
+  // the two bars share one scale, so the captured share is honestly tiny
+  const capMJ = S.avgMJ != null ? S.avgMJ : FALLBACK_MJ;
+  el.vizIn.style.width = '100%';
+  el.vizCap.style.width = Math.min(100, capMJ / 1000 / E_IN_J * 100) + '%';
+  setText(el.vizInV, ein + ' J');
+  setText(el.vizCapV, fmtMJ(capMJ).join(' ') + (S.avgMJ == null ? ', est.' : ''));
 }
 function clampInt(v, lo, hi, d) { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; }
 function renderProjection() {
@@ -411,16 +609,16 @@ function renderProjection() {
   const tiles = clampInt(el.tiles.value, 1, 100000, 1);
   const mj = S.avgMJ != null ? S.avgMJ : FALLBACK_MJ;
   const perTileJ = mj * ff / 1000, j = perTileJ * tiles;
-  setText(el.pjJ, fmtJ(j));
-  setText(el.pjWh, fmtWh(j / 3600));
-  setText(el.pjLight, fmtLight(j));
-  setText(el.pjPeople, fmtInt(ff) + (ff === 1 ? ' person' : ' people'));
+  tweenTo(el.pjJ, j, fmtJ);
+  tweenTo(el.pjWh, j / 3600, fmtWh);
+  tweenTo(el.pjLight, j, fmtLight);
+  tweenTo(el.pjPeople, ff, (v) => fmtInt(v) + (Math.round(v) === 1 ? ' person' : ' people'));
   el.pjPerTile.hidden = tiles < 2;
   if (tiles > 1) setText(el.pjPerTile, fmtJ(perTileJ) + ' from each of ' + fmtInt(tiles) + ' tiles');
   setText(el.pjBasis, S.avgMJ != null
     ? 'Based on ' + fmtMJ(mj).join(' ') + ' per step, the average measured so far.'
-    : S.count > 0 ? 'No generator energy measured yet, so this assumes 3 mJ per step.'
-                  : 'Assumes 3 mJ per step until the first step is measured.');
+    : S.count > 0 ? 'No generator energy measured yet, so this assumes 30 mJ per step, a typical walking step.'
+                  : 'Assumes 30 mJ per step, a typical walking step, until the first step is measured.');
   document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(Number(c.dataset.v) === ff)));
 }
 function renderUptime() {
@@ -431,7 +629,7 @@ function renderUptime() {
   setText(el.uptime, t);
 }
 function render() {
-  setText(el.count, fmtInt(S.count)); fitCount();
+  renderCount(S.count);
   setText(el.spm, fmtInt(S.spm));
   setText(el.source, sourceText());
   setVal(el.peak, fmtV(S.peak));
@@ -441,7 +639,7 @@ function render() {
   renderReality(); renderProjection(); renderUptime();
 }
 
-// connection status + banner
+// ---------- connection status + banner ----------
 const STATUS = {
   wifi: { connecting: 'Connecting to the tile', live: 'Live over WiFi', lost: 'No signal' },
   usb:  { connecting: 'USB not connected', live: 'Live over USB', lost: 'USB disconnected' },
@@ -452,14 +650,19 @@ function setConn(state) {
   el.status.dataset.state = state;
   setText(el.statusText, (STATUS[mode] && STATUS[mode][state]) || state);
   document.body.dataset.conn = state;
-  setText(el.modeLabel, mode === 'wifi' ? 'WiFi' : mode === 'usb' ? 'USB' : 'Demo');
+  setText(el.modeLabel, mode === 'wifi' ? 'WiFi, ' + tileHost : mode === 'usb' ? 'USB' : 'Demo');
 }
-function banner(kind, html, btnLabel) {
+function banner(kind, html, btnLabel, wifiLabel) {
   if (!kind) { el.banner.hidden = true; return; }
+  const wasHidden = el.banner.hidden;
   el.banner.hidden = false; el.banner.dataset.kind = kind;
   el.bannerText.innerHTML = html;
   el.usbBtn.hidden = !btnLabel;
+  el.wifiBtn.hidden = !wifiLabel;
+  if (wifiLabel) el.wifiBtn.textContent = wifiLabel;
   if (btnLabel) el.usbBtn.textContent = btnLabel;
+  if (wasHidden && !reduced() && el.banner.animate)
+    el.banner.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 let noticeTimer = 0;
 function notice(msg) {
@@ -468,8 +671,12 @@ function notice(msg) {
   noticeTimer = setTimeout(() => { if (mode === 'wifi' && conn === 'live') banner(null); }, 4000);
 }
 
-// mode 1: WiFi (served by the ESP32)
-const wifi = { prev: null, fails: 0, timer: 0, inflight: false };
+// ---------- mode 1: WiFi (the dashboard reads the tile's JSON; the tile does not host this page) ----------
+// Open with ?tile=192.168.4.1 (the tile's own network) or any other address the tile is reachable at.
+const TILE_DEFAULT = '192.168.4.1';
+let tileHost = qs.get('tile') || (() => { try { return localStorage.getItem('steptile.tile'); } catch (e) { return null; } })() || TILE_DEFAULT;
+const api = (path) => (/^https?:\/\//.test(tileHost) ? tileHost : 'http://' + tileHost).replace(/\/+$/, '') + path;
+const wifi = { prev: null, fails: 0, timer: 0, inflight: false, epoch: 0 };
 const hasSerial = 'serial' in navigator;
 const looksMobile = matchMedia('(pointer: coarse)').matches;
 function applyState(j) {
@@ -495,15 +702,15 @@ async function poll() {
   wifi.timer = 0;
   if (mode !== 'wifi' || wifi.inflight) return;
   wifi.inflight = true;
-  const t0 = performance.now();
+  const t0 = performance.now(), epoch = wifi.epoch;
   const ctrl = new AbortController();
   const to = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    const r = await fetch('/api/state', { cache: 'no-store', signal: ctrl.signal });
+    const r = await fetch(api('/api/state'), { cache: 'no-store', signal: ctrl.signal });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
     if (mode !== 'wifi') return;
-    applyState(j);
+    if (epoch === wifi.epoch) applyState(j);   // an answer from before a reset still reschedules, but is not shown
     wifi.fails = 0;
     if (conn !== 'live') { setConn('live'); banner(null); }
   } catch (e) {
@@ -511,7 +718,10 @@ async function poll() {
     wifi.fails++;
     if (wifi.fails >= 2 && conn !== 'lost') {
       setConn('lost');
-      banner('alert', '<strong>No signal from the tile.</strong> Retrying every second. Check that this device is on the StepTile WiFi network.',
+      const https = location.protocol === 'https:' && !/^https:/.test(tileHost);
+      banner('alert', '<strong>No signal from the tile at ' + escapeHtml(tileHost) + '.</strong> ' + (https
+        ? 'This page was opened over https, and browsers block it from reading the tile’s plain http address. Open the dashboard file on this laptop instead.'
+        : 'Retrying every second. Check that this device is on the StepTile WiFi network.'),
              hasSerial && !looksMobile ? 'Use USB instead' : null);
     }
   } finally {
@@ -525,12 +735,20 @@ document.addEventListener('visibilitychange', () => {
   if (mode === 'wifi' && !document.hidden && !wifi.timer && !wifi.inflight) poll();
 });
 async function post(path) {
-  const r = await fetch(path, { method: 'POST', cache: 'no-store' });
+  const r = await fetch(api(path), { method: 'POST', cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
 }
 function startWifi() { mode = 'wifi'; setConn('connecting'); render(); poll(); }
+function switchToWifi() {
+  if (usb.port) return;                        // reading over USB already
+  try { localStorage.setItem('steptile.tile', tileHost); } catch (e) {}
+  S.uptime = null; S.liveV = null; S.source = null; localReset();
+  wifi.prev = null; wifi.fails = 0; wifi.epoch++;
+  banner(null); startWifi();
+}
+function escapeHtml(t) { return String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'); }
 
-// shared local engine (USB + demo)
+// ---------- shared local engine (USB + demo) ----------
 const L = { times: [], eSteps: 0, t0: Date.now() };
 function localSpm() { const cut = Date.now() - 60000; while (L.times.length && L.times[0] < cut) L.times.shift(); S.spm = L.times.length; }
 function localStep(peak, energyMJ, count) {
@@ -552,7 +770,7 @@ function localReset() {
 }
 const rand = (a, b) => a + Math.random() * (b - a);
 
-// mode 2: USB (Web Serial, 115200 baud)
+// ---------- mode 2: USB (Web Serial, 115200 baud) ----------
 const usb = { port: null, reader: null, lastEsp: null, base: 0, fakes: 0, since: 0, version: '' };
 
 // One line per step: STEP,<count>,<peak_volts>,<energy_mJ>. Boot: HELLO,steptile,<version>. Anything else is ignored.
@@ -591,9 +809,9 @@ function handleLine(line) {
   localStep(m.peak, m.energy == null ? NaN : m.energy, Math.max(0, m.count - usb.base + usb.fakes));
 }
 function usbBanner(state) {
-  if (state === 'unsupported') banner('alert', '<strong>This browser can’t open USB ports.</strong> Use Chrome or Edge on a laptop, or join the StepTile WiFi network and open 192.168.4.1. You can also <a href="?demo=1">watch it with simulated steps</a>.');
+  if (state === 'unsupported') banner('alert', '<strong>This browser can’t open USB ports.</strong> Use Chrome or Edge on a laptop, or join the StepTile WiFi network and read the tile over WiFi. You can also <a href="?demo=1">watch it with simulated steps</a>.', null, 'Use WiFi');
   else if (state === 'lost') banner('alert', '<strong>USB disconnected.</strong> Plug the cable back in and it reconnects by itself, or choose the port again.', 'Reconnect USB');
-  else if (state === 'idle') banner('info', '<strong>Plug the tile into this laptop</strong>, then connect to read its steps over the USB cable.', 'Connect USB');
+  else if (state === 'idle') banner('info', '<strong>Plug the tile into this laptop</strong>, then connect to read its steps over the USB cable. On the StepTile WiFi network you can read it over WiFi instead.', 'Connect USB', 'Use WiFi');
   else banner(null);
 }
 async function usbOpen(port) {
@@ -642,14 +860,14 @@ function startUsb() {
 }
 if (hasSerial) navigator.serial.addEventListener('connect', (e) => { if (mode === 'usb' && !usb.port) usbOpen(e.target); });
 
-// mode 3: demo (?demo=1)
+// ---------- mode 3: demo (?demo=1) ----------
 let demoLive = null;
 function demoStep() {
   const p = rand(2, 9);
   demoLive = { peak: p, t: performance.now() };
   localStep(p, rand(0.5, 6));
 }
-function demoLoop() { demoStep(); setTimeout(demoLoop, rand(600, 3000)); }
+function demoLoop() { demoStep(); setTimeout(demoLoop, rand(1400, 4200)); }
 function startDemo() {
   mode = 'demo';
   const seed = clampInt(qs.get('start') || 0, 0, 1000000, 0);   // optional: ?demo=1&start=1284 to begin mid-session
@@ -662,10 +880,11 @@ function startDemo() {
     for (let i = 0; i < Math.min(seed, BAR_SLOTS); i++) S.peaks.push(rand(2, 9));
     S.peak = S.peaks[S.peaks.length - 1]; S.energy = rand(0.5, 6); S.lastStepAt = now - 1500;
     localSpm();
+    el.hint.style.opacity = '0';
   }
   S.liveV = 0.01;
   setConn('demo'); renderBars(); render();
-  setTimeout(demoLoop, 900);
+  if (qs.get('auto') !== '0') setTimeout(demoLoop, 2400);   // ?auto=0 stops the simulated walkers (screenshots)
   setInterval(() => {
     const v = demoLive ? demoLive.peak * Math.exp(-(performance.now() - demoLive.t) / 90) : 0;
     S.liveV = Math.max(v, 0) + Math.random() * 0.02;
@@ -673,7 +892,7 @@ function startDemo() {
   }, 150);
 }
 
-// controls
+// ---------- controls ----------
 let resetArm = 0;
 el.resetBtn.addEventListener('click', async () => {
   if (!resetArm) {                         // two presses, so nobody resets mid-demo by accident
@@ -683,7 +902,11 @@ el.resetBtn.addEventListener('click', async () => {
   }
   disarm();
   if (mode === 'wifi') {
-    try { await post('/api/reset'); wifi.prev = null; clearHistory(); poll(); }
+    try {
+      await post('/api/reset');
+      clearTimeout(wifi.timer); wifi.timer = 0; wifi.epoch++;
+      wifi.prev = null; clearHistory(); poll();
+    }
     catch (e) { notice('Reset failed: no connection to the tile.'); }
   } else localReset();
 });
@@ -694,6 +917,7 @@ el.simBtn.addEventListener('click', async () => {
   else { usb.fakes++; localStep(rand(2, 9), NaN); }   // local only; adds no energy to the totals
 });
 el.usbBtn.addEventListener('click', usbConnectClick);
+el.wifiBtn.addEventListener('click', switchToWifi);
 el.footfall.addEventListener('input', renderProjection);
 el.tiles.addEventListener('input', renderProjection);
 el.footfall.addEventListener('change', () => { el.footfall.value = clampInt(el.footfall.value, 0, 100000000, 0); renderProjection(); });
@@ -705,15 +929,23 @@ el.tilesUp.addEventListener('click', () => bumpTiles(1));
 
 setInterval(() => { if (mode !== 'wifi') localSpm(); render(); }, 1000);
 
-// boot
+// ---------- boot: the one orchestrated moment ----------
+function intro() {
+  if (reduced() || !tile.animate) return;
+  tile.animate([{ transform: 'translateY(-10px) scale(1.06)', opacity: 0, boxShadow: '0 18px 30px rgba(29,45,74,.25)' },
+                { transform: 'none', opacity: 1 }],
+               { duration: 900, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' });
+  setTimeout(() => flash({ intro: true }), 750);
+}
 const demoOn = qs.has('demo') && qs.get('demo') !== '0';
 if (demoOn) startDemo();
-else if (location.protocol === 'file:' || qs.has('usb')) startUsb();
-else startWifi();
+else if (qs.has('tile')) startWifi();
+else startUsb();                               // the tile streams over USB by default; ?tile=<address> reads it over WiFi
 renderBars();
+intro();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitCount(true));
 
-// test hooks (browser console)
+// ---------- test hooks (browser console) ----------
 function selfTest() {
   const results = [];
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
