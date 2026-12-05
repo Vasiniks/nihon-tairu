@@ -5,12 +5,19 @@
 // (Vercel Function instances) all see the same players, presses, totals, board and clock.
 //
 // Each instance keeps its own sockets in memory and runs a 100 ms tick:
-//   - one store round trip (store.sync) writes this instance's buffered updates and returns
-//     the merged snapshot (live players from every instance, totals, top-5 board, new steps,
-//     clock, seed, reset counter, online count)
-//   - then broadcasts state (and steps, clock, reset when they changed) to its own sockets.
+//   - now and then, one store round trip (store.sync) writes this instance's buffered updates and
+//     returns the merged snapshot (live players from every instance, totals, top-5 board, new steps,
+//     clock, seed, reset counter, online count). How often depends only on THIS instance: every
+//     syncMs (250) while its own players move or press, idleSyncMs (1500) while they stand still,
+//     watchSyncMs (2000) when it only holds booth screens; at once for a hello or a rotation.
+//   - state goes to its own sockets only when it changed (at most once a tick), and at least once
+//     a second as a liveness signal, also while the store is slow or failing; steps, clock and
+//     reset go out when a sync brings them.
 // Hellos are answered from the store in that same round trip, so a returning pid gets its
 // name, colour and totals back no matter which instance it lands on.
+// Host controls (speed, reset) need {key} equal to CITY_HOST_KEY. A socket is closed with code
+// 4000 'rotate' after CITY_CONN_MAX_MS (285 s), once its steps are in the store, so the client
+// reconnects before Vercel cuts the function at 300 s.
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { WebSocketServer } from 'ws';
@@ -30,7 +37,10 @@ export const RECENT_MAX = 300; // recent steps kept in the store for instances t
 
 export const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 export const clampMJ = (v) => Math.min(200, Math.max(0, num(v)));
-export const clampSpeed = (v) => Math.min(600, Math.max(1, num(v, SPEED_DEFAULT)));
+export const SPEED_MAX = 900; // the host UI's fastest button
+export const clampSpeed = (v) => Math.min(SPEED_MAX, Math.max(1, num(v, SPEED_DEFAULT)));
+export const clampPos = (v, d) => Math.min(250, Math.max(-50, num(v, d))); // metres, a margin around the map
+export const CELL_RE = /^-?\d{1,3},-?\d{1,3}$/; // a tile key "q,r", as the client sends it
 const round = (v, d) => Math.round(v * d) / d;
 
 export function autoNameFor(n) {
@@ -78,17 +88,35 @@ export async function publicState(store) {
 
 const envMs = (name, d) => { const v = Number(process.env[name]); return Number.isFinite(v) && v >= 50 ? v : d; };
 
+const STEP_RATE = 6 / 1000; // per-socket step token bucket: 6 a second...
+const STEP_BURST = 10; // ...with a burst of 10; the excess is dropped silently (a walk is ~3/s)
+const OPS_MAX = 2000; // queued store ops while the store is slow or down; oldest steps go first, never hellos
+const STATE_BEAT_MS = 940; // an unchanged state still goes out about once a second (100 ms ticks)
+const STATE_MIN_MS = 200; // and a changed one at most 5 times a second (clients ease others toward it)
+const ROTATE_WAIT_MS = 10000; // a due rotation waits this long at most for its steps to land
+
+const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest();
+// host controls need CITY_HOST_KEY set and sent as {key}; equal-length digests, compared in constant time
+export function hostKeyOk(k) {
+  const want = process.env.CITY_HOST_KEY;
+  if (!want || typeof k !== 'string' || !k) return false;
+  return crypto.timingSafeEqual(sha256(k), sha256(want));
+}
+
 /**
  * An http.Server with a WebSocketServer attached that speaks the city protocol.
  * Upgrades are accepted on any path (on Vercel the function is mounted at /api/ws).
  * Options: store (MemoryStore | RedisStore), instanceId,
- *   tickMs (100): state broadcast rate to this instance's sockets,
- *   syncMs (CITY_SYNC_MS env or 100): store round trips while anything is moving,
- *   idleSyncMs (CITY_IDLE_SYNC_MS env or 500): store round trips while nothing changes,
+ *   tickMs (100): the loop; state goes out at most once a tick, only when it changed (or ~1 s passed),
+ *   syncMs (CITY_SYNC_MS env or 250): store round trips while THIS instance's players move or press,
+ *   idleSyncMs (CITY_IDLE_SYNC_MS env or 1000): while its players stand still,
+ *   watchSyncMs (CITY_WATCH_SYNC_MS env or 600; the booth is the main screen, so others' moves must stay smooth there): while it holds only watchers (booth screens),
+ *   connMaxMs (CITY_CONN_MAX_MS env or 285000): a socket this old is closed with 4000 'rotate',
  *   syncTimeoutMs (4000), onRequest(req, res) for plain HTTP requests, log (console.log-like or false).
  */
 export function createCityServer({
-  store, instanceId, tickMs = 100, syncMs = envMs('CITY_SYNC_MS', 100), idleSyncMs = envMs('CITY_IDLE_SYNC_MS', 500),
+  store, instanceId, tickMs = 100, syncMs = envMs('CITY_SYNC_MS', 250), idleSyncMs = envMs('CITY_IDLE_SYNC_MS', 1000),
+  watchSyncMs = envMs('CITY_WATCH_SYNC_MS', 600), connMaxMs = envMs('CITY_CONN_MAX_MS', 285000),
   syncTimeoutMs = 4000, onRequest, log,
 } = {}) {
   if (!store) throw new Error('createCityServer needs a store');
@@ -109,9 +137,12 @@ export function createCityServer({
   let lastSeq = 'new'; // store step cursor; 'new' = skip the backlog
   let reqN = 0;
   let inFlight = false;
-  let lastSync = 0, lastBeat = 0, lastActive = 0, lastVer = null, failures = 0;
+  let syncN = 0; // syncs started (rotations wait for one that started after they came due)
+  let lastSync = 0, lastBeat = 0, failures = 0, retryAt = 0, wantNow = false;
+  let lastStateKey = '', lastStateAt = 0, forceState = false;
+  let hostDenyLogged = false, capLogged = 0;
   let tickTimer = null, pingTimer = null;
-  const stats = { syncs: 0, failures: 0, inst };
+  const stats = { syncs: 0, failures: 0, timeouts: 0, states: 0, stepsDropped: 0, opsDropped: 0, rotated: 0, hostDenied: 0, inst };
 
   const send = (ws, obj) => { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); };
   const broadcast = (obj) => {
@@ -136,7 +167,7 @@ export function createCityServer({
   function stop() {
     clearInterval(tickTimer); clearInterval(pingTimer);
     tickTimer = pingTimer = null;
-    snap = null; lastSeq = 'new'; lastVer = null; // a later restart starts fresh, without replaying old steps
+    snap = null; lastSeq = 'new'; lastStateKey = ''; // a later restart starts fresh, without replaying old steps
   }
   server.on('close', stop);
 
@@ -149,11 +180,66 @@ export function createCityServer({
     if (p.conns === 0) { local.delete(p.id); ops.push(['G', p.id]); }
   }
 
+  // keep the queue bounded while the store is slow or down: drop the oldest steps first, then
+  // anything but hellos (a hello's socket waits for its welcome)
+  function capOps() {
+    if (ops.length <= OPS_MAX) return;
+    let over = ops.length - (OPS_MAX - 100); // a little headroom, so this doesn't run on every step
+    const before = ops.length;
+    ops = ops.filter((o) => !(over > 0 && o[0] === 'S' && over-- > 0));
+    if (over > 0) ops = ops.filter((o) => !(over > 0 && o[0] !== 'H' && over-- > 0));
+    stats.opsDropped += before - ops.length;
+    if (capLogged++ % 20 === 0) say(`store queue full: dropped ${before - ops.length} oldest ops (${ops.length} queued)`);
+  }
+
+  // per-socket step token bucket
+  function stepAllowed(ws, now) {
+    ws.tokens = Math.min(STEP_BURST, ws.tokens + (now - ws.tokensAt) * STEP_RATE);
+    ws.tokensAt = now;
+    if (ws.tokens < 1) return false;
+    ws.tokens -= 1;
+    return true;
+  }
+
+  // state to this instance's sockets: only when it changed (players, people, board, online), at
+  // least every ~1 s even when it didn't, and at most every STATE_MIN_MS
+  function pushState(now) {
+    if (!snap || wss.clients.size === 0) return;
+    if (now - lastStateAt < Math.max(tickMs, STATE_MIN_MS) - tickMs / 2) return; // a later tick sends it
+    const m = stateMsg(snap, local);
+    const key = JSON.stringify([m.players, m.people, m.board, m.online]);
+    if (key === lastStateKey && !forceState && now - lastStateAt < STATE_BEAT_MS) return;
+    lastStateKey = key; lastStateAt = now; forceState = false;
+    stats.states++;
+    broadcast(m);
+  }
+
+  function closeRotate(ws) {
+    if (ws.readyState !== 1) return;
+    stats.rotated++;
+    try { ws.close(4000, 'rotate'); } catch {}
+  }
+  // Vercel ends a WebSocket function at 300 s: close sockets at connMaxMs with 4000 'rotate' (the
+  // client reconnects at once), after a sync that started once they came due has landed, so the
+  // steps they sent before are in the store. If the store is down, close anyway ROTATE_WAIT_MS later.
+  function rotate(now) {
+    for (const ws of wss.clients) {
+      if (ws.readyState !== 1) continue;
+      const age = now - ws.born;
+      if (age < connMaxMs) continue;
+      if (ws.rotateAfter === undefined) { ws.rotateAfter = syncN; wantNow = true; }
+      else if (age >= connMaxMs + ROTATE_WAIT_MS) closeRotate(ws);
+    }
+  }
+
   wss.on('connection', (ws, req) => {
     const ip = req.headers['x-real-ip'] || req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress;
     ws.alive = true;
     ws.pid = null;
     ws.watch = false;
+    ws.born = Date.now();
+    ws.tokens = STEP_BURST;
+    ws.tokensAt = ws.born;
     ws.on('pong', () => { ws.alive = true; });
     start();
 
@@ -169,7 +255,7 @@ export function createCityServer({
         for (const [k, w] of helloWait) if (w === ws) helloWait.delete(k);
         if (m.watch === true) { // the booth: no player record, not counted; still gets state, steps and clock
           ws.watch = true;
-          if (snap) send(ws, watchWelcomeMsg(snap)); else watchWait.add(ws);
+          if (snap) { send(ws, watchWelcomeMsg(snap)); forceState = true; } else watchWait.add(ws);
           say(`watch from ${ip}`);
           return;
         }
@@ -184,25 +270,40 @@ export function createCityServer({
         const r = String(++reqN);
         helloWait.set(r, ws);
         ops.push(['H', r, id, mode, name, cleanColor(m.color)]);
+        capOps();
         ws.hello = { id, ip };
         return;
       }
 
-      // host controls (no auth: demo)
-      if (m.t === 'speed') { ops.push(['V', String(clampSpeed(m.speed))]); say(`speed -> ${clampSpeed(m.speed)}`); return; }
-      if (m.t === 'reset') { ops.push(['R']); say('reset'); return; }
+      // host controls: only with the host key (CITY_HOST_KEY); otherwise ignored
+      if (m.t === 'speed' || m.t === 'reset') {
+        if (!hostKeyOk(m.key)) {
+          stats.hostDenied++;
+          if (!hostDenyLogged) {
+            hostDenyLogged = true;
+            say(`host control "${m.t}" ignored from ${ip}: ${process.env.CITY_HOST_KEY ? 'wrong or missing key' : 'CITY_HOST_KEY is not set'} (logged once)`);
+          }
+          return;
+        }
+        if (m.t === 'speed') { const sp = clampSpeed(m.speed); ops.push(['V', String(sp)]); say(`speed -> ${sp}`); }
+        else { ops.push(['R']); say('reset'); }
+        return;
+      }
 
       const me = ws.pid && local.get(ws.pid);
       if (!me) return; // watchers and sockets without a welcome: pos, step and name are ignored
       if (m.t === 'pos') {
-        me.x = num(m.x, me.x);
-        me.y = num(m.y, me.y);
+        me.x = clampPos(m.x, me.x);
+        me.y = clampPos(m.y, me.y);
         me.dirty = true;
       } else if (m.t === 'step') {
-        ops.push(['S', me.id, cleanCell(m.cell), String(round(clampMJ(m.mj), 1000))]);
+        if (typeof m.cell !== 'string' || !CELL_RE.test(m.cell) || !stepAllowed(ws, Date.now())) { stats.stepsDropped++; return; }
+        ops.push(['S', me.id, m.cell, String(round(clampMJ(m.mj), 1000))]);
+        capOps();
       } else if (m.t === 'name') {
         const c = cleanName(m.name);
         ops.push(c === null ? ['N', me.id, 'a', ''] : ['N', me.id, 's', c]);
+        capOps();
       }
     });
 
@@ -212,28 +313,44 @@ export function createCityServer({
       const id = ws.pid;
       detach(ws);
       if (id) say(`leave ${id}`); else if (ws.watch) say(`unwatch ${ip}`);
-      if (wss.clients.size === 0) tick(); // flush the leave now: this instance may be frozen soon
+      if (wss.clients.size === 0) { wantNow = true; tick(); } // flush the leave now: this instance may be frozen soon
     });
     ws.on('error', () => {});
   });
 
-  async function tick() {
-    if (inFlight) return;
+  // When to sync, from THIS instance's activity only (a change elsewhere doesn't speed it up):
+  // at once for the first snapshot, a hello (its welcome waits), a rotation or the last leave;
+  // the heartbeat every HEARTBEAT_MS (keeps this instance's players alive in the store);
+  // every syncMs while its players move or press, idleSyncMs while they stand still,
+  // watchSyncMs with only watchers; never before the failure backoff ends.
+  function syncDue(now) {
+    if (now < retryAt) return false;
+    if (!snap || wantNow) return true;
+    if (ops.some((o) => o[0] === 'H')) return true;
+    if (local.size > 0 && now - lastBeat >= HEARTBEAT_MS) return true;
+    let gap = local.size > 0 ? idleSyncMs : watchSyncMs;
+    if (ops.length > 0) gap = syncMs;
+    else for (const p of local.values()) if (p.conns > 0 && p.dirty) { gap = syncMs; break; }
+    return now - lastSync >= gap - 5;
+  }
+
+  function tick() {
     const now = Date.now();
     // nobody here and nothing left to flush: stop ticking (no store traffic while idle)
-    if (wss.clients.size === 0 && ops.length === 0 && local.size === 0 && helloWait.size === 0) { stop(); return; }
-    // When to sync: at once for hellos (welcome waits on it) and the heartbeat; every syncMs while
-    // anything moves or changes here or elsewhere (seen via the store's version); else every idleSyncMs.
-    // Between syncs, state still goes out every tick, with this instance's own players' fresh positions.
-    const hasOps = ops.length > 0;
-    let moved = false;
-    for (const p of local.values()) if (p.conns > 0 && p.dirty) { moved = true; break; }
-    const beat = local.size > 0 && now - lastBeat >= HEARTBEAT_MS;
-    const busy = hasOps || moved || now - lastActive < 3000;
-    const due = !snap || beat || ops.some((o) => o[0] === 'H') || now - lastSync >= (busy ? syncMs : idleSyncMs) - 5;
-    if (!due) { if (snap) broadcast(stateMsg(snap, local)); return; }
+    if (!inFlight && wss.clients.size === 0 && ops.length === 0 && local.size === 0 && helloWait.size === 0) { stop(); return; }
+    rotate(now);
+    const p = !inFlight && syncDue(now) ? sync(now) : undefined;
+    // also while a sync is in flight or failing: this instance's own players keep moving
+    pushState(now);
+    return p;
+  }
 
-    // positions: moved players every sync; everyone together every HEARTBEAT_MS
+  async function sync(now) {
+    const n = ++syncN;
+    wantNow = false;
+    // positions: moved players every sync; everyone together about every HEARTBEAT_MS
+    // (riding along on a sync that happens anyway once 60% of it has passed)
+    const beat = local.size > 0 && now - lastBeat >= HEARTBEAT_MS * 0.6;
     const pos = [];
     for (const p of local.values()) if (p.conns > 0 && (p.dirty || beat)) pos.push(p);
     const batch = ops;
@@ -241,37 +358,52 @@ export function createCityServer({
     const wasDirty = pos.map((p) => p.dirty);
     const posOps = pos.map((p) => { p.dirty = false; return ['P', p.id, fmt(p.x), fmt(p.y)]; });
     if (beat) lastBeat = now;
-    if (hasOps || moved) lastActive = now;
     inFlight = true;
     let s;
     try {
       let timer;
       s = await Promise.race([
         store.sync({ now, inst, lastSeq, ops: batch.concat(posOps) }),
-        new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('store sync timed out')), syncTimeoutMs); }),
+        new Promise((_, rej) => { timer = setTimeout(() => rej(Object.assign(new Error('store sync timed out'), { timeout: true })), syncTimeoutMs); }),
       ]).finally(() => clearTimeout(timer));
     } catch (e) {
       inFlight = false;
-      ops = batch.concat(ops); // retry next tick (hellos must not be lost, or the client waits forever)
+      // A timeout (or a connection lost mid-command, e.maybeRan) may still have run the script:
+      // re-sending steps, renames, speed or reset would apply them twice, so only hellos (their
+      // sockets wait for a welcome) and leaves (idempotent) go back; positions are re-sent below.
+      // A definite error (rejected before running) re-queues everything.
+      const maybeRan = !!(e && (e.timeout || e.maybeRan));
+      const keep = maybeRan ? batch.filter((o) => o[0] === 'H' || o[0] === 'G') : batch;
+      stats.opsDropped += batch.length - keep.length;
+      ops = keep.concat(ops);
+      capOps();
       pos.forEach((p, i) => { if (wasDirty[i]) p.dirty = true; });
-      lastBeat = 0;
+      lastBeat = 0; // everyone's position (and liveness) again on the next sync
+      failures++;
       stats.failures++;
-      if (failures++ % 50 === 0) say('store sync failed:', e.message);
+      if (e && e.timeout) stats.timeouts++;
+      retryAt = Date.now() + Math.min(2000, 100 * 2 ** Math.min(failures - 1, 5)); // 100 ms doubling to 2 s
+      if (failures % 50 === 1) {
+        say(`store sync failed (${failures} in a row${maybeRan ? `, may have run: dropped ${batch.length - keep.length} ops` : ''}):`, e && e.message);
+      }
       return;
     }
     inFlight = false;
     failures = 0;
+    retryAt = 0;
     stats.syncs++;
     lastSync = now;
-    apply(s);
+    try { apply(s); } catch (e) { say('store snapshot not applied:', e && e.message); }
+    // rotations that came due before this sync started: their steps are in the store now
+    for (const ws of wss.clients) if (ws.rotateAfter !== undefined && n > ws.rotateAfter) closeRotate(ws);
+    // a hello (or a flush) that arrived meanwhile: don't wait for the next tick
+    if (wantNow || ops.some((o) => o[0] === 'H')) setTimeout(tick, 0);
   }
 
   function apply(s) {
     const prev = snap;
     snap = s;
     lastSeq = s.seq;
-    if (lastVer !== null && s.ver !== lastVer) lastActive = Date.now();
-    lastVer = s.ver;
     // clock and reset changes, from this instance or any other
     if (prev) {
       if (s.resetN !== prev.resetN) broadcast(resetMsg(s));
@@ -289,20 +421,21 @@ export function createCityServer({
       p.name = w.name; p.color = w.color; p.conns++;
       ws.pid = w.id;
       send(ws, welcomeMsg(s, w));
+      forceState = true;
       say(`join ${w.id} "${w.name}"${w.known ? ' (resumed)' : ''} from ${ws.hello ? ws.hello.ip : '?'} online=${s.online}`);
     }
     for (const id of orphans) if (!local.has(id)) ops.push(['G', id]);
-    for (const ws of watchWait) send(ws, watchWelcomeMsg(s));
+    for (const ws of watchWait) { send(ws, watchWelcomeMsg(s)); forceState = true; }
     watchWait.clear();
     // keep local names/colours in step with the store (renames, street names)
     for (const [id, name, color] of s.players) {
       const p = local.get(id);
       if (p) { p.name = name; p.color = color; }
     }
-    broadcast(stateMsg(s, local));
+    pushState(Date.now());
     if (s.steps.length) broadcast({ t: 'steps', list: s.steps });
   }
 
-  server.city = { inst, wss, store, stats, tick, get snapshot() { return snap; } };
+  server.city = { inst, wss, store, stats, tick, get snapshot() { return snap; }, get queued() { return ops.length; } };
   return server;
 }
