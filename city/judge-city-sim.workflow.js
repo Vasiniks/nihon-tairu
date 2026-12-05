@@ -17,7 +17,7 @@ const CITY = ROOT + '\\city'
 const ROUNDS = A.rounds || 2
 const FIX = A.fix !== false
 const START = A.start || 1
-const PW = 'mcp__playwright__browser_navigate,mcp__playwright__browser_take_screenshot,mcp__playwright__browser_resize,mcp__playwright__browser_console_messages,mcp__playwright__browser_evaluate,mcp__playwright__browser_mouse_click_xy'
+const PW = 'mcp__playwright__browser_tabs,mcp__playwright__browser_navigate,mcp__playwright__browser_take_screenshot,mcp__playwright__browser_resize,mcp__playwright__browser_console_messages,mcp__playwright__browser_evaluate,mcp__playwright__browser_mouse_click_xy'
 
 const JUDGES = [
   { key: 'useless-info', q: 1, title: 'Useless info' },
@@ -27,7 +27,7 @@ const JUDGES = [
   { key: 'ai-slop', q: 5, title: 'AI slop', extra: 'Load the design-taste-frontend skill with the Skill tool first and use its audit checklist.' },
   { key: 'consistency', q: 6, title: 'Consistency with DESIGN.md', extra: 'Read index.html and app.js against every rule in DESIGN.md; list each deviation with the line.' },
   { key: 'japanese', q: 7, title: 'Japanese' },
-  { key: 'phone', q: 8, title: 'Phone, 30 seconds', extra: `You are the only judge allowed to use the browser. Load the Playwright tools with ToolSearch "select:${PW}". Resize to 390x844, open http://localhost:8770/ and act like a judge who just scanned the QR code: tap the sidewalk, walk, open and close the numbers sheet, toggle the heat view, zoom. Save any screenshots under city/review/ with names starting "jphone-".` },
+  { key: 'phone', q: 8, title: 'Phone, 30 seconds', extra: `You are the only judge allowed to use the browser. Load the Playwright tools with ToolSearch "select:${PW}". Other agents may share this browser: first open your OWN tab with mcp__playwright__browser_tabs {action:'new'}, work only in it, and close it when done (browser_tabs {action:'close'} on your tab's index). Resize to 390x844, open http://localhost:8770/ and act like a judge who just scanned the QR code: tap the sidewalk, walk, open and close the numbers sheet, toggle the heat view, zoom. Save any screenshots under city/review/ with names starting "jphone-".` },
   { key: 'dashboard', q: 9, title: 'Main dashboard', extra: 'Judge only dashboard/index.html and the dash-*.png screenshots.' },
 ]
 
@@ -59,7 +59,7 @@ const results = []
 for (let round = START; round < START + ROUNDS; round++) {
   phase('Capture')
   const shots = await agent(`Capture screenshots of the city sim for judging round ${round}. Worktree: ${ROOT}. The server is running at http://localhost:8770/.
-Load the Playwright tools with ToolSearch "select:${PW}".
+Load the Playwright tools with ToolSearch "select:${PW}". Other agents may share this browser: first open your OWN tab with mcp__playwright__browser_tabs {action:'new'}, work only in it, and close it when done (browser_tabs {action:'close'} on your tab's index).
 Take every state listed in ${CITY}\\JUDGING.md "What is judged", saving each as ${CITY}\\review\\j${round}-<state>.png, e.g. j${round}-laptop-day.png. Screenshots can only be saved inside the worktree, so use a path relative to the worktree root, e.g. city/review/j${round}-laptop-day.png.
 - Wait about 2 s after each load so the page connects.
 - Night: window.cityTest.setClock({simAnchor: 21.5*3600, realAnchor: window.cityTest.nowMs(), speed: 1}).
