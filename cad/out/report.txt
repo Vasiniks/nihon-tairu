@@ -1,0 +1,17 @@
+StepTile CAD report
+hexagon: 100 mm across flats, 115.5 across corners; centre at (-19.75, -13.00); tubes at (24.2, -13.0), (-41.7, 25.1), (-41.8, -51.1)
+heights: motor axis z 26.50, motor top 47.65, hard stop z 49.0, plate underside at rest 67.0, tile top 70.0
+gear: m1.5 z12 PA25  pitch d 18.0  tip d 20.55  root d 14.25  centre distance 9.15  rotation per press 115 deg
+rack: 7 teeth, 47.6 mm long, rest bottom z 19.39 (full press 1.39), slot z 31.5-53.4, stop screw z 33.0
+fit check [at rest]: 0 overlaps among 6 bodies
+fit check [full press]: 0 overlaps among 6 bodies
+rack/pinion mesh over one pitch: worst overlap 0.0000 mm3 (0 = runs free)
+Base       37.0 cm3 solid volume
+Rack        2.5 cm3 solid volume
+Pinion      2.2 cm3 solid volume
+Plate      39.8 cm3 solid volume
+print base     115.5 x 100.0 x 49.0 mm
+print rack     47.6 x 10.2 x 8.0 mm
+print pinion   20.1 x 20.1 x 10.0 mm
+print plate    115.5 x 100.0 x 41.0 mm
+anim: STLs in out/anim at rest, world mm. Plate + rack translate (0, 0, -18.0) at full press. Pinion axis through (0, -13.00, 26.50) along +x (pinion spans x -5.0..5.0); full-press turn -2.0000 rad (-114.6 deg) about +x, right-hand rule (a tooth at +y moves down). Base, motor, screw stay still.
