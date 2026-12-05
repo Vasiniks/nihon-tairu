@@ -20,7 +20,7 @@ A **footstep energy tile**, inspired by the energy-harvesting floors Japan has t
   - pedestrian counts are useful for planning walking and transit infrastructure
   - self-powered sensors and lights avoid trenching power to every device
 - **Be upfront about the energy:** say the per-step number yourselves. Judges trust a team that names its own limits.
-- **Scaling story:** more tiles mean more steps. The dashboard shows steps today, energy collected, and a projection for a busy location (e.g. a station entrance), with a footfall number you can type in.
+- **Scaling story:** more tiles mean more steps. The dashboard's cluster view shows a whole street of tiles lighting up as people cross, with totals for the street; a citywide view follows once the city simulator exists.
 
 ## 3. Decisions already made
 
@@ -89,8 +89,9 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
   - a tile graphic that flashes on every step
   - steps per minute
   - the peak voltage of the last step
-  - an energy estimate
-  - a "projection" box where you type a daily footfall and it scales up the energy and count
+  - energy for the last step and in total
+  - a cluster view (many tiles as a honeycomb) and a city view waiting for the simulator
+  - what was built and why: `docs/dashboard-context.md`
 - **Serial output format** (for the USB fallback): `HELLO,steptile,<version>` at boot, then one line per step: `STEP,<count>,<peak_volts>,<energy_mJ>`.
 - **Step detection:**
   - Read GPIO1 fast. Convert to real volts (× 6 for the divider).
