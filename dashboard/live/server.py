@@ -295,6 +295,16 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, json.dumps({"status": h.status, "hello": h.hello, "s": h.last_s}))
         elif path == "/favicon.ico":
             self._send(204, b"", "image/x-icon")
+        elif path == "/model.glb" or path.startswith("/vendor/three/"):
+            # the tile model and three.js, straight from the pitch site (no CDN, works offline)
+            site = os.path.normpath(os.path.join(HERE, "..", "..", "site"))
+            rel = "assets/models/steptile.glb" if path == "/model.glb" else path.lstrip("/")
+            full = os.path.normpath(os.path.join(site, rel))
+            if not full.startswith(site + os.sep) or not os.path.isfile(full):
+                return self._send(404, '{"error":"not found"}')
+            ctype = "model/gltf-binary" if full.endswith(".glb") else "text/javascript; charset=utf-8"
+            with open(full, "rb") as f:
+                self._send(200, f.read(), ctype)
         else:
             self._send(404, '{"error":"not found"}')
 

@@ -1,560 +1,296 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nihon no Tairu · live bench</title>
+<title>Nihon no Tairu · bench</title>
+<script type="importmap">
+{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }
+</script>
 <style>
   :root {
-    --bg: #0a0b0d;
-    --panel: #121418;
-    --panel-2: #171a1f;
-    --line: #23272e;
-    --line-2: #2e333b;
-    --text: #eef0f3;
-    --muted: #8b929c;
-    --dim: #7a818b;
-    --a: #4fb8ff;
-    --b: #ffad3b;
-    --ok: #3ddc84;
-    --warn: #ffc542;
-    --bad: #ff5d5d;
-    --mock: #b49bff;
-    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Hiragino Sans", "Segoe UI", sans-serif;
+    --bg: #0f0f0e; --ink: #ece9e2; --dim: #8d8a83; --faint: #3a3936; --rule: #262624;
+    --trace: #f0a429; --raw: #6d5a35; --thr: #b9b5ab;
+    --sans: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
-  body {
-    font: 15px/1.4 var(--sans);
-    -webkit-font-smoothing: antialiased;
-    display: grid;
-    grid-template-rows: auto auto minmax(180px, 1fr) auto;
-    gap: 16px;
-    padding: 20px 28px 16px;
-    overflow: hidden;
-  }
-  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-  button {
-    font: 600 14px/1 var(--sans);
-    color: var(--text);
-    background: var(--panel-2);
-    border: 1px solid var(--line-2);
-    border-radius: 8px;
-    padding: 10px 14px;
-    cursor: pointer;
-    transition: background-color .12s, border-color .12s, transform .08s;
-  }
-  button:hover { background: #1e2228; border-color: #3a404a; }
-  button:active { transform: translateY(1px); }
-  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-  kbd {
-    font: 500 12px/1 var(--mono); color: var(--muted);
-    border: 1px solid var(--line-2); border-radius: 4px; padding: 2px 5px; margin-left: 6px;
-  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+  body { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); height: 100vh; }
 
-  /* header */
-  header { display: flex; align-items: center; gap: 24px; min-height: 44px; }
-  .brand { display: flex; align-items: baseline; gap: 12px; }
-  .brand h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
-  .brand .jp { font-size: 17px; color: var(--muted); font-weight: 500; }
-  .brand .sub { font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; margin-left: 4px; }
-  .spacer { flex: 1; }
-  .fw { color: var(--muted); font-size: 13px; }
-  .meta { display: flex; gap: 22px; color: var(--muted); font-size: 14px; }
-  .meta b { color: var(--text); font-weight: 600; }
-  .status {
-    display: flex; align-items: center; gap: 10px;
-    padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
-    font-size: 14px; font-weight: 600; white-space: nowrap;
-  }
-  .status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
-  .status .detail { color: var(--muted); font-weight: 400; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
-  .status[data-s="connected"] .dot { background: var(--ok); }
-  .status[data-s="mock"] .dot { background: var(--mock); }
-  .status[data-s="reconnecting"] .dot, .status[data-s="connecting"] .dot, .status[data-s="starting"] .dot { background: var(--warn); animation: blink 1s steps(2) infinite; }
-  .status[data-s="offline"] .dot { background: var(--bad); animation: blink 1s steps(2) infinite; }
-  .status[data-stale="1"] .detail { color: var(--warn); }
-  @keyframes blink { 50% { opacity: .25; } }
-  .reset { display: flex; gap: 8px; align-items: center; }
-  .reset .confirm { display: none; align-items: center; gap: 8px; }
-  .reset.asking .confirm { display: flex; }
-  .reset.asking #resetBtn { display: none; }
-  .reset .q { color: var(--warn); font-size: 14px; font-weight: 600; }
-  button.danger { background: #3a1416; border-color: #6b2226; color: #ffd6d6; }
-  button.danger:hover { background: #4a181b; border-color: #8a2a30; }
+  .left { display: grid; grid-template-rows: auto auto auto 1fr auto; padding: 28px 36px 24px 40px; min-height: 0; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; color: var(--dim); font-size: 14px; }
+  .top b { color: var(--ink); font-weight: 600; font-size: 16px; margin-right: 10px; }
+  .top .ok { color: var(--ink); }
 
-  /* tile cards */
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .card {
-    --c: var(--a);
-    position: relative;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 18px 22px 18px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto 1fr auto;
-    column-gap: 24px;
-    overflow: hidden;
-  }
-  .card[data-tile="B"] { --c: var(--b); }
-  .card { border-color: color-mix(in srgb, var(--c) 28%, var(--line)); }
-  .card .chip { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--c); color: var(--bg); font: 800 16px/1 var(--sans); }
-  .card .head { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-  .card .head h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
-  .card .head .tag { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; }
-  .card .head .flag {
-    font: 700 12px/1 var(--sans); letter-spacing: .14em; color: var(--bg); background: var(--c);
-    padding: 5px 8px; border-radius: 4px; opacity: 0;
-  }
-  .card .head button { margin-left: auto; }
-  .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .14em; font-weight: 600; }
-  .count { font-size: clamp(84px, 8.6vw, 156px); line-height: .95; font-weight: 600; margin-top: 6px; transform-origin: left center; }
-  .live { display: flex; flex-direction: column; }
-  .volts { font-size: clamp(52px, 5vw, 88px); line-height: 1; font-weight: 500; margin-top: 10px; color: var(--c); }
-  .volts small { font-size: .42em; color: var(--muted); margin-left: 6px; font-weight: 400; }
-  .meter { position: relative; height: 6px; background: var(--line); border-radius: 3px; margin-top: 14px; overflow: hidden; }
-  .meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--c); border-radius: 3px; }
-  .meter u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .55; }
-  .scale { display: flex; justify-content: space-between; font: 12px/1 var(--mono); color: var(--dim); margin-top: 6px; }
-  .stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 16px; }
-  .stat .v { font-size: clamp(24px, 2.1vw, 36px); font-weight: 500; margin-top: 4px; }
-  .stat .v small { font-size: .5em; color: var(--muted); margin-left: 4px; font-family: var(--sans); letter-spacing: 0; }
+  .reading { margin-top: 28px; display: flex; align-items: baseline; gap: 14px; }
+  .volts { font-size: clamp(110px, 13vw, 220px); line-height: .9; font-weight: 300; letter-spacing: -0.04em;
+           font-variant-numeric: tabular-nums; }
+  .unit { font-size: 40px; color: var(--dim); font-weight: 300; }
+  .caption { color: var(--dim); font-size: 14px; margin-top: 6px; }
 
-  /* graph */
-  .graph { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px 10px; display: flex; flex-direction: column; min-height: 0; }
-  .graph .top { display: flex; align-items: center; gap: 22px; margin-bottom: 6px; }
-  .graph .top h3 { margin: 0; font-size: 15px; font-weight: 600; }
-  .legend { display: flex; gap: 18px; color: var(--muted); font-size: 13px; }
-  .legend span { display: inline-flex; align-items: center; gap: 7px; }
-  .legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
-  .legend i.th { height: 0; border-top: 2px dashed var(--muted); }
-  .graph .rate { margin-left: auto; color: var(--dim); font: 12px var(--mono); }
-  .plot { position: relative; flex: 1; min-height: 0; }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stats { display: flex; gap: 48px; margin: 26px 0 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
+  .stat span { display: block; color: var(--dim); font-size: 13px; }
+  .stat strong { font-size: 34px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .stat small { font-size: 16px; color: var(--dim); margin-left: 3px; }
 
-  /* raw log */
-  details.log { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-  details.log summary {
-    list-style: none; cursor: pointer; padding: 10px 16px; font-size: 13px; color: var(--muted);
-    display: flex; gap: 14px; align-items: center; user-select: none;
-  }
-  details.log summary::-webkit-details-marker { display: none; }
-  details.log summary::before { content: "▸"; color: var(--dim); transition: transform .15s; }
-  details.log[open] summary::before { transform: rotate(90deg); }
-  details.log summary .last { font-family: var(--mono); color: var(--dim); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; }
-  .logbody { height: 26vh; overflow: auto; border-top: 1px solid var(--line); padding: 8px 16px; font: 12.5px/1.55 var(--mono); }
-  .logbody div { white-space: pre-wrap; word-break: break-all; color: #c7ccd3; }
-  .logbody div.out { color: var(--mock); }
-  .logbody div .ts { color: var(--dim); margin-right: 10px; }
-  .logbody div.step { color: var(--text); }
+  .plot { position: relative; min-height: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 22px 28px; padding-top: 16px; font-size: 14px; color: var(--dim); }
+  .controls label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .controls input[type=checkbox] { accent-color: var(--trace); width: 16px; height: 16px; }
+  .controls input[type=range] { accent-color: var(--trace); width: 140px; }
+  .controls input[type=range]:disabled { opacity: .35; }
+  .controls input[type=number] { width: 64px; background: transparent; color: var(--ink); border: 1px solid var(--faint);
+           border-radius: 2px; padding: 4px 6px; font: 14px var(--mono); }
+  .controls .spacer { flex: 1; }
+  button { background: transparent; color: var(--ink); border: 1px solid var(--faint); border-radius: 2px;
+           padding: 7px 14px; font: 14px var(--sans); cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
+
+  .right { position: relative; border-left: 1px solid var(--rule); min-height: 0; }
+  #model { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .travel { position: absolute; left: 32px; bottom: 24px; color: var(--dim); font-size: 14px; }
+  .travel strong { color: var(--ink); font-weight: 400; font-size: 22px; font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .note { position: absolute; left: 32px; top: 28px; color: var(--dim); font-size: 14px; max-width: 30ch; }
 </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <h1>Nihon no Tairu</h1>
-      <span class="jp" lang="ja">日本のタイル</span>
-      <span class="sub">live bench</span>
-    </div>
-    <div class="status" id="status" data-s="starting">
-      <span class="dot"></span><span id="statusText">Starting</span><span class="detail" id="statusDetail"></span>
-    </div>
-    <span class="fw num" id="fw" title="firmware HELLO line">no HELLO yet</span>
-    <div class="spacer"></div>
-    <div class="meta">
-      <span>Total <b class="num" id="total">0</b> steps</span>
-      <span><b class="num" id="totalE">0.0</b> mJ</span>
-      <span>Uptime <b class="num" id="uptime">–</b></span>
-    </div>
-    <div class="reset" id="reset">
-      <button id="resetBtn" type="button">Reset counts</button>
-      <span class="confirm"><span class="q">Zero both tiles?</span>
-        <button class="danger" id="resetYes" type="button">Reset</button>
-        <button id="resetNo" type="button">Cancel</button></span>
-    </div>
-  </header>
+<section class="left">
+  <div class="top">
+    <div><b>Nihon no Tairu</b>日本のタイル</div>
+    <div id="status">Connecting</div>
+  </div>
 
-  <section class="tiles">
-    <article class="card" data-tile="A" id="cardA">
-      <div class="head"><span class="chip">A</span><h2>Tile A</h2><span class="tag">generator 1</span><span class="flag">STEP</span>
-        <button type="button" data-sim="simA">Sim step A<kbd>A</kbd></button></div>
-      <div><div class="label">Steps</div><div class="count num" data-k="count">0</div></div>
-      <div class="live"><div class="label">Live voltage</div>
-        <div class="volts num"><span data-k="volts">0.00</span><small>V</small></div>
-        <div class="meter"><i data-k="bar"></i><u data-k="th"></u></div>
-        <div class="scale"><span>0</span><span>5</span><span>10 V</span></div></div>
-      <div class="stats">
-        <div class="stat"><div class="label">Last peak</div><div class="v num"><span data-k="peak">–</span><small>V</small></div></div>
-        <div class="stat"><div class="label">Energy</div><div class="v num"><span data-k="energy">0.0</span><small>mJ</small></div></div>
-        <div class="stat"><div class="label">Steps / min</div><div class="v num"><span data-k="spm">0</span></div></div>
-      </div>
-    </article>
-    <article class="card" data-tile="B" id="cardB">
-      <div class="head"><span class="chip">B</span><h2>Tile B</h2><span class="tag">generator 2</span><span class="flag">STEP</span>
-        <button type="button" data-sim="simB">Sim step B<kbd>B</kbd></button></div>
-      <div><div class="label">Steps</div><div class="count num" data-k="count">0</div></div>
-      <div class="live"><div class="label">Live voltage</div>
-        <div class="volts num"><span data-k="volts">0.00</span><small>V</small></div>
-        <div class="meter"><i data-k="bar"></i><u data-k="th"></u></div>
-        <div class="scale"><span>0</span><span>5</span><span>10 V</span></div></div>
-      <div class="stats">
-        <div class="stat"><div class="label">Last peak</div><div class="v num"><span data-k="peak">–</span><small>V</small></div></div>
-        <div class="stat"><div class="label">Energy</div><div class="v num"><span data-k="energy">0.0</span><small>mJ</small></div></div>
-        <div class="stat"><div class="label">Steps / min</div><div class="v num"><span data-k="spm">0</span></div></div>
-      </div>
-    </article>
-  </section>
+  <div>
+    <div class="reading"><span class="volts" id="volts">0.00</span><span class="unit">V</span></div>
+    <p class="caption" id="caption">Generator voltage, raw</p>
+  </div>
 
-  <section class="graph">
-    <div class="top">
-      <h3>Generator voltage · last 10 s</h3>
-      <div class="legend">
-        <span><i style="background:var(--a)"></i>Tile A</span>
-        <span><i style="background:var(--b)"></i>Tile B</span>
-        <span><i class="th"></i>Threshold <span class="num" id="thLabel"></span></span>
-      </div>
-      <span class="rate" id="rate">0 Hz</span>
-    </div>
-    <div class="plot"><canvas id="cv"></canvas></div>
-  </section>
+  <div class="stats">
+    <div class="stat"><span>Steps</span><strong id="steps">0</strong></div>
+    <div class="stat"><span>Last step peak</span><strong id="peak">–</strong><small>V</small></div>
+    <div class="stat"><span>Highest</span><strong id="max">–</strong><small>V</small></div>
+  </div>
 
-  <details class="log" id="log">
-    <summary>Raw serial <span class="num" id="logCount">0</span><span class="last" id="logLast"></span></summary>
-    <div class="logbody" id="logBody"></div>
-  </details>
+  <div class="plot"><canvas id="plot"></canvas></div>
 
-<script>
-"use strict";
-const THRESHOLD_V = 0.5;        // generator-side step threshold (matches firmware default)
-const WINDOW_MS = 10000;        // graph span
-const DELAY_MS = 80;            // draw slightly behind real time so the line front never jitters
-const RING = 2048;              // samples per channel (10 s at up to ~200 Hz)
-const METER_MAX = 10;           // volts at full scale on the card meters
-const LOG_MAX = 200;
+  <div class="controls">
+    <label><input type="checkbox" id="kf"> Kalman filter</label>
+    <label>Smoothing <input type="range" id="kfs" min="0" max="100" value="50" disabled></label>
+    <label>Count a step above <input type="number" id="thr" value="9.0" step="0.5" min="0.5" max="30"> V</label>
+    <span class="spacer"></span>
+    <button id="test" type="button">Test step</button>
+    <button id="reset" type="button">Reset count</button>
+  </div>
+</section>
+
+<section class="right">
+  <canvas id="model"></canvas>
+  <p class="note">The plate follows the voltage: 0 V at rest, the step threshold at full travel.</p>
+  <p class="travel"><strong id="travel">0.0</strong>/ 18 mm</p>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const $ = (id) => document.getElementById(id);
-const css = getComputedStyle(document.documentElement);
-const COL = { A: css.getPropertyValue("--a").trim(), B: css.getPropertyValue("--b").trim() };
+const HZ = 50, SECONDS = 10, N = HZ * SECONDS;      // the board streams one sample every 20 ms
+const TRAVEL_MM = 18;
 
-// ---------------------------------------------------------------- state
-const tiles = {};
-for (const k of ["A", "B"]) {
-  const card = $("card" + k);
-  const el = {};
-  card.querySelectorAll("[data-k]").forEach((n) => (el[n.dataset.k] = n));
-  el.flag = card.querySelector(".flag");
-  el.th.style.left = (THRESHOLD_V / METER_MAX * 100) + "%";
-  tiles[k] = { card, el, count: 0, energy: 0, peak: null, live: 0, steps: [] };
+// ---- signal state --------------------------------------------------------------------
+const raw = new Float32Array(N), filt = new Float32Array(N);
+let head = 0, filled = 0;                            // ring buffer of the last 10 s
+const stepAt = [];                                    // sample serials where a step was counted
+let serial = 0, lastSampleAt = 0;
+let shown = 0;                                        // the value on screen (raw or filtered)
+const kf = { on: false, x: 0, P: 1, Q: 0.01, R: 1 };
+const counter = { thr: 9, armed: true, peak: 0, lastMs: 0, steps: +(localStorage.getItem('nnt.steps') || 0), max: 0 };
+const inject = [];                                    // test-step samples, merged into the stream
+
+function setSmoothing(v) { kf.Q = Math.pow(10, -4 * (v / 100)); }    // 0: light (Q=1), 100: heavy (Q=1e-4)
+setSmoothing(50);
+
+function kalman(z) {
+  kf.P += kf.Q;
+  const K = kf.P / (kf.P + kf.R);
+  kf.x += K * (z - kf.x);
+  kf.P *= 1 - K;
+  return kf.x;
 }
-$("thLabel").textContent = THRESHOLD_V.toFixed(1) + " V";
 
-const ring = { t: new Float64Array(RING), a: new Float32Array(RING), b: new Float32Array(RING), head: 0, len: 0 };
-const markers = [];             // {t, tile, peak}
-let clockOffset = null;         // performance.now() - board millis
-let lastBoardMs = null;
-let lastVAt = 0;
-let vTimes = [];
-let serverState = "starting";
-
-function pushSample(t, a, b) {
-  ring.t[ring.head] = t; ring.a[ring.head] = a; ring.b[ring.head] = b;
-  ring.head = (ring.head + 1) % RING;
-  if (ring.len < RING) ring.len++;
+function sample(v) {
+  if (inject.length) v = Math.max(v, inject.shift());
+  const f = kalman(v);
+  raw[head] = v; filt[head] = f;
+  head = (head + 1) % N; filled = Math.min(filled + 1, N); serial++;
+  shown = kf.on ? f : v;
+  lastSampleAt = performance.now();
+  count(v);
 }
-function clearRing() { ring.len = 0; ring.head = 0; }
 
-// ---------------------------------------------------------------- events
-function onV(ev) {
+// counts on the raw signal, so the filter can't hide a short spike
+function count(v) {
   const now = performance.now();
-  let t = now;
-  if (ev.ms != null) {
-    if (lastBoardMs != null && ev.ms < lastBoardMs - 500) { clockOffset = null; clearRing(); } // board rebooted
-    lastBoardMs = ev.ms;
-    const est = now - ev.ms;
-    if (clockOffset == null || Math.abs(est - clockOffset) > 1500) clockOffset = est;
-    else clockOffset = Math.min(est, clockOffset + 0.2);   // track the lowest-latency arrival, allow slow drift
-    t = ev.ms + clockOffset;
-  }
-  pushSample(t, ev.a, ev.b);
-  tiles.A.live = ev.a; tiles.B.live = ev.b;
-  lastVAt = now;
-  vTimes.push(now);
-}
-
-function onStep(ev) {
-  const now = performance.now();
-  $("total").textContent = ev.total;
-  const k = ev.tile;
-  markers.push({ t: now, tile: k, peak: ev.peak });
-  if (!k) { flash(tiles.A); flash(tiles.B); return; }   // old firmware: tile unknown
-  const T = tiles[k];
-  T.count += 1;                 // optimistic; the next S line is the source of truth
-  T.energy += ev.energy;
-  T.peak = ev.peak;
-  T.steps.push(Date.now());
-  renderTile(k);
-  flash(T);
-}
-
-function onS(ev) {
-  tiles.A.count = ev.countA; tiles.B.count = ev.countB;
-  tiles.A.energy = ev.energyA; tiles.B.energy = ev.energyB;
-  renderTile("A"); renderTile("B");
-  $("total").textContent = ev.countA + ev.countB;
-  $("totalE").textContent = (ev.energyA + ev.energyB).toFixed(1);
-  $("uptime").textContent = fmtUptime(ev.uptime);
-}
-
-function onHello(ev) {
-  $("fw").textContent = [ev.name, ev.version].filter(Boolean).join(" ");
-  clockOffset = null; lastBoardMs = null;
-}
-
-const STATUS_TEXT = { connected: "Serial connected", reconnecting: "Reconnecting", connecting: "Connecting",
-  mock: "Mock data", starting: "Starting", offline: "Server offline" };
-function setStatus(state, detail) {
-  serverState = state;
-  $("status").dataset.s = state;
-  $("statusText").textContent = STATUS_TEXT[state] || state;
-  $("statusDetail").textContent = detail || "";
-}
-
-// ---------------------------------------------------------------- raw log
-let logN = 0;
-function addLog(item) {
-  const body = $("logBody");
-  const stick = body.scrollTop + body.clientHeight >= body.scrollHeight - 8;
-  const d = document.createElement("div");
-  if (item.dir === "out") d.className = "out";
-  else if (item.line.startsWith("STEP")) d.className = "step";
-  const ts = document.createElement("span");
-  ts.className = "ts";
-  ts.textContent = new Date(item.ts * 1000).toLocaleTimeString([], { hour12: false });
-  d.append(ts, (item.dir === "out" ? "→ " : "") + item.line);
-  body.append(d);
-  while (body.childElementCount > LOG_MAX) body.firstElementChild.remove();
-  logN++;
-  $("logCount").textContent = logN;
-  $("logLast").textContent = (item.dir === "out" ? "→ " : "") + item.line;
-  if (stick) body.scrollTop = body.scrollHeight;
-}
-
-function handle(ev) {
-  switch (ev.t) {
-    case "v": return onV(ev);
-    case "step": return onStep(ev);
-    case "s": return onS(ev);
-    case "hello": return onHello(ev);
-    case "status": return setStatus(ev.state, ev.detail);
-    case "raw": return addLog(ev);
-    case "rawlog": $("logBody").textContent = ""; logN = 0; ev.items.forEach(addLog); return;
-  }
-}
-
-function connect() {
-  const es = new EventSource("/events");
-  es.onmessage = (m) => { try { handle(JSON.parse(m.data)); } catch (e) { console.warn("bad event", e); } };
-  es.onerror = () => { if (es.readyState !== EventSource.OPEN) setStatus("offline", "dashboard server not reachable, retrying"); };
-}
-
-// ---------------------------------------------------------------- tiles
-function renderTile(k) {
-  const T = tiles[k];
-  T.el.count.textContent = T.count;
-  T.el.energy.textContent = T.energy.toFixed(1);
-  T.el.peak.textContent = T.peak == null ? "–" : T.peak.toFixed(2);
-}
-function flash(T) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const c = getComputedStyle(T.card).getPropertyValue("--c").trim();
-  T.card.animate([{ borderColor: c, boxShadow: `0 0 0 1px ${c}, 0 0 48px -12px ${c}` },
-                  { borderColor: "#23272e", boxShadow: "0 0 0 0 transparent" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" });
-  T.el.count.animate([{ transform: "scale(1.06)", color: c }, { transform: "scale(1)", color: "#eef0f3" }],
-                     { duration: 500, easing: "cubic-bezier(.2,.7,.2,1)" });
-  T.el.flag.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: 900 });
-}
-function fmtUptime(s) {
-  s = Math.floor(s);
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-  return h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m ${String(r).padStart(2, "0")}s`;
-}
-
-// live numbers at ~12 Hz (readable), meters and rates
-setInterval(() => {
-  const now = performance.now();
-  const fresh = now - lastVAt < 1500;
-  for (const k of ["A", "B"]) {
-    const T = tiles[k];
-    const v = fresh ? T.live : 0;
-    T.el.volts.textContent = fresh ? v.toFixed(2) : "–";
-    T.el.bar.style.width = Math.min(100, Math.max(0, v / METER_MAX * 100)) + "%";
-  }
-  vTimes = vTimes.filter((t) => now - t < 1000);
-  $("rate").textContent = vTimes.length + " Hz";
-  const st = $("status");
-  const stale = (serverState === "connected") && now - lastVAt > 3000;
-  st.dataset.stale = stale ? "1" : "0";
-  if (stale && !$("statusDetail").textContent.includes("no voltage")) $("statusDetail").textContent += "  · no voltage stream";
-}, 80);
-setInterval(() => {
-  const cut = Date.now() - 60000;
-  for (const k of ["A", "B"]) {
-    const T = tiles[k];
-    T.steps = T.steps.filter((t) => t >= cut);
-    T.el.spm.textContent = T.steps.length;
-  }
-}, 500);
-
-// ---------------------------------------------------------------- graph
-const cv = $("cv"), ctx = cv.getContext("2d");
-let W = 0, H = 0, DPR = 1;
-function resize() {
-  DPR = window.devicePixelRatio || 1;
-  W = cv.clientWidth; H = cv.clientHeight;
-  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-}
-new ResizeObserver(resize).observe(cv.parentElement);
-resize();
-
-let yMax = 3;
-function niceStep(range) {
-  const raw = range / 5, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
-  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
-}
-
-function draw() {
-  requestAnimationFrame(draw);
-  if (!W || !H) return;
-  const now = performance.now();
-  const t1 = now - DELAY_MS, t0 = t1 - WINDOW_MS;
-  const L = 44, R = 12, T = 22, B = 26;
-  const pw = W - L - R, ph = H - T - B;
-
-  // auto-range: visible max, floor 3 V, ease toward target
-  let vmax = 0;
-  for (let i = 0; i < ring.len; i++) {
-    const j = (ring.head - 1 - i + RING) % RING;
-    if (ring.t[j] < t0) break;
-    if (ring.a[j] > vmax) vmax = ring.a[j];
-    if (ring.b[j] > vmax) vmax = ring.b[j];
-  }
-  const target = Math.max(3, vmax * 1.12);
-  const st0 = niceStep(target);
-  const goal = Math.ceil(target / st0) * st0;
-  yMax += (goal - yMax) * (goal > yMax ? 0.25 : 0.04);
-  const step = niceStep(yMax);
-
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.clearRect(0, 0, W, H);
-  const X = (t) => L + (t - t0) / WINDOW_MS * pw;
-  const Y = (v) => T + ph - Math.max(0, v) / yMax * ph;
-
-  // grid + y labels
-  ctx.font = "12px ui-monospace, SF Mono, Menlo, monospace";
-  ctx.textAlign = "right"; ctx.textBaseline = "middle";
-  for (let v = 0; v <= yMax + 1e-6; v += step) {
-    const y = Math.round(Y(v)) + 0.5;
-    ctx.strokeStyle = v === 0 ? "#3a404a" : "#1e2228";
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
-    ctx.fillStyle = "#8b929c";
-    ctx.fillText((step < 1 ? v.toFixed(1) : v.toFixed(0)) + (v === 0 ? "" : ""), L - 10, y);
-  }
-  ctx.save(); ctx.translate(12, T + ph / 2); ctx.rotate(-Math.PI / 2);
-  ctx.textAlign = "center"; ctx.fillStyle = "#7a818b"; ctx.fillText("volts", 0, 0); ctx.restore();
-
-  // x labels (seconds ago)
-  ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = "#7a818b";
-  for (let s = 10; s >= 0; s -= 2) {
-    const x = L + (1 - s / 10) * pw;
-    ctx.fillText(s === 0 ? "now" : `-${s}s`, Math.min(Math.max(x, L + 14), L + pw - 14), T + ph + 8);
-  }
-
-  ctx.save();
-  ctx.beginPath(); ctx.rect(L, 0, pw, T + ph + 1); ctx.clip();
-
-  // step markers
-  while (markers.length && markers[0].t < t0 - 1000) markers.shift();
-  ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.font = "600 12px ui-monospace, SF Mono, Menlo, monospace";
-  const rowEnd = [-1e9, -1e9];     // two label rows so close steps don't overprint
-  for (const m of markers) {
-    const x = Math.round(X(m.t)) + 0.5;
-    const c = m.tile ? COL[m.tile] : "#c7ccd3";
-    ctx.strokeStyle = c; ctx.globalAlpha = 0.55; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
-    ctx.globalAlpha = 1; ctx.fillStyle = c;
-    const lab = `${m.tile || "?"} ${m.peak.toFixed(1)}V`;
-    const w = ctx.measureText(lab).width;
-    const right = x + 5 + w > L + pw;
-    const x0 = right ? x - 5 - w : x + 5;
-    const row = rowEnd.findIndex((e) => x0 > e + 6);
-    if (row < 0) continue;
-    rowEnd[row] = x0 + w;
-    ctx.textAlign = "left";
-    ctx.fillText(lab, x0, T - 18 + row * 18);
-  }
-
-  // threshold
-  const ty = Math.round(Y(THRESHOLD_V)) + 0.5;
-  ctx.setLineDash([6, 5]); ctx.strokeStyle = "#8b929c"; ctx.lineWidth = 1.25;
-  ctx.beginPath(); ctx.moveTo(L, ty); ctx.lineTo(L + pw, ty); ctx.stroke(); ctx.setLineDash([]);
-
-  // traces
-  for (const [arr, col] of [[ring.b, COL.B], [ring.a, COL.A]]) {
-    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.lineCap = "round";
-    ctx.beginPath();
-    let started = false;
-    const start = (ring.head - ring.len + RING) % RING;
-    for (let i = 0; i < ring.len; i++) {
-      const j = (start + i) % RING;
-      const t = ring.t[j];
-      if (t < t0 - 200) continue;
-      const x = X(t), y = Y(arr[j]);
-      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+  if (counter.armed) {
+    if (v >= counter.thr && now - counter.lastMs > 250) {
+      counter.armed = false; counter.peak = v; counter.lastMs = now;
+      counter.steps++; stepAt.push(serial);
+      localStorage.setItem('nnt.steps', counter.steps);
+      $('steps').textContent = counter.steps.toLocaleString();
     }
-    ctx.stroke();
+  } else {
+    counter.peak = Math.max(counter.peak, v);
+    if (v < counter.thr * 0.5) {
+      counter.armed = true;
+      $('peak').textContent = counter.peak.toFixed(2);
+    }
   }
-  ctx.restore();
-  ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.font = "12px ui-monospace, SF Mono, Menlo, monospace";
-  ctx.fillStyle = "#8b929c"; ctx.fillText(`threshold ${THRESHOLD_V.toFixed(1)} V`, L + 6, ty - 4);
+  if (v > counter.max) { counter.max = v; $('max').textContent = v.toFixed(2); }
 }
-requestAnimationFrame(draw);
+$('steps').textContent = counter.steps.toLocaleString();
 
-// ---------------------------------------------------------------- controls
-async function send(cmd) {
-  try {
-    const r = await fetch("/api/cmd", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cmd }) });
-    if (!r.ok) addLog({ dir: "out", line: `${cmd} failed (${r.status})`, ts: Date.now() / 1000 });
-  } catch (e) { addLog({ dir: "out", line: `${cmd} failed (server unreachable)`, ts: Date.now() / 1000 }); }
+// ---- feed ------------------------------------------------------------------------------
+function connect() {
+  const es = new EventSource('/events');
+  es.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.t === 'v') sample(Math.max(m.a ?? 0, m.b ?? 0));          // one channel: the two inputs read the same
+    else if (m.t === 'status') setStatus(m);
+    else if (m.t === 'hello') hello = `firmware ${m.version}`;
+  };
+  es.onerror = () => { $('status').textContent = 'Dashboard server not running'; $('status').className = ''; };
 }
-document.querySelectorAll("[data-sim]").forEach((b) => b.addEventListener("click", () => send(b.dataset.sim)));
-let resetTimer = 0;
-function askReset(on) {
-  $("reset").classList.toggle("asking", on);
-  clearTimeout(resetTimer);
-  if (on) { resetTimer = setTimeout(() => askReset(false), 8000); $("resetNo").focus(); }
+let hello = '';
+function setStatus(m) {
+  const s = $('status');
+  if (m.state === 'connected') { s.textContent = `Board connected${hello ? ', ' + hello : ''}`; s.className = 'ok'; }
+  else if (m.state === 'mock') { s.textContent = 'Fake data (mock mode)'; s.className = ''; }
+  else { s.textContent = 'Board not found, retrying'; s.className = ''; }
 }
-$("resetBtn").addEventListener("click", () => askReset(true));
-$("resetNo").addEventListener("click", () => askReset(false));
-$("resetYes").addEventListener("click", () => {
-  askReset(false);
-  send("reset");
-  for (const k of ["A", "B"]) { const T = tiles[k]; T.count = 0; T.energy = 0; T.peak = null; T.steps = []; renderTile(k); }
-  $("total").textContent = "0"; $("totalE").textContent = "0.0";
-});
-document.addEventListener("keydown", (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input,textarea")) return;
-  if (e.key === "a" || e.key === "A") send("simA");
-  else if (e.key === "b" || e.key === "B") send("simB");
-  else if (e.key === "Escape") askReset(false);
-});
-
 connect();
+
+// no board streaming? still drain a test step so the button always works
+setInterval(() => { if (inject.length && performance.now() - lastSampleAt > 100) sample(0); }, 1000 / HZ);
+
+$('test').onclick = () => inject.push(1.5, 5, 10.5, 11.6, 8, 4, 1.5, 0.5);
+$('reset').onclick = () => {
+  counter.steps = 0; counter.max = 0; stepAt.length = 0;
+  localStorage.setItem('nnt.steps', 0);
+  $('steps').textContent = '0'; $('peak').textContent = '–'; $('max').textContent = '–';
+};
+$('kf').onchange = (e) => { kf.on = e.target.checked; $('kfs').disabled = !kf.on;
+  $('caption').textContent = kf.on ? 'Generator voltage, Kalman filtered' : 'Generator voltage, raw'; };
+$('kfs').oninput = (e) => setSmoothing(+e.target.value);
+$('thr').onchange = (e) => { const t = parseFloat(e.target.value); if (t > 0) counter.thr = t; };
+
+// ---- graph -----------------------------------------------------------------------------
+const plot = $('plot'), g = plot.getContext('2d');
+let yMax = 12;
+function drawPlot() {
+  const dpr = devicePixelRatio || 1, W = plot.clientWidth, H = plot.clientHeight;
+  if (plot.width !== W * dpr || plot.height !== H * dpr) { plot.width = W * dpr; plot.height = H * dpr; }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const L = 40, R = 12, T = 14, B = 26, w = W - L - R, h = H - T - B;
+
+  let top = Math.max(12, counter.thr * 1.25);
+  for (let i = 0; i < filled; i++) top = Math.max(top, raw[i] * 1.1);
+  yMax += (top - yMax) * 0.08;
+  const y = (v) => T + h - Math.min(v, yMax) / yMax * h;
+  const x = (i) => L + (i / (N - 1)) * w;                     // i = 0 oldest .. N-1 newest
+
+  g.font = '12px ui-monospace, Menlo, monospace'; g.textBaseline = 'middle';
+  const stepV = yMax > 24 ? 6 : yMax > 12 ? 3 : 2;
+  for (let v = 0; v <= yMax; v += stepV) {
+    g.strokeStyle = '#1f1f1d'; g.lineWidth = 1; g.beginPath(); g.moveTo(L, y(v) + .5); g.lineTo(L + w, y(v) + .5); g.stroke();
+    g.fillStyle = '#6f6c66'; g.textAlign = 'right'; g.fillText(v, L - 10, y(v));
+  }
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let s = 0; s <= SECONDS; s += 2) g.fillText(s === 0 ? 'now' : `−${s} s`, L + w - s / SECONDS * w, T + h + 8);
+
+  // step threshold
+  g.strokeStyle = '#b9b5ab'; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(L, y(counter.thr) + .5); g.lineTo(L + w, y(counter.thr) + .5); g.stroke();
+  g.setLineDash([]); g.fillStyle = '#b9b5ab'; g.textAlign = 'right'; g.textBaseline = 'bottom';
+  g.fillText(`step above ${counter.thr} V`, L + w - 4, y(counter.thr) - 5);
+
+  // step marks
+  g.strokeStyle = '#4a4844';
+  for (const sAt of stepAt) {
+    const age = serial - sAt; if (age >= filled) continue;
+    const xx = Math.round(x(N - 1 - age)) + .5; g.beginPath(); g.moveTo(xx, T); g.lineTo(xx, T + h); g.stroke();
+  }
+  while (stepAt.length && serial - stepAt[0] > N) stepAt.shift();
+
+  const trace = (buf, color, width) => {
+    g.strokeStyle = color; g.lineWidth = width; g.lineJoin = 'round'; g.beginPath();
+    for (let k = 0; k < filled; k++) {
+      const idx = (head - filled + k + N) % N, xx = x(N - filled + k), yy = y(buf[idx]);
+      k ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
+    }
+    g.stroke();
+  };
+  if (kf.on) { trace(raw, '#5c4c2e', 1); trace(filt, '#f0a429', 2); } else trace(raw, '#f0a429', 1.75);
+}
+
+// ---- model -------------------------------------------------------------------------------
+const canvas = $('model');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0f0f0e);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(0.3, 0.6, 0.4); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(28, 1, 0.005, 10);
+
+let action = null, mixer = null, leds = [], press = 0;
+new GLTFLoader().load('/model.glb', (gltf) => {
+  const root = gltf.scene; scene.add(root);
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.name.startsWith('LED')) { o.material = o.material.clone(); leds.push(o.material); }
+    if (o.name === 'Plate') { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.42; o.material.depthWrite = false; }
+  });
+  mixer = new THREE.AnimationMixer(root);
+  const clip = gltf.animations.find((a) => a.name === 'Step') || gltf.animations[0];
+  if (clip) { action = mixer.clipAction(clip); action.play(); action.paused = true; }
+  const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3());
+  const r = box.getSize(new THREE.Vector3()).length() / 2;
+  const dir = new THREE.Vector3(1.0, 0.62, 1.25).normalize();
+  const fit = () => {
+    const vFov = THREE.MathUtils.degToRad(camera.fov), hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+    const d = r / Math.sin(Math.min(vFov, hFov) / 2) * 1.02;
+    camera.position.copy(c).addScaledVector(dir, d); camera.lookAt(c.x, c.y - r * 0.08, c.z);
+  };
+  fitModel = fit; resize();
+});
+let fitModel = () => {};
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fitModel();
+}
+addEventListener('resize', resize); resize();
+
+// ---- frame -------------------------------------------------------------------------------
+let last = performance.now();
+function frame(t) {
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  $('volts').textContent = Math.max(0, shown).toFixed(2);
+  const target = Math.min(1, Math.max(0, shown / counter.thr));       // threshold voltage = full travel
+  press += (target - press) * Math.min(1, dt * (target > press ? 40 : 7));
+  if (action) { action.time = 0.2 * Math.sqrt(press); mixer.update(0); }   // the clip presses as (t / 0.2)^2
+  for (const m of leds) m.emissiveIntensity = 0.15 + press * 3;
+  $('travel').textContent = (press * TRAVEL_MM).toFixed(1);
+  drawPlot();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
