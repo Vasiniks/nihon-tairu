@@ -9,8 +9,10 @@
 //   V,<millis>,<voltsA>,<voltsB>                          50 Hz while streaming (max of each 20 ms)
 // Line commands: v1 / v0 stream on/off, simA / simB fake a step, reset,
 //   thr <volts>, lock <ms>, leds <n>, ? (settings), diag (tile wiring check).
-// Core 1 (loop): the e-paper. It redraws on each step with a partial fast
-// refresh; its refreshes block, but only this core. Every other line is the
+// Core 1 (loop): the e-paper (src/LiveScreen.cpp): big voltage number, steps
+// and last peak of the combined channel (max of A and B, 7 V threshold), and
+// a 10 s voltage graph. Redrawn every second and right after each counted
+// step, with partial fast (A2) refreshes; they block, but only this core. Every other line is the
 // e-paper bring-up/benchmark console (type h); none of its output starts with
 // STEP, / S, / V, / HELLO,.
 
@@ -21,9 +23,10 @@
 #include "Screen.h"
 #include "SignDemo.h"
 #include "Tiles.h"
+#include "LiveScreen.h"
 #include "config.h"
 
-#define FW_VERSION "2.1.1"
+#define FW_VERSION "2.2.0"
 
 using namespace it8951;
 
@@ -55,7 +58,11 @@ bool ready = false;
 bool autoDemo = false;
 bool inkOneIsBlack = true;
 uint32_t lastAuto = 0;
-uint32_t shownTotal = UINT32_MAX;  // step total last drawn on the e-paper
+uint32_t shownSteps = UINT32_MAX;  // combined step count last drawn on the e-paper
+uint32_t lastLiveDraw = 0;         // millis() of the last live redraw
+uint32_t lastGraphMs = 0;          // newest graph point at the last redraw
+constexpr uint32_t LIVE_REDRAW_MS = 1000;
+tiles::Live liveData;              // 2 KB: keep it off the loop task's stack
 uint32_t lastRetry = 0;            // e-paper not found: retry quietly every RETRY_MS
 constexpr uint32_t RETRY_MS = 20000;
 uint8_t drawFailures = 0;          // consecutive failed tile redraws
@@ -107,7 +114,7 @@ void help() {
       "  m<n>     set fast-update mode number (DU=1, A2=see i)\n"
       "  n<n>     fast updates between automatic clean passes\n"
       "  k        toggle keep-1bpp (non-blocking refresh, experimental)\n"
-      "  d        redraw the tile screen\n"
+      "  d        redraw the live screen\n"
       "  e        old demo sign (simulated data)\n"
       "  +        fake a step (alternating tiles)\n"
       "  a        toggle auto demo (fake step every 2 s)\n"
@@ -191,6 +198,7 @@ bool connect() {
     return false;
   }
   printStats("Initial clear");
+  screen.setFastMode(epd.a2Mode());  // fastest clean black/white mode for the scrolling graph; m1 = DU
   return true;
 }
 
@@ -200,18 +208,20 @@ void drawSign() {
   printStats("Sign");
 }
 
-// Draws the live tile counts; only the changed areas refresh (fast mode).
-void drawTiles() {
-  tiles::Snapshot s = tiles::snapshot();
-  sign::TileView v;
-  v.countA = s.t[0].count;
-  v.countB = s.t[1].count;
-  v.energyMJ = s.totalEnergyMJ();
-  v.lastTile = s.lastTile;
-  shownTotal = s.total();
-  sign::drawTiles(screen.gfx(), v);
+// Draws the live screen; only the changed rows/columns refresh (fast mode).
+void drawLive() {
+  tiles::live(liveData);
+  // Big number: the highest v since the previous redraw.
+  uint32_t fresh = (liveData.newestMs - lastGraphMs) / tiles::GRAPH_DT_MS;
+  if (lastGraphMs == 0 || fresh > uint32_t(tiles::GRAPH_N)) fresh = tiles::GRAPH_N;
+  if (fresh == 0) fresh = 1;
+  float bigV = 0;
+  for (uint32_t k = tiles::GRAPH_N - fresh; k < uint32_t(tiles::GRAPH_N); k++) bigV = max(bigV, liveData.graph[k]);
+  lastGraphMs = liveData.newestMs;
+  shownSteps = liveData.steps;
+  lastLiveDraw = millis();
+  livescreen::draw(screen.gfx(), liveData, bigV);
   screen.update();
-  printStats("Tiles");
 }
 
 void testPattern() {
@@ -434,7 +444,7 @@ void handle(const String& line) {
   if (c == 'i') {
     if (!ready) {
       ready = connect();
-      shownTotal = UINT32_MAX;  // redraw the tiles
+      shownSteps = UINT32_MAX;  // redraw the tiles
     }
     if (ready) printInfo();
     return;
@@ -455,7 +465,7 @@ void handle(const String& line) {
       epd.setPacking(epd.packing() + 1);
       Con.printf("Packing %u (swap bytes %s, reverse bits %s). Redrawing.\n", epd.packing(),
                  epd.packing() & 1 ? "yes" : "no", epd.packing() & 2 ? "yes" : "no");
-      drawTiles();
+      drawLive();
       screen.updateFull(MODE_GC16);
       printStats("Full");
       break;
@@ -469,7 +479,7 @@ void handle(const String& line) {
     case 'm': screen.setFastMode(uint8_t(arg)); Con.printf("Fast mode = %u\n", screen.fastMode()); break;
     case 'n': screen.setCleanEvery(uint16_t(arg)); Con.printf("Clean every %u fast updates\n", uint16_t(arg)); break;
     case 'k': epd.setKeep1bpp(!epd.keep1bpp()); Con.printf("keep1bpp %s\n", epd.keep1bpp() ? "on" : "off"); break;
-    case 'd': drawTiles(); break;
+    case 'd': drawLive(); printStats("Live"); break;
     case 'e': drawSign(); break;
     case 'z': Con.println(epd.sleep() ? "IT8951 asleep" : "sleep timed out"); break;
     case 'u':
@@ -478,7 +488,7 @@ void handle(const String& line) {
       } else {
         Con.println("Wake timed out; hard reset (panel will be cleared)");
         ready = connect();
-        shownTotal = UINT32_MAX;
+        shownSteps = UINT32_MAX;
       }
       break;
     default: Con.println("Unknown command; h for help.");
@@ -516,12 +526,12 @@ void loop() {
     lastAuto = millis();
     stepDemo();
   }
-  // Redraw on each step: only the changed digits refresh, with the fast mode.
-  if (ready && tiles::snapshot().total() != shownTotal) {
-    drawTiles();
+  // Redraw every second and right after each counted step.
+  if (ready && (millis() - lastLiveDraw >= LIVE_REDRAW_MS || tiles::combinedSteps() != shownSteps)) {
+    drawLive();
     bool failed = epd.timedOut() || !screen.lastStats().ok;
     if (failed) {
-      Con.println("Warning: e-paper timeout while drawing the tiles.");
+      Con.println("Warning: e-paper timeout while drawing the live screen.");
       epd.clearError();
       if (++drawFailures >= 3) {  // controller gone (wire knocked out?): look for it again
         Con.println("# e-paper stopped answering; will retry every 20 s");
@@ -542,7 +552,7 @@ void loop() {
     if (ready) {
       Con.println("# e-paper found on retry");
       printInfo();
-      shownTotal = UINT32_MAX;
+      shownSteps = UINT32_MAX;
       drawFailures = 0;
     } else {
       const IT8951Info& i = epd.info();

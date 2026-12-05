@@ -21,7 +21,8 @@ Wiring: see [WIRING.md](WIRING.md).
 The PlatformIO firmware now also counts footsteps on the two generator tiles (the sampler from `steptile/steptile.ino` 2.0.0, ported to `src/Tiles.cpp`), so one ESP32-S3 drives the screen and the tiles. No WiFi; USB serial is the data path.
 
 - Tile A's divider on **GPIO1**, tile B's on **GPIO2** (10k/2k, x6). Sampled at 1 kHz by a FreeRTOS task pinned to core 0, so the blocking e-paper refreshes (loop, core 1) can't make it miss a step. Same threshold (0.5 V), lockout (800 ms), 150 ms peak window and LED energy model as steptile.ino; counts and settings persist in NVS.
-- The screen shows Tile A and Tile B step counts and the total energy, redrawn on each step with the fast partial refresh.
+- The screen (`src/LiveScreen.cpp`, fw 2.2.0) follows the live dashboard's single channel, v = max(tile A, tile B), because GPIO1 and GPIO2 are shorted on the current board. One detector on v: a step when v passes 7.0 V, re-armed below 3.5 V, at least 250 ms apart; its count is saved in NVS as `cstep`. The screen shows a small title, the highest v since the last redraw as a big number, Steps and Last peak, and a 10 s graph (the max of each 20 ms window, 500 points) with a 0-12 V axis that extends in 3 V steps, gridlines every 3 V, a dashed 7 V line and a tick per counted step. It redraws every second and right after each step, with partial A2 refreshes and a GC16 clean of the touched areas every 20 updates. `m1` switches to DU if A2 looks bad.
+- The per-tile detectors and the serial contract are unchanged, but their threshold now defaults to 7.0 V, saved as `thr7`, because the old 0.5 V default picked up the 0.4-0.6 V idle noise. `reset`, `simA` and `simB` also act on the combined count.
 - Counting works with no display attached.
 
 Serial contract (115200, newline-terminated), for the live dashboard:

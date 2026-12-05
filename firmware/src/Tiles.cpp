@@ -11,7 +11,10 @@ namespace {
 constexpr float DIVIDER = 6.0f;  // (10k + 2k) / 2k
 
 // ---- detection (steptile 2.0.0) ----
-float thresholdV = 0.5f;  // generator volts that count as a step (a gentle step only reaches ~0.9 V)
+// Per-tile threshold: was 0.5 V in steptile 2.0.0, but with GPIO1/GPIO2 shorted
+// and floating the idle noise sits at 0.4-0.6 V, so 7 V like the combined
+// channel. Saved under a new key ("thr7") so an old 0.5 V doesn't come back.
+float thresholdV = 7.0f;
 uint32_t lockoutMs = 800;  // ignore new triggers on a tile this long after its last step
 constexpr uint32_t PEAK_WINDOW_MS = 150;  // a step's peak/energy is measured over this window
 
@@ -36,7 +39,18 @@ struct State {
   int qHead = 0, qTail = 0;
   Volts vq[VLEN];
   int vHead = 0, vTail = 0;
+  // combined channel
+  uint32_t cSteps = 0;
+  float cPeak = 0;
+  uint32_t cLastStep = 0;
+  bool cArmed = true;
+  uint32_t stepMs[STEP_MARKS] = {};
+  int stepHead = 0;
+  float graph[GRAPH_N] = {};
+  int gHead = 0;  // next slot to write = oldest point
+  uint32_t gNewestMs = 0;
 } st;
+uint32_t savedCombined = 0;
 
 volatile bool streamOn = false;
 volatile bool paused = false;
@@ -58,6 +72,15 @@ void beginStep(int i, float peak) {
   st.t[i].lastPeakV = peak;
   st.t[i].lastEnergyMJ = 0;
   st.lastTile = i;
+}
+
+// inside the critical section
+void combinedStep(uint32_t now, float peak) {
+  st.cSteps++;
+  st.cPeak = peak;
+  st.cLastStep = now;
+  st.stepMs[st.stepHead] = now ? now : 1;
+  st.stepHead = (st.stepHead + 1) % STEP_MARKS;
 }
 
 // inside the critical section
@@ -117,6 +140,22 @@ void sampler(void*) {
         }
       }
     }
+    // Combined channel: one detector on max(vA, vB).
+    float vc = max(v[0], v[1]);
+    if (st.cArmed) {
+      if (vc >= COMBINED_THRESHOLD_V && now - st.cLastStep >= COMBINED_GAP_MS) {
+        combinedStep(now, vc);
+        st.cArmed = false;
+      }
+    } else {
+      if (vc > st.cPeak) st.cPeak = vc;
+      if (vc < COMBINED_REARM_V) st.cArmed = true;
+    }
+    if (winDone) {
+      st.graph[st.gHead] = max(winMax[0], winMax[1]);
+      st.gHead = (st.gHead + 1) % GRAPH_N;
+      st.gNewestMs = now;
+    }
     if (winDone && streamOn) {
       int next = (st.vHead + 1) % VLEN;
       if (next != st.vTail) {  // full: drop this window
@@ -140,6 +179,8 @@ void saveCounts(const Snapshot& s) {
   }
   savedTotal = s.total();
   savedEnergy = s.totalEnergyMJ();
+  savedCombined = combinedSteps();
+  prefs.putUInt("cstep", savedCombined);
 }
 
 }  // namespace
@@ -147,7 +188,8 @@ void saveCounts(const Snapshot& s) {
 void begin() {
   analogReadResolution(12);  // default attenuation is the widest: ~0-3.1 V at the pin = ~0-18 V from a motor
   prefs.begin("steptile", false);
-  thresholdV = prefs.getFloat("thr", thresholdV);
+  thresholdV = prefs.getFloat("thr7", thresholdV);
+  st.cSteps = savedCombined = prefs.getUInt("cstep", 0);
   lockoutMs = prefs.getUInt("lock", lockoutMs);
   nLeds = prefs.getInt("leds", nLeds);
   for (int i = 0; i < N; i++) {
@@ -157,6 +199,25 @@ void begin() {
   savedTotal = totalCount();
   savedEnergy = st.t[0].totalEnergyMJ + st.t[1].totalEnergyMJ;
   xTaskCreatePinnedToCore(sampler, "sampler", 4096, nullptr, 5, nullptr, 0);
+}
+
+uint32_t combinedSteps() {
+  portENTER_CRITICAL(&mux);
+  uint32_t n = st.cSteps;
+  portEXIT_CRITICAL(&mux);
+  return n;
+}
+
+void live(Live& out) {
+  portENTER_CRITICAL(&mux);
+  out.steps = st.cSteps;
+  out.lastPeakV = st.cPeak;
+  out.newestMs = st.gNewestMs;
+  int tail = GRAPH_N - st.gHead;  // unroll the ring, oldest first
+  memcpy(out.graph, st.graph + st.gHead, tail * sizeof(float));
+  memcpy(out.graph + tail, st.graph, st.gHead * sizeof(float));
+  memcpy(out.stepMs, st.stepMs, sizeof(out.stepMs));
+  portEXIT_CRITICAL(&mux);
 }
 
 Snapshot snapshot() {
@@ -206,6 +267,7 @@ void fakeStep(int i) {
   portENTER_CRITICAL(&mux);
   beginStep(i, 0);
   queueStep(i);
+  combinedStep(millis(), 0);
   portEXIT_CRITICAL(&mux);
 }
 
@@ -214,6 +276,9 @@ void reset() {
   for (int i = 0; i < N; i++) st.t[i] = Tile();
   st.lastTile = -1;
   st.qHead = st.qTail = 0;
+  st.cSteps = 0;
+  st.cPeak = 0;
+  for (int i = 0; i < STEP_MARKS; i++) st.stepMs[i] = 0;
   portEXIT_CRITICAL(&mux);
   saveCounts(snapshot());
 }
@@ -222,7 +287,8 @@ void saveIfChanged() {
   Snapshot s = snapshot();
   // Energy creeps up with any voltage; only save it with a count change or a
   // real difference, to spare the flash.
-  if (s.total() != savedTotal || s.totalEnergyMJ() - savedEnergy > 50.0f) saveCounts(s);
+  if (s.total() != savedTotal || combinedSteps() != savedCombined || s.totalEnergyMJ() - savedEnergy > 50.0f)
+    saveCounts(s);
 }
 
 void diag(Print& out) {
@@ -276,7 +342,7 @@ void diag(Print& out) {
 float threshold() { return thresholdV; }
 void setThreshold(float v) {
   thresholdV = v;
-  prefs.putFloat("thr", v);
+  prefs.putFloat("thr7", v);
 }
 uint32_t lockout() { return lockoutMs; }
 void setLockout(uint32_t ms) {
