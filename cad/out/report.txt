@@ -8,10 +8,10 @@ fit check [full press]: 0 overlaps among 6 bodies
 rack/pinion mesh over one pitch: worst overlap 0.0000 mm3 (0 = runs free)
 Base       44.2 cm3 solid volume
 Rack        2.5 cm3 solid volume
-Pinion      2.2 cm3 solid volume
+Pinion      2.1 cm3 solid volume
 Plate      34.2 cm3 solid volume
 print base     115.5 x 100.0 x 49.0 mm
 print rack     47.6 x 10.2 x 8.0 mm
-print pinion   20.1 x 20.1 x 10.0 mm
+print pinion   20.0 x 20.0 x 10.0 mm
 print plate    115.5 x 100.0 x 41.0 mm
 anim: STLs in out/anim at rest, world mm. Plate + rack translate (0, 0, -18.0) at full press. Pinion axis through (0, -13.00, 26.50) along +x (pinion spans x -5.0..5.0); full-press turn -2.0000 rad (-114.6 deg) about +x, right-hand rule (a tooth at +y moves down). Base, motor, screw stay still.

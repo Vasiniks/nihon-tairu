@@ -54,7 +54,8 @@ BACKLASH = 0.10                     # each part's teeth are this much thinner th
 CD_EXTRA = 0.15                     # extra centre distance for print tolerance
 GEAR_W, RACK_W = 10.0, 8.0
 RACK_BODY = 7.0                     # rack thickness behind the tooth roots
-BORE_D, BORE_FLAT = 5.2, 2.1        # D-bore; flat this far from the centre
+BORE_D, BORE_FLAT = 5.5, 2.3        # D-bore; flat this far from the centre (v2: looser, v1 5.2/2.1 was too tight in PLA)
+PINION_LOOSE = 0.15                 # v2: pinion teeth only, this much thinner again (more backlash; rack unchanged)
 
 # ---- motion ------------------------------------------------------------------------
 TRAVEL = 18.0
@@ -84,6 +85,7 @@ RF = R - PIN_DED * MOD
 CD = R + CD_EXTRA
 P = math.pi * MOD
 S = P / 2 - BACKLASH
+S_PIN = S - PINION_LOOSE
 assert RACK_ADD * MOD <= R * math.sin(PA) ** 2 + CD_EXTRA, "rack tips would interfere with the pinion flanks"
 
 X_BF = -(GEAR_W / 2 + 2.5)          # bracket front face (pinion sits 2.5 mm in front of it)
@@ -250,7 +252,7 @@ def prism(points, height):
 
 def gear_outline():
     inv = lambda a: math.tan(a) - a
-    psi = S / (2 * R)
+    psi = S_PIN / (2 * R)
 
     def half(rho):                      # half the tooth's angular width at radius rho
         if rho <= RB:
