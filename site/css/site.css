@@ -200,3 +200,9 @@ h1{font-weight:640;font-stretch:96%;font-size:clamp(44px,6.4vw,104px);line-heigh
 @media (prefers-reduced-motion:reduce){
   .lad-t i{transition:none}
 }
+
+/* "Put it somewhere real": real places, sourced */
+.world-h{margin-top:clamp(56px,9vh,110px)}
+.sc-a{display:block;margin-top:8px;font:400 clamp(13px,.95vw,15px)/1.5 var(--mono);color:var(--ink-3);text-transform:none;letter-spacing:0}
+.world-note{max-width:62ch;margin-top:clamp(36px,5vh,56px);font-size:clamp(18px,1.45vw,24px);line-height:1.5;color:var(--ink-2)}
+.world-src{max-width:90ch;margin-top:18px;font:400 13px/1.6 var(--mono);color:var(--ink-3)}
