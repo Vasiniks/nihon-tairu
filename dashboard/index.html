@@ -234,7 +234,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div class="pj-out" aria-live="polite">
       <p class="pj-big"><b id="pjJ">30 J</b><span>per day, <span id="pjWh">0.0083 Wh</span></span></p>
       <p class="pj-note" id="pjPerTile" hidden></p>
-      <p class="pj-line">Enough to run a 1 W LED marker light for <strong id="pjLight">30 seconds</strong> per day.</p>
+      <p class="pj-line">One day of steps runs its own low-power step counter and radio for <strong id="pjLight">12 days</strong>.</p>
       <p class="pj-line">And it counted <strong id="pjPeople">10,000 people</strong> — useful data for planning sidewalks and transit.</p>
       <p class="pj-note" id="pjBasis"></p>
     </div>
@@ -296,14 +296,12 @@ function fmtJ(j) {
   return fmtInt(j / 1000) + ' kJ';
 }
 function fmtWh(wh) { return (wh < 10 ? sig(wh, 2) : wh < 100 ? wh.toFixed(1) : fmtInt(wh)) + ' Wh'; }
-function fmtLight(j) {                     // a 1 W light uses 1 J per second
-  if (j < 1) return 'less than a second';
-  if (j < 90) return plural(String(Math.round(j)), 'second');
-  const m = j / 60;
-  if (m < 90) return plural(m < 10 ? trim0(m.toFixed(1)) : String(Math.round(m)), 'minute');
-  const h = m / 60;
-  if (h >= 24) return 'all 24 hours, with energy to spare';
-  return plural(h < 10 ? trim0(h.toFixed(1)) : String(Math.round(h)), 'hour');
+function fmtLight(j) {                     // counter + radio budget: ~2.4 J a day (docs/energy-budget.md)
+  const days = j / 2.4;
+  if (days < 1 / 24) return 'less than an hour';
+  if (days < 1) return plural(String(Math.max(1, Math.round(days * 24))), 'hour');
+  if (days < 10) return plural(trim0(days.toFixed(1)), 'day');
+  return plural(fmtInt(Math.round(days)), 'day');
 }
 function fmtDur(s) {
   s = Math.max(0, Math.floor(s));
