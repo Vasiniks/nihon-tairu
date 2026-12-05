@@ -6,10 +6,10 @@ rack: 7 teeth, 47.6 mm long, rest bottom z 19.39 (full press 1.39), slot z 31.5-
 fit check [at rest]: 0 overlaps among 6 bodies
 fit check [full press]: 0 overlaps among 6 bodies
 rack/pinion mesh over one pitch: worst overlap 0.0000 mm3 (0 = runs free)
-Base       44.5 cm3 solid volume
+Base       44.2 cm3 solid volume
 Rack        2.5 cm3 solid volume
 Pinion      2.2 cm3 solid volume
-Plate      34.5 cm3 solid volume
+Plate      34.2 cm3 solid volume
 print base     115.5 x 100.0 x 49.0 mm
 print rack     47.6 x 10.2 x 8.0 mm
 print pinion   20.1 x 20.1 x 10.0 mm
