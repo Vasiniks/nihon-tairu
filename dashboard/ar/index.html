@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15233A">
+<title>StepTile AR</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2315233A'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23FFC21A'/%3E%3C/svg%3E">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+<style>
+:root{
+  --concrete:#E4E6E3; --plate:#FFFFFF; --ink:#15233A; --ink-2:#4A5668; --line:#C8CDC8;
+  --signal:#FFC21A; --alert:#B3122B; --ok:#1E7F4A;
+  --panel:#15233A; --panel-text:#AFBCCE; --panel-line:#30446A;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --din:"DIN Alternate","Bahnschrift","D-DIN","Roboto Condensed","sans-serif-condensed",var(--sans);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:#fff;font:16px/1.45 var(--sans);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* overlay: also the WebXR DOM overlay root, so it must hold every control */
+#overlay{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#overlay > *{pointer-events:auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;font:700 21px/1 var(--din);text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.brand svg{width:28px;height:28px;flex:none}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;white-space:nowrap;padding:6px 11px;border-radius:999px;background:rgba(21,35,58,.86);border:1px solid var(--panel-line);backdrop-filter:blur(6px)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--panel-text)}
+.pill[data-state=live] i{background:#3BC47A}
+.pill[data-state=warn] i{background:var(--signal)}
+.pill[data-state=err]{border-color:var(--alert)} .pill[data-state=err] i{background:#FF4D63}
+
+/* start card */
+.start{margin:auto;width:min(460px,100%);background:var(--plate);color:var(--ink);border-radius:16px;padding:22px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.start h1{margin:0 0 6px;font:700 28px/1.1 var(--din);letter-spacing:-.01em}
+.start p{margin:0 0 14px;color:var(--ink-2);font-size:15px}
+.caps{list-style:none;margin:0 0 16px;padding:0;border-top:3px solid var(--ink)}
+.caps li{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:9px 0 8px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35}
+.caps b{display:block;font-size:15px;color:var(--ink)}
+.caps span{color:var(--ink-2)}
+.caps .mark{font:700 15px var(--din);text-align:center}
+.caps [data-ok=yes] .mark{color:var(--ok)} .caps [data-ok=no] .mark{color:var(--alert)} .caps [data-ok=maybe] .mark{color:#9A6B00}
+.actions{display:grid;gap:8px}
+.btn{min-height:50px;border-radius:10px;border:1.5px solid var(--ink);background:var(--plate);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer;padding:0 14px}
+.btn.primary{background:var(--ink);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.small{font-size:13px;color:var(--ink-2);margin:12px 0 0}
+.small code{font-size:12px;background:#EEF0EE;padding:1px 4px;border-radius:4px}
+
+/* session HUD */
+.hud{margin-top:auto;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.hint{grid-column:1/-1;justify-self:center;background:rgba(21,35,58,.88);border:1px solid var(--panel-line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;text-align:center;max-width:100%}
+.hint b{color:var(--signal)}
+.list{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;min-width:0;padding-bottom:2px}
+.card{flex:0 0 auto;width:156px;background:rgba(21,35,58,.92);border:1px solid var(--panel-line);border-radius:12px;padding:10px 11px 9px;transition:box-shadow .25s,border-color .25s}
+.card.flash{border-color:var(--signal);box-shadow:0 0 0 2px var(--signal),0 0 22px rgba(255,194,26,.5)}
+.card h3{margin:0;display:flex;justify-content:space-between;align-items:baseline;font:600 13px/1.2 var(--sans);color:var(--panel-text)}
+.card h3 em{font-style:normal;font:600 12px var(--din)}
+.card .steps{font:700 30px/1.05 var(--din);font-variant-numeric:tabular-nums;margin:3px 0 1px}
+.card .steps small{font:600 12px var(--sans);color:var(--panel-text);margin-left:3px}
+.card .where{font-size:12.5px;line-height:1.3;color:var(--panel-text)}
+.card .where b{color:#fff;font-family:var(--din);font-variant-numeric:tabular-nums}
+.meter{height:4px;border-radius:2px;background:var(--panel-line);margin-top:7px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--signal);transition:width .3s}
+.card[data-located=yes] .meter i{background:#3BC47A}
+.empty{color:var(--panel-text);font-size:14px;padding:12px;background:rgba(21,35,58,.88);border-radius:12px;border:1px solid var(--panel-line)}
+.radar{width:132px;height:132px;border-radius:50%;background:rgba(12,22,38,.88);border:1px solid var(--panel-line)}
+.bar{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.chip{min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--panel-line);background:rgba(21,35,58,.9);font-size:14px;font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--signal);border-color:var(--signal);color:var(--ink)}
+.pad{position:fixed;left:max(12px,env(safe-area-inset-left));top:64px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:4px}
+.pad button{border-radius:8px;border:1px solid var(--panel-line);background:rgba(21,35,58,.85);font-size:18px;cursor:pointer;touch-action:none}
+.pad .k-up{grid-column:2} .pad .k-tl{grid-column:1;grid-row:1}.pad .k-tr{grid-column:3;grid-row:1}
+.keys{position:fixed;left:max(12px,env(safe-area-inset-left));top:164px;font-size:12px;color:var(--panel-text);text-shadow:0 1px 2px #000}
+@media (max-width:520px){ .card{width:138px} .radar{width:108px;height:108px} .keys{display:none} }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="overlay">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.5 28 9.25v13.5L16 29.5 4 22.75V9.25z" fill="#15233A" stroke="#FFC21A" stroke-width="2"/><circle cx="16" cy="16" r="4.5" fill="#FFC21A"/></svg>
+      StepTile AR
+    </div>
+    <div class="pill" id="status" data-state="idle"><i></i><span>Ready</span></div>
+  </header>
+
+  <section class="start" id="start">
+    <h1>See nearby tiles in AR</h1>
+    <p>Each tile broadcasts its step count over Bluetooth. Walk a few steps and your phone works out where each tile is from how the signal changes, then pins it in the camera view.</p>
+    <ul class="caps" id="caps"></ul>
+    <div class="actions">
+      <button class="btn primary" id="go-ar-ble">AR with Bluetooth tiles</button>
+      <button class="btn" id="go-ar-sim">AR with simulated tiles</button>
+      <button class="btn" id="go-desk-sim">Desktop simulator</button>
+    </div>
+    <p class="small">Works in Chrome on Android with ARCore. Reading tile signal strength needs <code>chrome://flags/#enable-experimental-web-platform-features</code>. iPhone Safari has no WebXR AR or Web Bluetooth.</p>
+  </section>
+
+  <section class="hud" id="hud" hidden>
+    <div class="hint" id="hint">Walk a few steps <b>sideways</b> to locate tiles</div>
+    <div class="list" id="list"><div class="empty">Listening for tiles…</div></div>
+    <canvas class="radar" id="radar" width="264" height="264" aria-label="Map of tiles around you"></canvas>
+    <div class="bar" id="bar">
+      <button class="chip" id="add-tile" hidden>Add tile</button>
+      <button class="chip" id="reset">Re-locate</button>
+      <button class="chip" id="exit">Exit</button>
+    </div>
+  </section>
+
+  <div id="sim-controls" hidden>
+    <div class="pad" aria-label="Move the simulated phone">
+      <button class="k-tl" data-k="turnL" aria-label="Turn left">⟲</button>
+      <button class="k-up" data-k="fwd" aria-label="Forward">▲</button>
+      <button class="k-tr" data-k="turnR" aria-label="Turn right">⟳</button>
+      <button data-k="left" aria-label="Step left">◀</button>
+      <button data-k="back" aria-label="Back">▼</button>
+      <button data-k="right" aria-label="Step right">▶</button>
+    </div>
+    <div class="keys">WASD move · Q/E turn</div>
+  </div>
+</div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
