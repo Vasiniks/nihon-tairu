@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nihon no Tairu · bench</title>
+<script type="importmap">
+{ "imports": { "three": "/vendor/three/three.module.js", "three/addons/": "/vendor/three/addons/" } }
+</script>
+<style>
+  :root {
+    --bg: #0f0f0e; --ink: #ece9e2; --dim: #8d8a83; --faint: #3a3936; --rule: #262624;
+    --trace: #f0a429; --raw: #6d5a35; --thr: #b9b5ab;
+    --sans: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+  body { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); height: 100vh; }
+
+  .left { display: grid; grid-template-rows: auto auto auto 1fr auto; padding: 28px 36px 24px 40px; min-height: 0; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; color: var(--dim); font-size: 14px; }
+  .top b { color: var(--ink); font-weight: 600; font-size: 16px; margin-right: 10px; }
+  .top .ok { color: var(--ink); }
+
+  .reading { margin-top: 28px; display: flex; align-items: baseline; gap: 14px; }
+  .volts { font-size: clamp(110px, 13vw, 220px); line-height: .9; font-weight: 300; letter-spacing: -0.04em;
+           font-variant-numeric: tabular-nums; }
+  .unit { font-size: 40px; color: var(--dim); font-weight: 300; }
+  .caption { color: var(--dim); font-size: 14px; margin-top: 6px; }
+
+  .stats { display: flex; gap: 48px; margin: 26px 0 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
+  .stat span { display: block; color: var(--dim); font-size: 13px; }
+  .stat strong { font-size: 34px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .stat small { font-size: 16px; color: var(--dim); margin-left: 3px; }
+
+  .plot { position: relative; min-height: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 22px 28px; padding-top: 16px; font-size: 14px; color: var(--dim); }
+  .controls label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .controls input[type=checkbox] { accent-color: var(--trace); width: 16px; height: 16px; }
+  .controls input[type=range] { accent-color: var(--trace); width: 140px; }
+  .controls input[type=range]:disabled { opacity: .35; }
+  .controls input[type=number] { width: 76px; background: transparent; color: var(--ink); border: 1px solid var(--faint);
+           border-radius: 2px; padding: 6px 10px; font: 14px var(--mono); }
+  .controls .spacer { flex: 1; }
+  button { background: transparent; color: var(--ink); border: 1px solid var(--faint); border-radius: 2px;
+           padding: 8px 16px; font: 14px var(--sans); cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
+
+  .right { position: relative; border-left: 1px solid var(--rule); min-height: 0; }
+  #model { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .travel { position: absolute; left: 32px; bottom: 24px; color: var(--dim); font-size: 14px; }
+  .travel strong { color: var(--ink); font-weight: 400; font-size: 22px; font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .note { position: absolute; left: 32px; top: 28px; color: var(--dim); font-size: 14px; max-width: 30ch; }
+</style>
+</head>
+<body>
+<section class="left">
+  <div class="top">
+    <div><b>Nihon no Tairu</b>日本のタイル</div>
+    <div id="status">Connecting</div>
+  </div>
+
+  <div>
+    <div class="reading"><span class="volts" id="volts">0.00</span><span class="unit">V</span></div>
+    <p class="caption" id="caption">Generator voltage, raw</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span>Steps</span><strong id="steps">0</strong></div>
+    <div class="stat"><span>Last step peak</span><strong id="peak">–</strong><small>V</small></div>
+    <div class="stat"><span>Highest</span><strong id="max">–</strong><small>V</small></div>
+  </div>
+
+  <div class="plot"><canvas id="plot"></canvas></div>
+
+  <div class="controls">
+    <label><input type="checkbox" id="kf"> Kalman filter</label>
+    <label>Smoothing <input type="range" id="kfs" min="0" max="100" value="50" disabled></label>
+    <label>Count a step above <input type="number" id="thr" value="7.0" step="0.5" min="0.5" max="30"> V</label>
+    <span class="spacer"></span>
+    <button id="test" type="button">Test step</button>
+    <button id="reset" type="button">Reset count</button>
+  </div>
+</section>
+
+<section class="right">
+  <canvas id="model"></canvas>
+  <p class="note">The plate follows the voltage: 0 V at rest, the step threshold at full travel.</p>
+  <p class="travel"><strong id="travel">0.0</strong>/ 18 mm</p>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = (id) => document.getElementById(id);
+const HZ = 50, SECONDS = 10, N = HZ * SECONDS;      // the board streams one sample every 20 ms
+const TRAVEL_MM = 18;
+
+// ---- signal state --------------------------------------------------------------------
+const raw = new Float32Array(N), filt = new Float32Array(N);
+let head = 0, filled = 0;                            // ring buffer of the last 10 s
+const stepAt = [];                                    // sample serials where a step was counted
+let serial = 0, lastSampleAt = 0;
+let shown = 0;                                        // the value on screen (raw or filtered)
+const kf = { on: false, x: 0, P: 1, Q: 0.01, R: 1 };
+const counter = { thr: 7, armed: true, peak: 0, lastMs: 0, steps: +(localStorage.getItem('nnt.steps') || 0), max: 0 };
+const inject = [];                                    // test-step samples, merged into the stream
+
+function setSmoothing(v) { kf.Q = Math.pow(10, -4 * (v / 100)); }    // 0: light (Q=1), 100: heavy (Q=1e-4)
+setSmoothing(50);
+
+function kalman(z) {
+  kf.P += kf.Q;
+  const K = kf.P / (kf.P + kf.R);
+  kf.x += K * (z - kf.x);
+  kf.P *= 1 - K;
+  return kf.x;
+}
+
+function sample(v) {
+  if (inject.length) v = Math.max(v, inject.shift());
+  const f = kalman(v);
+  raw[head] = v; filt[head] = f;
+  head = (head + 1) % N; filled = Math.min(filled + 1, N); serial++;
+  shown = kf.on ? f : v;
+  lastSampleAt = performance.now();
+  count(v);
+}
+
+// counts on the raw signal, so the filter can't hide a short spike
+function count(v) {
+  const now = performance.now();
+  if (counter.armed) {
+    if (v >= counter.thr && now - counter.lastMs > 250) {
+      counter.armed = false; counter.peak = v; counter.lastMs = now;
+      counter.steps++; stepAt.push(serial);
+      localStorage.setItem('nnt.steps', counter.steps);
+      $('steps').textContent = counter.steps.toLocaleString();
+    }
+  } else {
+    counter.peak = Math.max(counter.peak, v);
+    if (v < counter.thr * 0.5) {
+      counter.armed = true;
+      $('peak').textContent = counter.peak.toFixed(2);
+    }
+  }
+  if (v > counter.max) { counter.max = v; $('max').textContent = v.toFixed(2); }
+}
+$('steps').textContent = counter.steps.toLocaleString();
+
+// ---- feed ------------------------------------------------------------------------------
+function connect() {
+  const es = new EventSource('/events');
+  es.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.t === 'v') sample(Math.max(m.a ?? 0, m.b ?? 0));          // one channel: the two inputs read the same
+    else if (m.t === 'status') setStatus(m);
+    else if (m.t === 'hello') hello = `firmware ${m.version}`;
+  };
+  es.onerror = () => { $('status').textContent = 'Dashboard server not running'; $('status').className = ''; };
+}
+let hello = '';
+function setStatus(m) {
+  const s = $('status');
+  if (m.state === 'connected') { s.textContent = `Board connected${hello ? ', ' + hello : ''}`; s.className = 'ok'; }
+  else if (m.state === 'mock') { s.textContent = 'Fake data (mock mode)'; s.className = ''; }
+  else { s.textContent = 'Board not found, retrying'; s.className = ''; }
+}
+connect();
+
+// no board streaming? still drain a test step so the button always works
+setInterval(() => { if (inject.length && performance.now() - lastSampleAt > 100) sample(0); }, 1000 / HZ);
+
+$('test').onclick = () => inject.push(1.5, 5, 10.5, 11.6, 8, 4, 1.5, 0.5);
+$('reset').onclick = () => {
+  counter.steps = 0; counter.max = 0; stepAt.length = 0;
+  localStorage.setItem('nnt.steps', 0);
+  $('steps').textContent = '0'; $('peak').textContent = '–'; $('max').textContent = '–';
+};
+$('kf').onchange = (e) => { kf.on = e.target.checked; $('kfs').disabled = !kf.on;
+  $('caption').textContent = kf.on ? 'Generator voltage, Kalman filtered' : 'Generator voltage, raw'; };
+$('kfs').oninput = (e) => setSmoothing(+e.target.value);
+$('thr').onchange = (e) => { const t = parseFloat(e.target.value); if (t > 0) counter.thr = t; };
+
+// ---- graph -----------------------------------------------------------------------------
+const plot = $('plot'), g = plot.getContext('2d');
+let yMax = 12;
+function drawPlot() {
+  const dpr = devicePixelRatio || 1, W = plot.clientWidth, H = plot.clientHeight;
+  if (plot.width !== W * dpr || plot.height !== H * dpr) { plot.width = W * dpr; plot.height = H * dpr; }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const L = 40, R = 12, T = 14, B = 26, w = W - L - R, h = H - T - B;
+
+  let top = Math.max(12, counter.thr * 1.25);
+  for (let i = 0; i < filled; i++) top = Math.max(top, raw[i] * 1.1);
+  yMax += (top - yMax) * 0.08;
+  const y = (v) => T + h - Math.min(v, yMax) / yMax * h;
+  const x = (i) => L + (i / (N - 1)) * w;                     // i = 0 oldest .. N-1 newest
+
+  g.font = '12px ui-monospace, Menlo, monospace'; g.textBaseline = 'middle';
+  const stepV = yMax > 24 ? 6 : yMax > 12 ? 3 : 2;
+  for (let v = 0; v <= yMax; v += stepV) {
+    g.strokeStyle = '#1f1f1d'; g.lineWidth = 1; g.beginPath(); g.moveTo(L, y(v) + .5); g.lineTo(L + w, y(v) + .5); g.stroke();
+    g.fillStyle = '#6f6c66'; g.textAlign = 'right'; g.fillText(v, L - 10, y(v));
+  }
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let s = 0; s <= SECONDS; s += 2) g.fillText(s === 0 ? 'now' : `−${s} s`, L + w - s / SECONDS * w, T + h + 8);
+
+  // step threshold
+  g.strokeStyle = '#b9b5ab'; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(L, y(counter.thr) + .5); g.lineTo(L + w, y(counter.thr) + .5); g.stroke();
+  g.setLineDash([]); g.fillStyle = '#b9b5ab'; g.textAlign = 'right'; g.textBaseline = 'bottom';
+  g.fillText(`step above ${counter.thr} V`, L + w - 4, y(counter.thr) - 5);
+
+  // step marks
+  g.strokeStyle = '#4a4844';
+  for (const sAt of stepAt) {
+    const age = serial - sAt; if (age >= filled) continue;
+    const xx = Math.round(x(N - 1 - age)) + .5; g.beginPath(); g.moveTo(xx, T); g.lineTo(xx, T + h); g.stroke();
+  }
+  while (stepAt.length && serial - stepAt[0] > N) stepAt.shift();
+
+  const trace = (buf, color, width) => {
+    g.strokeStyle = color; g.lineWidth = width; g.lineJoin = 'round'; g.beginPath();
+    for (let k = 0; k < filled; k++) {
+      const idx = (head - filled + k + N) % N, xx = x(N - filled + k), yy = y(buf[idx]);
+      k ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
+    }
+    g.stroke();
+  };
+  if (kf.on) { trace(raw, '#5c4c2e', 1); trace(filt, '#f0a429', 2); } else trace(raw, '#f0a429', 1.75);
+}
+
+// ---- model -------------------------------------------------------------------------------
+const canvas = $('model');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0f0f0e);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(0.3, 0.6, 0.4); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(28, 1, 0.005, 10);
+
+let action = null, mixer = null, leds = [], press = 0;
+new GLTFLoader().load('/model.glb', (gltf) => {
+  const root = gltf.scene; scene.add(root);
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.name.startsWith('LED')) { o.material = o.material.clone(); leds.push(o.material); }
+    if (o.name === 'Plate') { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.42; o.material.depthWrite = false; }
+  });
+  mixer = new THREE.AnimationMixer(root);
+  const clip = gltf.animations.find((a) => a.name === 'Step') || gltf.animations[0];
+  if (clip) { action = mixer.clipAction(clip); action.play(); action.paused = true; }
+  const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3());
+  const r = box.getSize(new THREE.Vector3()).length() / 2;
+  const dir = new THREE.Vector3(1.0, 0.62, 1.25).normalize();
+  const fit = () => {
+    const vFov = THREE.MathUtils.degToRad(camera.fov), hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+    const d = r / Math.sin(Math.min(vFov, hFov) / 2) * 1.02;
+    camera.position.copy(c).addScaledVector(dir, d); camera.lookAt(c.x, c.y - r * 0.08, c.z);
+  };
+  fitModel = fit; resize();
+});
+let fitModel = () => {};
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fitModel();
+}
+addEventListener('resize', resize); resize();
+
+// ---- frame -------------------------------------------------------------------------------
+let last = performance.now();
+function frame(t) {
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  $('volts').textContent = Math.max(0, shown).toFixed(2);
+  const target = Math.min(1, Math.max(0, shown / counter.thr));       // threshold voltage = full travel
+  press += (target - press) * Math.min(1, dt * (target > press ? 40 : 7));
+  if (action) { action.time = 0.2 * Math.sqrt(press); mixer.update(0); }   // the clip presses as (t / 0.2)^2
+  for (const m of leds) m.emissiveIntensity = 0.15 + press * 3;
+  $('travel').textContent = (press * TRAVEL_MM).toFixed(1);
+  drawPlot();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

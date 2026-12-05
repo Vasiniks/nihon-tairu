@@ -66,7 +66,7 @@ a{color:inherit}
 
 /* exploded-view callouts */
 .co{position:absolute;left:0;top:0;opacity:0;font:500 12px/1 var(--mono);white-space:nowrap;color:var(--ink);will-change:transform}
-.co span{display:inline-flex;gap:10px;align-items:baseline;padding:9px 12px;background:rgba(10,11,13,.84);border:1px solid var(--line-2);letter-spacing:.02em}
+.co span{display:inline-flex;gap:10px;align-items:baseline;padding:10px 14px;background:rgba(10,11,13,.84);border:1px solid var(--line-2);letter-spacing:.02em}
 .co i{font-style:normal;color:var(--signal)}
 
 /* ---------- story ---------- */
@@ -123,7 +123,7 @@ h1{font-weight:640;font-stretch:96%;font-size:clamp(44px,6.4vw,104px);line-heigh
 .lad .cap .lad-t i{background:#5B606A}
 .lad-v{display:flex;align-items:baseline;justify-content:flex-end;gap:10px;font-weight:640;font-stretch:94%;font-size:clamp(44px,4.4vw,84px);line-height:.9;letter-spacing:-.045em;white-space:nowrap}
 .lad-v small{font:500 clamp(16px,1.3vw,24px)/1 var(--mono);letter-spacing:0;color:var(--ink-2)}
-.lad-v em{align-self:center;margin-left:6px;font:400 clamp(12px,.85vw,14px)/1.2 var(--mono);font-style:normal;letter-spacing:0;color:var(--ink-3);min-width:9ch;text-align:left}
+.lad-v em{align-self:center;margin-left:6px;font:400 clamp(12px,.85vw,14px)/1.2 var(--mono);font-style:normal;letter-spacing:0;color:var(--ink-3);min-width:13ch;text-align:left}
 .lad li:first-child .lad-v b{color:var(--signal)}
 .lad .tgt .lad-v b{color:var(--ok)}
 .js li:not(.in) .lad-t i{transform:scaleX(0)}
@@ -200,3 +200,9 @@ h1{font-weight:640;font-stretch:96%;font-size:clamp(44px,6.4vw,104px);line-heigh
 @media (prefers-reduced-motion:reduce){
   .lad-t i{transition:none}
 }
+
+/* "Put it somewhere real": real places, sourced */
+.world-h{margin-top:clamp(56px,9vh,110px)}
+.sc-a{display:block;margin-top:8px;font:400 clamp(13px,.95vw,15px)/1.5 var(--mono);color:var(--ink-3);text-transform:none;letter-spacing:0}
+.world-note{max-width:62ch;margin-top:clamp(36px,5vh,56px);font-size:clamp(18px,1.45vw,24px);line-height:1.5;color:var(--ink-2)}
+.world-src{max-width:90ch;margin-top:18px;font:400 13px/1.6 var(--mono);color:var(--ink-3)}

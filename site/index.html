@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0A0B0D">
-<meta name="description" content="StepTile: a 100 mm hexagonal floor tile. A footstep turns a small generator, about 30 mJ, enough to count the person who made it. No wiring, no batteries.">
-<title>StepTile by nihon-tairu (日本タイル)</title>
+<meta name="description" content="Nihon no Tairu: a 100 mm hexagonal floor tile. A footstep turns a small generator, about 30 mJ, enough to count the person who made it. No wiring, no batteries.">
+<title>Nihon no Tairu (日本のタイル): the floor tile that counts every step</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230A0B0D'/%3E%3Cpath d='M8 3.2l4.2 2.4v4.8L8 12.8 3.8 10.4V5.6z' fill='none' stroke='%23FFC21A' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,11 +25,11 @@
 <a class="skip" href="#specs">Skip to the specifications</a>
 
 <header class="bar">
-  <a class="mark" href="#top" aria-label="StepTile, back to top">
+  <a class="mark" href="#top" aria-label="Nihon no Tairu, back to top">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l8.2 4.7v9.4L12 21.4l-8.2-4.7V7.3z"/></svg>
-    <span>StepTile</span>
+    <span>Nihon no Tairu</span>
   </a>
-  <span class="bar-meta"><span lang="ja">日本タイル</span> nihon-tairu</span>
+  <span class="bar-meta"><span lang="ja">日本のタイル</span> Hack the Ridge 2026</span>
   <a class="bar-link" href="#specs">Specs</a>
 </header>
 
@@ -49,7 +49,7 @@
         <div class="copy">
           <p class="idx"><span>01</span>/06 <span lang="ja">床</span></p>
           <h1 id="b0">The step pays for the sensor that counts the step.</h1>
-          <p class="lede">StepTile is a 100&nbsp;mm hexagonal floor tile. A footstep pushes it down 18&nbsp;mm and turns a small generator: about 30&nbsp;millijoules. That is enough to count the person who made it. No wiring, no batteries.</p>
+          <p class="lede">Nihon no Tairu is a 100&nbsp;mm hexagonal floor tile. A footstep pushes it down 18&nbsp;mm and turns a small generator: about 30&nbsp;millijoules. That is enough to count the person who made it. No wiring, no batteries.</p>
         </div>
         <p class="cue">Scroll to step through</p>
       </div>
@@ -139,6 +139,24 @@
           <li class="sc-i tgt"><p class="sc-k">Same tile, proper generator</p><p class="sc-v"><b data-count="12">12</b><small>kJ</small></p><p class="sc-r">3.3&nbsp;Wh. A quarter of our ESP32-S3 with WiFi, which burns 43&nbsp;kJ a day.</p></li>
           <li class="sc-i tgt"><p class="sc-k">100 tiles across a station gate line</p><p class="sc-v"><b data-count="1.2" data-dec="1">1.2</b><small>MJ</small></p><p class="sc-r">333&nbsp;Wh. About half of one 50&nbsp;W streetlight for 12&nbsp;h (2.16&nbsp;MJ).</p></li>
         </ol>
+        <h3 id="world-title" class="world-h">Put it somewhere real <small>per day &middot; with a proper generator (1.2&nbsp;J a step) &middot; today&rsquo;s tile and the 12&nbsp;J ceiling alongside</small></h3>
+        <ol class="sc sc-world" aria-labelledby="world-title">
+          <!-- 218,093 pedestrians/day, 2024 average: Times Square Alliance 2025 annual report
+               https://cdn.prod.website-files.com/66164ec19113caaa1f66178a/6807eed019c52e15b196279d_TSA_Annual%20Report_2025_websize.pdf
+               218,093 x 20 steps = 4,361,860 steps; x1.2 J = 5.23 MJ = 1.45 kWh; x0.03 J = 36 Wh; x12 J = 14.5 kWh; 50 W x 12 h = 0.6 kWh -->
+          <li class="sc-i tgt"><p class="sc-k">Times Square, New York<span class="sc-a">218,093 people a day &times; 20 steps on a tiled crossing = 4.4 million steps</span></p><p class="sc-v"><b data-count="1.45" data-dec="2">1.45</b><small>kWh</small></p><p class="sc-r">Two and a half 50&nbsp;W streetlights for a night. Today&rsquo;s tile: 36&nbsp;Wh. Physics ceiling: 14.5&nbsp;kWh.</p></li>
+          <!-- 2,704,703 passengers/day (2022): Guinness World Records, busiest railway station, via https://www.thetravel.com/worlds-busiest-train-station-japan/
+               (pre-COVID ~3.5M: https://www.nippon.com/en/features/h00273/). x4 steps = 10,818,812; x1.2 J = 12.98 MJ = 3.6 kWh; x0.03 J = 90 Wh; x12 J = 36 kWh -->
+          <li class="sc-i tgt"><p class="sc-k">Shinjuku Station ticket gates, Tokyo<span class="sc-a">2.7 million passengers a day &times; 4 steps through a gate = 10.8 million steps</span></p><p class="sc-v"><b data-count="3.6" data-dec="1">3.6</b><small>kWh</small></p><p class="sc-r">Six streetlights for a night. Today&rsquo;s tile: 90&nbsp;Wh. Ceiling: 36&nbsp;kWh. Plus 10.8 million counted footsteps.</p></li>
+          <!-- 4.62 billion urban residents (2023): World Bank / UN WUP via https://www.macrotrends.net/global-metrics/countries/WLD/world/urban-population
+               4,961 steps/day: Althoff et al., Nature 547:336 (2017) https://nmbl.stanford.edu/wp-content/uploads/nature.Althoff.Hicks_.Delp_.pdf
+               world demand 30,856 TWh (2024): Ember Global Electricity Review 2025 https://ember-energy.org/app/uploads/2025/04/Report-Global-Electricity-Review-2025.pdf
+               4.62e9 x 4,961 x 1% = 2.29e11 steps; x1.2 J = 2.75e11 J = 76 MWh; / (30,856 TWh / 365 = 84.5 TWh) = 0.00009%;
+               every urban step at the 12 J ceiling: 2.29e13 x 12 J = 76 GWh = 0.09% -->
+          <li class="sc-i tgt"><p class="sc-k">Every city on Earth<span class="sc-a">4.62 billion city dwellers &times; 4,961 steps a day &times; 1% landing on tiles</span></p><p class="sc-v"><b data-count="76">76</b><small>MWh</small></p><p class="sc-r">0.00009% of the world&rsquo;s electricity. Every urban step on a perfect 12&nbsp;J tile would still be only 0.09%.</p></li>
+        </ol>
+        <p class="world-note">The power is a rounding error at city scale. The footstep data isn&rsquo;t: one station&rsquo;s gates would count 10.8 million steps a day with no wiring and no batteries, the footfall a city needs to plan crossings, lighting and transit.</p>
+        <p class="world-src">Sources: Times Square Alliance 2025 annual report (2024 daily average); Guinness World Records via TheTravel (Shinjuku, 2022); World Bank urban population 2023; Althoff et al., <i>Nature</i> 2017 (global steps a day); Ember Global Electricity Review 2025 (30,856&nbsp;TWh in 2024). Steps per person on tiles are our assumptions.</p>
         <p class="verdict">It can run its own counter. It can&rsquo;t light a street. We say both out loud.</p>
       </section>
 
@@ -170,7 +188,7 @@
 
 <footer class="foot">
   <div class="foot-inner">
-    <p class="foot-mark"><span lang="ja">日本タイル</span> nihon-tairu</p>
+    <p class="foot-mark"><span lang="ja">日本のタイル</span> Nihon no Tairu</p>
     <p>Built in a day at Hack the Ridge 2026 for the City Sustainability theme by Vasiniks, cave5775 and waterprisem. Inspired by the energy-harvesting floors trialled at Japanese station ticket gates.</p>
     <p><a href="https://github.com/Vasiniks/nihon-tairu">Source, CAD, firmware and schematic on GitHub</a></p>
   </div>

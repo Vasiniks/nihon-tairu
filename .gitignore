@@ -8,6 +8,7 @@ __pycache__/
 .venv/
 .impeccable/
 .playwright-mcp/
+.pio/
 
 # city multiplayer server
 city/node_modules/

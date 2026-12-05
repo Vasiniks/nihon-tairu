@@ -41,14 +41,14 @@ const SHOTS = [
   { t: 1, pos: [0.05, 0.95, 0.88], target: [0.0, 0.0, -0.08] },
   { t: 2, pos: [-0.5, 0.34, 0.47], target: [0.0, 0.02, 0.02] },
   // b3: 18 mm then a hard stop. In through the open side, on the rack, pinion and stop.
-  { t: 2.95, target: [0.024, 0.038, -0.004], dir: D(0.8, 0.27, 0.62), rx: 0.036, ry: 0.032, padX: 110 },
-  { t: 3.8, target: [0.026, 0.036, -0.006], dir: D(0.84, 0.24, 0.56), rx: 0.034, ry: 0.03, padX: 110 },
+  { t: 2.95, target: [0.024, 0.042, -0.004], dir: D(0.8, 0.27, 0.62), rx: 0.036, ry: 0.046, padX: 110, padY: 20 },
+  { t: 3.8, target: [0.026, 0.04, -0.006], dir: D(0.84, 0.24, 0.56), rx: 0.034, ry: 0.044, padX: 110, padY: 20 },
   // b4: the whole tile with room for the dimension labels
   { t: 4.15, target: [0.0, 0.035, 0.0], dir: D(0.55, 0.5, 0.67), rx: 0.072, ry: 0.06, padX: 120, padY: 40 },
   { t: 4.75, target: [0.0, 0.035, 0.0], dir: D(0.62, 0.46, 0.64), rx: 0.072, ry: 0.06, padX: 120, padY: 40 },
   // b5: the exploded parts, tall, with label columns either side
-  { t: 5.35, target: [0.0, 0.088, 0.0], dir: D(0.6, 0.36, 0.71), rx: 0.068, ry: 0.088, padX: 170, padY: 16 },
-  { t: 6, target: [0.0, 0.088, 0.0], dir: D(0.74, 0.34, 0.58), rx: 0.068, ry: 0.088, padX: 170, padY: 16 }
+  { t: 5.35, target: [0.0, 0.088, 0.0], dir: D(0.6, 0.36, 0.71), rx: 0.07, ry: 0.098, padX: 170, padY: 24 },
+  { t: 6, target: [0.0, 0.088, 0.0], dir: D(0.74, 0.34, 0.58), rx: 0.07, ry: 0.098, padX: 170, padY: 24 }
 ]
 
 export async function createScene ({ canvas, small, reduced }) {
