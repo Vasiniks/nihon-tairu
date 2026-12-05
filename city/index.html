@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>日本のタイル街 · Spadina &amp; Dundas</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="One block of Spadina Avenue with footstep energy tiles where people step most. Walk on it with everyone else.">
+<meta name="theme-color" content="#0B0E14">
+<link rel="preload" href="fonts/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dotgothic16.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Dela";src:url(fonts/dela-gothic-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Dot";src:url(fonts/dotgothic16.woff2) format("woff2");font-display:swap}
+:root{
+  --night:#0B0E14; --glass:rgba(10,12,18,.88); --line:rgba(236,230,217,.10);
+  --paper:#ECE6D9; --mute:#8F8B83; --amber:#F4B52A; --amber-dim:#4A3912; --you:#F05A36;
+  --dela:"Dela","Hiragino Sans","Yu Gothic",sans-serif;
+  --dot:"Dot","MS Gothic","Osaka-Mono",monospace;
+  --gothic:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans JP",Meiryo,system-ui,sans-serif;
+  --panel:360px; --px:20px;
+  --peek:calc(104px + env(safe-area-inset-bottom,0px));
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--paper);font:13px/1.45 var(--gothic);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0;font-weight:400}
+button,input{font:inherit;color:inherit}
+#map{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:none;cursor:crosshair}
+#map.drag{cursor:grabbing}
+
+/* the one panel style: every box and button */
+.glass,.chip,#myname{background:var(--glass);border:1px solid var(--line);border-radius:4px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.num{font-family:var(--dot);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* 縦書き blade sign */
+#sign{position:fixed;z-index:2;left:16px;top:16px;padding:10px 8px;writing-mode:vertical-rl;font:400 28px/1 var(--dela);letter-spacing:.04em;color:var(--paper);pointer-events:none;user-select:none;transition:text-shadow .6s}
+#sign::after{content:"";position:absolute;inset:3px;border:1px solid var(--amber);border-radius:2px}
+#tools{position:fixed;z-index:2;right:calc(var(--panel) + 14px);bottom:16px;display:flex;flex-direction:column;gap:8px;transition:opacity .2s,visibility .2s}
+.tool{width:44px;height:44px;display:grid;place-items:center;padding:0;color:var(--paper);cursor:pointer}
+.tool svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tool,.chip,#panel{touch-action:manipulation}
+@media (hover:hover){.tool:hover,.chip:hover{border-color:rgba(236,230,217,.28)}}
+.tool[aria-pressed="true"]{color:var(--amber);border-color:var(--amber)}
+.tool:focus-visible,.chip:focus-visible,#b-panel:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+/* LED line over the map area; never blocks a tap */
+#hint{position:fixed;z-index:2;top:16px;left:calc((100% - var(--panel)) / 2);transform:translateX(-50%);max-width:calc(100% - var(--panel) - 160px);width:max-content;padding:8px 14px;font:400 15px/1.35 var(--dot);color:var(--amber);text-align:center;pointer-events:none;transition:opacity .5s,visibility .5s}
+body.screen #hint{display:none}
+#tip{position:fixed;z-index:4;left:0;top:0;padding:6px 9px;font-size:13px;line-height:1.45;color:var(--paper);pointer-events:none;opacity:0;transition:opacity .12s}
+#tip b{font-family:var(--dot);font-weight:400;font-size:15px;line-height:1;color:var(--amber)}
+
+/* docked panel (laptop); a bottom sheet on phones */
+#panel{position:fixed;z-index:3;top:0;right:0;bottom:0;width:var(--panel);display:flex;flex-direction:column;border-width:0 0 0 1px;border-radius:0}
+#b-panel{display:none;flex:none;width:100%;height:18px;padding:0;border:0;background:none;cursor:pointer}
+#b-panel::before{content:"";display:block;width:36px;height:4px;margin:0 auto;border-radius:2px;background:rgba(236,230,217,.28)}
+.peek{flex:none;padding-top:18px}
+.body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(236,230,217,.18) transparent;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.head,.board,.now,.sec{padding-left:var(--px);padding-right:var(--px)}
+
+.head{display:flex;align-items:baseline;gap:10px;padding-bottom:16px}
+#clock{font-size:28px;line-height:1;color:var(--amber)}
+#daypart{font:400 20px/1 var(--dela)}
+#live{font-size:15px;line-height:1;color:var(--amber)}
+#live.off{color:var(--mute)}
+.place{margin-left:auto;font-size:11px;color:var(--mute);white-space:nowrap}
+
+.board{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;padding-bottom:14px}
+#joinsec:not([hidden]) + .board,body.screen #joinsec + .board{padding-top:16px;border-top:1px solid var(--line)}
+.cell{min-width:0}
+.k{display:block;font-size:11px;line-height:14px;color:var(--mute)}
+.v{display:block;margin-top:2px;font-size:26px;line-height:1.15;color:var(--amber);overflow:hidden;text-overflow:ellipsis}
+#v-me{color:var(--you)}
+.now{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:16px}
+#v-now{font-size:15px;color:var(--amber)}
+
+.sec{padding-top:16px;padding-bottom:18px;border-top:1px solid var(--line)}
+.sec h2{margin-bottom:12px;font:400 20px/1 var(--dela);color:var(--paper)}
+body.screen #hostsec,body.screen #joinsec{display:block}
+body.screen .sec.mine,body.screen .cell:has(#v-me){display:none} /* the booth only watches: it has no "you" */
+body.screen #b-me{display:none}
+body.screen .board .cell:first-child{grid-column:1 / -1}
+
+#myname{display:block;width:100%;padding:8px 10px;font-size:14px;color:var(--paper);outline:0}
+#myname::placeholder{color:var(--mute)}
+#myname:focus{border-color:var(--amber)}
+.mine{margin-top:10px;color:var(--mute)}
+.mine b{font-size:15px;color:var(--amber)}
+.mine #my-j{color:var(--you)}
+
+.lead{margin-bottom:6px}
+.load{padding:6px 0 4px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.row .name{min-width:0}
+.row .val{font-family:var(--dot);font-weight:400;font-size:15px;color:var(--amber);white-space:nowrap}
+/* LED dot meter: lit dots over unlit ones */
+.meter{height:5px;margin-top:6px;background:radial-gradient(circle,var(--amber-dim) 1.6px,transparent 1.8px) 0 50%/6px 6px repeat-x}
+.meter b{display:block;height:100%;max-width:100%;background:radial-gradient(circle,var(--amber) 1.6px,transparent 1.8px) 0 50%/6px 6px repeat-x;transition:width .6s}
+.load.scale .val{color:var(--paper);opacity:.6}
+.load.scale .meter{background-image:radial-gradient(circle,rgba(236,230,217,.12) 1.6px,transparent 1.8px)}
+.load.scale .meter b{background-image:radial-gradient(circle,var(--paper) 1.6px,transparent 1.8px);opacity:.6}
+
+.lb{list-style:none;margin:0;padding:0;counter-reset:r}
+.lb li{display:flex;align-items:baseline;gap:10px;padding:4px 0;counter-increment:r}
+.lb li::before{content:counter(r);flex:none;width:16px;font:400 15px/1 var(--dot);color:var(--mute)}
+.lb li i{display:none}
+.lb li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb li b{font:400 15px/1 var(--dot);color:var(--amber);white-space:nowrap}
+.lb li.me span{color:var(--you)}
+.lb li.empty{color:var(--mute)}
+.lb li.empty::before{content:none}
+
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{height:32px;padding:0 8px;cursor:pointer}
+#b-reset{margin-left:auto}
+.chip[data-speed]{font:400 15px/1 var(--dot)}
+.chip[aria-pressed="true"]{color:var(--amber);border-color:var(--amber)}
+
+.join{display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:center}
+#qr{display:block;width:132px;height:132px;padding:8px;background:var(--paper);border-radius:4px}
+#joinurl{display:block;margin-top:4px;font:11px/1.4 var(--gothic);color:var(--mute);word-break:break-all}
+
+/* phones and tablets: the panel becomes a bottom sheet that peeks the head row and the board */
+@media (max-width:900px){
+  :root{--panel:0px;--px:16px}
+  #sign{left:10px;top:10px;font-size:22px}
+  #tools{right:10px;bottom:calc(var(--peek) + 12px)}
+  #hint{top:auto;bottom:calc(var(--peek) + 12px);left:10px;transform:none;max-width:calc(100% - 74px);text-align:left}
+  #panel{top:auto;left:0;width:auto;height:72vh;height:72dvh;border-width:1px 0 0;border-radius:10px 10px 0 0;transform:translateY(calc(100% - var(--peek)));transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+  #panel.open{transform:none}
+  #panel.open ~ #tools,#panel.open ~ #hint{opacity:0;visibility:hidden}
+  #b-panel{display:block}
+  .peek{padding-top:0;min-height:calc(var(--peek) - 18px);cursor:pointer}
+  .head{padding-bottom:8px}
+  .board{grid-template-columns:repeat(4,minmax(0,1fr));gap:0 10px;padding-bottom:12px}
+  .board .cell:nth-child(1){order:4}
+  .board .cell:nth-child(2){order:3}
+  .board .cell:nth-child(3){order:2}
+  .board .cell:nth-child(4){order:1}
+  .v{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){#panel,#tools,#hint,#sign,.meter b{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="map" aria-label="Top-down view of the west sidewalk of Spadina Avenue at Dundas Street, with patches of footstep energy tiles where people step most"></canvas>
+
+<h1 id="sign" class="glass" lang="ja">日本のタイル街</h1>
+
+<aside id="panel" class="glass" aria-label="Today's numbers">
+  <button id="b-panel" type="button" aria-expanded="false" aria-label="Show or hide the numbers"></button>
+  <div class="peek">
+    <div class="head">
+      <b id="clock" class="num">07:30</b>
+      <span id="daypart" lang="ja">朝</span>
+      <span id="live" class="num off" lang="ja">● 接続中</span>
+      <span class="place">Spadina &amp; Dundas</span>
+    </div>
+    <section id="joinsec" class="sec" hidden>
+      <h2 lang="ja">参加</h2>
+      <div class="join"><img id="qr" alt="QR code to join from your phone"><div><p>Scan to walk this block</p><code id="joinurl"></code></div></div>
+    </section>
+    <div class="board">
+      <div class="cell"><span class="k">Total</span><b id="v-all" class="v num">0 J</b></div>
+      <div class="cell"><span class="k">Simulated</span><b id="v-bot" class="v num">0 J</b></div>
+      <div class="cell"><span class="k">Players</span><b id="v-ppl" class="v num">0 J</b></div>
+      <div class="cell"><span class="k">You</span><b id="v-me" class="v num">0 mJ</b></div>
+    </div>
+  </div>
+  <div class="body">
+    <div class="now"><span class="k">Right now</span><b id="v-now" class="num">0 mW</b></div>
+    <section class="sec mine">
+      <h2 lang="ja">あなた</h2>
+      <input id="myname" maxlength="18" autocomplete="off" spellcheck="false" aria-label="Your name" placeholder="Your name">
+      <p class="mine"><b id="my-steps" class="num">0</b> steps · <b id="my-j" class="num">0 mJ</b><span id="my-sh" hidden title="Steps on a tile someone had just pressed. It was already down, so it counted once."> · <b id="my-shared" class="num">0</b> shared</span></p>
+    </section>
+    <section class="sec">
+      <h2 lang="ja">使いみち</h2>
+      <p class="lead">Today's total could run:</p>
+      <div id="loads" class="loads"></div>
+    </section>
+    <section class="sec">
+      <h2 lang="ja">番付</h2>
+      <ol id="lb" class="lb"><li class="empty">No one yet. Walk on the tiles.</li></ol>
+    </section>
+    <section id="hostsec" class="sec" hidden>
+      <h2 lang="ja">操作</h2>
+      <div class="chips">
+        <button class="chip" type="button" data-speed="60" aria-pressed="false">1 min/s</button>
+        <button class="chip" type="button" data-speed="300" aria-pressed="false">5 min/s</button>
+        <button class="chip" type="button" data-speed="900" aria-pressed="false">15 min/s</button>
+        <button class="chip" type="button" id="b-reset">Reset day</button>
+      </div>
+    </section>
+  </div>
+</aside>
+
+<nav id="tools" aria-label="Map controls">
+  <button id="b-me" class="tool glass" type="button" aria-pressed="true" aria-label="Follow me" title="Follow me">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3"/><circle cx="10" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg>
+  </button>
+  <button id="b-in" class="tool glass" type="button" aria-label="Zoom in" title="Zoom in">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+  </button>
+  <button id="b-out" class="tool glass" type="button" aria-label="Zoom out" title="Zoom out">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>
+  </button>
+  <button id="b-heat" class="tool glass" type="button" aria-pressed="false" aria-label="Footsteps: which tiles get stepped on most" title="Footsteps: which tiles get stepped on most">
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <g fill="currentColor" stroke="none"><ellipse cx="6.4" cy="7.4" rx="2.5" ry="3.5" transform="rotate(-8 6.4 7.4)"/><ellipse cx="6.9" cy="14" rx="1.9" ry="1.7"/><ellipse cx="13.6" cy="5.6" rx="2.5" ry="3.5" transform="rotate(8 13.6 5.6)"/><ellipse cx="13.1" cy="12.2" rx="1.9" ry="1.7"/></g>
+    </svg>
+  </button>
+</nav>
+
+<div id="hint" class="glass" role="status">Tap to walk onto the hex tiles.</div>
+<div id="tip" class="glass" role="tooltip"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

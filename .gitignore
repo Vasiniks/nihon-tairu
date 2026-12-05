@@ -9,3 +9,7 @@ __pycache__/
 .impeccable/
 .playwright-mcp/
 .pio/
+
+# city multiplayer server
+city/node_modules/
+city/data/
