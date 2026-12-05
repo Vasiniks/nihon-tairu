@@ -13,6 +13,7 @@ export function sharedUniforms () {
   return {
     uTime: { value: 0 },
     uWave: { value: 0 },
+    uDepth: { value: 1 },
     uSeam: { value: 0 },
     uIndiv: { value: 0 },
     uSplit: { value: 0 },
@@ -23,6 +24,9 @@ export function sharedUniforms () {
   }
 }
 
+// footstep waves, amplified 4x (strength); the plates also sink 4x deeper while the waves run (uDepth)
+export const WAVE_GAIN = 4
+
 // Same maths on the CPU (for the single real tile and the floating readouts)
 export function waveAt (x, z, time, imps) {
   let a = 0
@@ -31,7 +35,7 @@ export function waveAt (x, z, time, imps) {
     if (dt < 0 || dt > 2.4) continue
     const r = Math.hypot(x - im.x, z - im.y)
     const front = dt * 0.55
-    a += im.w * (Math.exp(-(((r - front) / 0.05) ** 2)) * Math.exp(-dt * 2.0) * 0.7 + Math.exp(-r * r / 0.0016) * Math.exp(-dt * 3.5))
+    a += im.w * WAVE_GAIN * (Math.exp(-(((r - front) / 0.08) ** 2)) * Math.exp(-dt * 1.6) * 0.7 + Math.exp(-r * r / 0.0025) * Math.exp(-dt * 3.0))
   }
   return Math.min(1, a)
 }
@@ -50,6 +54,7 @@ export function stepIndex (sx, sy, time) {
 const GLSL_FIELD = /* glsl */`
   uniform float uTime;
   uniform float uWave;
+  uniform float uDepth;
   uniform float uSeam;
   uniform float uIndiv;
   uniform float uSplit;
@@ -63,8 +68,8 @@ const GLSL_FIELD = /* glsl */`
       if (dt < 0.0 || dt > 2.4) continue;
       float r = distance(p, im.xy);
       float front = dt * 0.55;
-      float ring = (r - front) / 0.05;
-      a += im.w * (exp(-ring * ring) * exp(-dt * 2.0) * 0.7 + exp(-r * r / 0.0016) * exp(-dt * 3.5));
+      float ring = (r - front) / 0.08;
+      a += im.w * 4.0 * (exp(-ring * ring) * exp(-dt * 1.6) * 0.7 + exp(-r * r / 0.0025) * exp(-dt * 3.0));
     }
     return min(a, 1.0);
   }
@@ -110,7 +115,7 @@ export function patchSurface (material, U, { kind = 'print', motion = null, led 
           ${motion === 'floor'
             ? `float pr = clamp(waveAt(c) * uWave + pulseAt(aSeed) * uIndiv, 0.0, 1.0);
                vGlow = pr * (1.0 - fade);
-               transformed.y -= 0.018 * pr;`
+               transformed.y -= 0.018 * pr * uDepth;`
             : ''}
           transformed.y -= fade * 0.1;
           transformed.xz += c * uSplit * 0.07;

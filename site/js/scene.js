@@ -302,6 +302,9 @@ export async function createScene ({ canvas, small, reduced }) {
     U.uWave.value = 0.55 + 0.45 * ramp(t, 0.5, 1.0) - ramp(t, 1.55, 2.1)
     U.uSeam.value = (0.4 + 0.6 * ramp(t, 0.55, 1.0)) * (1 - ramp(t, 1.5, 1.95))
     U.uIndiv.value = ramp(t, 1.7, 2.2)
+    // the footstep waves sink the plates 4x deeper, back to the real 18 mm before the single-tile beats
+    const depth = 1 + 3 * (1 - ramp(t, 1.5, 2.0))
+    U.uDepth.value = depth
     U.uSplit.value = ramp(t, 1.8, 2.35) * (1 - ramp(t, 2.55, 2.9))
     U.uFocus.value = ramp(t, 2.45, 3.1)
 
@@ -321,10 +324,10 @@ export async function createScene ({ canvas, small, reduced }) {
     // then the pinion slides off along its axle (+X) and the motor the other way, so no teeth cross
     const lift = (a) => ease(clamp01((e - a) / 0.55))
     const slide = ease(clamp01((e - 0.45) / 0.55))
-    node.Plate.position.set(rest.Plate.x, rest.Plate.y - 0.018 * p + lift(0) * 0.095, rest.Plate.z)
+    node.Plate.position.set(rest.Plate.x, rest.Plate.y - 0.018 * p * depth + lift(0) * 0.095, rest.Plate.z)
     node.LED_Red.position.copy(node.Plate.position)
     node.LED_Yellow.position.copy(node.Plate.position)
-    node.Rack.position.set(rest.Rack.x, rest.Rack.y - 0.018 * p + lift(0.12) * 0.055, rest.Rack.z)
+    node.Rack.position.set(rest.Rack.x, rest.Rack.y - 0.018 * p * depth + lift(0.12) * 0.055, rest.Rack.z)
     node.Pinion.position.set(rest.Pinion.x + slide * 0.038, rest.Pinion.y + lift(0.2) * 0.048, rest.Pinion.z)
     node.Pinion.quaternion.setFromAxisAngle(xAxis, -2.0 * p)
     node.Motor.position.set(rest.Motor.x - slide * 0.045, rest.Motor.y + lift(0.2) * 0.048, rest.Motor.z)
