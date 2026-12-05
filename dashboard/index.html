@@ -72,12 +72,20 @@ body[data-conn=lost] .hero,body[data-conn=lost] .readings{opacity:.45;transition
 .ring{fill:none;stroke:var(--kon);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center}
 .ring.warm{stroke:#FFC94A;stroke-width:4}
 .plate,.tileg{transform-box:view-box;transform-origin:50% 50%}
-.spill{opacity:0;mix-blend-mode:screen;transform-box:fill-box;transform-origin:center}
+.street .layer{opacity:0;will-change:opacity}
+.spill{position:absolute;left:50%;top:50%;width:86%;aspect-ratio:1;border-radius:50%;opacity:0;pointer-events:none;will-change:transform,opacity;
+  background:radial-gradient(circle,rgba(255,244,205,.9),rgba(255,226,140,.42) 36%,rgba(255,226,140,0) 70%);transform:translate(-50%,-50%)}
 .halo,.hot{opacity:0}
+.hexpaver,.glint{transform-box:fill-box;transform-origin:center}
+.glint{fill:#FFF4CC}
+.sparks{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.spark{position:absolute;left:0;top:0;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#FFC233;box-shadow:0 0 8px 2px rgba(255,194,51,.75);opacity:0;will-change:transform,opacity}
+.spark.red{background:#FF5A3C;box-shadow:0 0 8px 2px rgba(255,90,60,.65)}
+.plus{position:absolute;top:.2em;font-weight:700;font-size:30px;line-height:1;color:var(--shu);opacity:0;pointer-events:none;font-variant-numeric:tabular-nums;will-change:transform,opacity}
 .street-hint{position:absolute;left:14px;bottom:12px;z-index:3;font-size:13px;font-weight:700;color:var(--kon);background:rgba(250,250,248,.86);padding:4px 10px;border-radius:999px;transition:opacity .5s}
 
 .live{display:flex;flex-direction:column;gap:22px;min-width:0}
-.count-block{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:start}
+.count-block{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:start}
 .count-block .tate{grid-row:1 / span 2;font-size:26px}
 .count{margin-top:6px;white-space:nowrap;overflow:hidden;font-weight:700;font-size:var(--count-max);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #count{display:inline-flex;align-items:flex-start}
@@ -97,7 +105,7 @@ body[data-conn=lost] .hero,body[data-conn=lost] .readings{opacity:.45;transition
 .recent-head b{font-size:14px;color:var(--kon);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bars{position:relative;height:76px;border-bottom:1.5px solid var(--kon)}
 .track{position:absolute;inset:0 0 0 0;display:flex;align-items:flex-end;gap:3px}
-.bar{flex:1 1 0;min-width:0;height:0;background:#8E97A8;border-radius:2px 2px 0 0;transition:height .6s var(--ease-out),background-color .6s}
+.bar{transform-origin:50% 100%;flex:1 1 0;min-width:0;height:0;background:#8E97A8;border-radius:2px 2px 0 0;transition:height .6s var(--ease-out),background-color .6s}
 .bar.is-new{background:var(--shu)}
 .thresh{position:absolute;left:0;right:0;bottom:10%;border-top:1px dashed var(--kon-2);pointer-events:none;transition:bottom .6s var(--ease-out);z-index:1}
 .thresh span,.scale{position:absolute;left:0;font-size:11px;line-height:1;color:var(--kon-2);background:var(--paper);padding:2px 6px 2px 0}
@@ -134,8 +142,11 @@ dd small,.pj-big small{font-size:.5em;font-weight:700;color:var(--kon-2);margin-
 .field-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input[type=number]{font-weight:700;font-size:22px;line-height:1;font-variant-numeric:tabular-nums;width:calc(7ch + 30px);min-height:48px;padding:8px 12px;border:1.5px solid var(--kon);border-radius:4px;background:var(--plate);-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.presets{display:flex;gap:6px;flex:1 1 240px}.presets .chip{flex:1 1 0}
-.chip{font-weight:700;font-size:15px;min-height:48px;padding:0 12px;border-radius:4px;border:1.5px solid var(--hair);background:var(--plate);cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color .2s,border-color .2s,color .2s}
+.presets{position:relative;display:flex;gap:6px;flex:1 1 240px}.presets .chip{position:relative;z-index:1;flex:1 1 0}
+.seg{position:absolute;left:0;top:0;height:100%;border-radius:4px;background:var(--kon);opacity:0;pointer-events:none;transition:transform .5s var(--ease-out),opacity .3s}
+.presets.has-seg .chip{background:transparent}
+.presets.has-seg .chip[aria-pressed=true]{border-color:var(--kon)}
+.chip{font-weight:700;font-size:15px;min-height:48px;padding:0 12px;border-radius:4px;border:1.5px solid var(--hair);background:var(--plate);cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color .2s,border-color .2s,color .25s,transform .12s}
 .chip[aria-pressed=true]{background:var(--kon);border-color:var(--kon);color:#fff}
 .stepper{display:inline-flex}
 .stepper button{width:48px;min-height:48px;font-size:22px;font-weight:700;line-height:1;border:1.5px solid var(--kon);background:var(--plate);cursor:pointer}
@@ -155,7 +166,10 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .foot-meta{display:flex;flex-wrap:wrap;gap:4px 22px}
 .foot-meta b{color:var(--kon);font-weight:700}
 .foot-actions{display:flex;gap:8px;align-items:center}
-.btn{font-weight:700;font-size:15px;line-height:1;min-height:44px;padding:0 16px;border-radius:4px;border:1.5px solid var(--kon);background:transparent;cursor:pointer;white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s}
+.btn{font-weight:700;font-size:15px;line-height:1;min-height:44px;padding:0 16px;border-radius:4px;border:1.5px solid var(--kon);background:transparent;cursor:pointer;white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s,transform .12s}
+.btn:active,.chip:active,.stepper button:active{transform:scale(.96)}
+.stepper button{transition:background-color .2s,transform .12s}
+.mark polygon{stroke-dasharray:1}
 .btn-primary{background:var(--kon);color:#fff}
 .btn-quiet{border-color:transparent;color:var(--kon-2);text-decoration:underline;text-underline-offset:3px;padding:0 10px}
 .btn[data-confirm]{background:var(--shu);border-color:var(--shu);color:#fff}
@@ -196,7 +210,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 @media (min-width:960px) and (max-height:820px){:root{--count-max:176px}.hero{grid-template-columns:minmax(320px,440px) minmax(0,1fr)}.bars{height:72px}}
 
 @media (prefers-reduced-motion:reduce){
-  .reel,.bar,.thresh,.scaleviz-bar i,.street-hint{transition:none}
+  .reel,.bar,.thresh,.scaleviz-bar i,.street-hint,.seg,.btn,.chip,.stepper button{transition:none}
+  .btn:active,.chip:active,.stepper button:active{transform:none}
   .status[data-state=connecting] .status-dot,.status[data-state=live] .status-dot::after{animation:none}
   body[data-conn=lost] .hero{transition:none}
 }
@@ -206,7 +221,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <div class="wrap">
 <header class="top">
   <div class="brand">
-    <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><polygon points="33,17 25,30.9 9,30.9 1,17 9,3.1 25,3.1" fill="#FAFAF8" stroke="#1D2D4A" stroke-width="2" stroke-linejoin="round"/><circle cx="8.5" cy="17" r="3" fill="#F0B416"/><circle cx="21.5" cy="9.2" r="3" fill="#C73E2B"/></svg>
+    <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><polygon pathLength="1" points="33,17 25,30.9 9,30.9 1,17 9,3.1 25,3.1" fill="#FAFAF8" stroke="#1D2D4A" stroke-width="2" stroke-linejoin="round"/><circle cx="8.5" cy="17" r="3" fill="#F0B416"/><circle cx="21.5" cy="9.2" r="3" fill="#C73E2B"/></svg>
     <h1 class="name"><span class="name-ja" lang="ja">日本タイル</span><span class="name-en">StepTile</span></h1>
   </div>
   <p class="tagline">A sidewalk tile that lights itself and counts the people walking over it. No wiring, no batteries.</p>
@@ -301,6 +316,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
 </main>
 
+<div class="sparks" id="sparks" aria-hidden="true"></div>
 <footer class="foot">
   <p class="foot-meta"><span>nihon-tairu, Hack the Ridge 2026</span><span>Mode <b id="modeLabel">WiFi</b></span><span id="uptime"></span></p>
   <div class="foot-actions">
@@ -376,7 +392,10 @@ function setText(node, t) { if (node.textContent !== t) node.textContent = t; }
 function setVal(node, pair) {
   const key = pair ? pair.join(' ') : '–';
   if (node.dataset.v === key) return;
+  const had = node.dataset.v !== undefined;
   node.dataset.v = key;
+  if (had && !reduced() && node.animate)
+    node.animate([{ transform: 'translateY(45%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
   node.textContent = pair ? pair[0] : '–';
   if (pair) { const u = document.createElement('small'); u.textContent = pair[1]; node.appendChild(u); }
 }
@@ -423,19 +442,26 @@ function radial(id, stops) {
   const g = mk('radialGradient', { id }, defs);
   stops.forEach(([o, c, a]) => mk('stop', { offset: o, 'stop-color': c, 'stop-opacity': a }, g));
 }
-radial('gSpill', [[0, '#FFF1C4', .95], [.35, '#FFE08A', .45], [1, '#FFE08A', 0]]);
 radial('gAmber', [[0, '#FFFFFF', 1], [.18, '#FFE9A8', .95], [.45, '#FFC233', .5], [1, '#FFB000', 0]]);
 radial('gRed', [[0, '#FFFFFF', 1], [.18, '#FFC9BC', .95], [.45, '#FF5A3C', .5], [1, '#E8361C', 0]]);
 radial('gPlate', [[0, '#FFFFFF', 1], [1, '#EDEDE9', 1]]);
+const pavers = [], glints = [];
 for (let c = -4; c <= 4; c++) for (let r = -3; r <= 3; r++) {
   if (!c && !r) continue;
   const cx = c * 1.5 * R, cy = (r + (Math.abs(c) % 2) / 2) * SQ3 * R;
   if (Math.abs(cx) > 420 || Math.abs(cy) > 400) continue;
-  mk('polygon', { class: 'hexpaver' + ['', ' t1', ' t2'][Math.abs(c * 5 + r * 3) % 3], points: hexPts(R - 4, cx, cy) }, svg);
+  const ring = Math.round(Math.hypot(cx, cy) / (SQ3 * R));        // 1 = touching the tile, 2 = next ring out
+  pavers.push({ ring, el: mk('polygon', { class: 'hexpaver' + ['', ' t1', ' t2'][Math.abs(c * 5 + r * 3) % 3], points: hexPts(R - 4, cx, cy) }, svg) });
+  if (ring <= 2) glints.push({ ring, pts: hexPts(R - 4, cx, cy) });
 }
-const spill = mk('circle', { class: 'spill', r: R * 2.7, fill: 'url(#gSpill)' }, svg);
-const ripples = mk('g', {}, svg);
-const tileG = mk('g', { class: 'tileg' }, svg);
+// Stacked layers, so a step never repaints the paver field: one overlay per paver ring (animated by opacity,
+// which the compositor handles), the light spill as an HTML gradient, then ripples and the tile in their own small SVGs.
+const layer = (cls) => { const l = mk('svg', { viewBox: '-300 -300 600 600', preserveAspectRatio: 'xMidYMid slice', class: cls || '' }); el.street.insertBefore(l, el.hint); return l; };
+const glintLayers = [layer('layer'), layer('layer')];
+glints.forEach((g) => mk('polygon', { class: 'glint', points: g.pts }, glintLayers[g.ring - 1]));
+const spill = document.createElement('div'); spill.className = 'spill'; el.street.insertBefore(spill, el.hint);
+const ripples = layer();
+const tileG = mk('g', { class: 'tileg' }, layer());
 mk('polygon', { points: hexPts(R - 4, 0, 9), fill: '#9EA19B' }, tileG);           // plate edge, seen as the plate sinks
 const plate = mk('g', { class: 'plate' }, tileG);
 mk('polygon', { points: hexPts(R - 4), fill: 'url(#gPlate)', stroke: '#FFFFFF', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, plate);
@@ -451,13 +477,14 @@ LEDS.forEach((d) => {
 });
 const tile = tileG;
 
-function ripple(n) {
+function ripple(n, soft) {
   if (reduced() || document.hidden || !svg.animate) return;
   for (let i = 0; i < n; i++) {
-    const ring = mk('circle', { class: 'ring' + (i === 0 ? ' warm' : ''), r: R * .9, 'vector-effect': 'non-scaling-stroke' }, ripples);
-    const a = ring.animate(
-      [{ transform: 'scale(1)', opacity: i === 0 ? .9 : .5 }, { transform: 'scale(' + (2.5 + i * .7) + ')', opacity: 0 }],
-      { duration: 1500 + i * 250, delay: i * 170, easing: 'cubic-bezier(.15,.6,.3,1)', fill: 'backwards' });
+    const ring = mk('circle', { class: 'ring' + (i === 0 && !soft ? ' warm' : ''), r: R * .9, 'vector-effect': 'non-scaling-stroke' }, ripples);
+    const a = ring.animate(soft
+      ? [{ transform: 'scale(1)', opacity: .35 }, { transform: 'scale(2.3)', opacity: 0 }]
+      : [{ transform: 'scale(1)', opacity: i === 0 ? .9 : .5 }, { transform: 'scale(' + (2.5 + i * .7) + ')', opacity: 0 }],
+      { duration: soft ? 2400 : 1500 + i * 250, delay: i * 170, easing: 'cubic-bezier(.15,.6,.3,1)', fill: 'backwards' });
     a.onfinish = () => ring.remove();
     setTimeout(() => ring.remove(), 2600 + i * 450);    // finish events don't fire in hidden tabs
   }
@@ -476,9 +503,54 @@ function flash(opts = {}) {
   hots.forEach((h, i) => anims.push(h.animate(lit, { duration: reduce ? 900 : 1300, delay: reduce ? 0 : i * 60, easing: 'ease-out' })));
   anims.push(spill.animate(reduce
     ? [{ opacity: 0 }, { opacity: .8, offset: .15 }, { opacity: 0 }]
-    : [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)', offset: .15 }, { opacity: 0, transform: 'scale(1.1)' }],
+    : [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.6)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .15 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.1)' }],
     { duration: reduce ? 900 : 1700, easing: 'ease-out' }));
   ripple(opts.intro ? 1 : 3);
+  if (!reduce && !opts.intro && !document.hidden) {
+    // kikko wave: the pavers touching the tile catch the light, then the next ring out
+    glintLayers.forEach((l, i) => l.animate([{ opacity: 0 }, { opacity: .5, offset: .25 }, { opacity: 0 }],
+      { duration: 850, delay: 40 + (i + 1) * 190, easing: 'ease-out' }));
+    sparks();
+    plusOne();
+  }
+}
+
+// sparks: the step's energy arcs from the tile into the count
+function sparks() {
+  const host = $('sparks');
+  const a = el.street.getBoundingClientRect(), b = el.count.getBoundingClientRect();
+  if (!host.animate || a.bottom < 0 || a.top > innerHeight || b.bottom < 0 || b.top > innerHeight || !b.width) return;
+  const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2;
+  const x1 = b.left + b.width * .55, y1 = b.top + b.height * .5;
+  const lift = Math.min(170, Math.hypot(x1 - x0, y1 - y0) * .4);
+  for (let i = 0; i < 9; i++) {
+    const d = document.createElement('i');
+    d.className = 'spark' + (i % 3 === 1 ? ' red' : '');
+    host.appendChild(d);
+    const cx = (x0 + x1) / 2 + (Math.random() - .5) * 120, cy = Math.min(y0, y1) - lift + (Math.random() - .5) * 60;
+    const frames = [];
+    for (let k = 0; k <= 8; k++) {
+      const t = k / 8, u = 1 - t;
+      const x = u * u * x0 + 2 * u * t * cx + t * t * x1, y = u * u * y0 + 2 * u * t * cy + t * t * y1;
+      frames.push({ transform: 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + (1.3 - t * .8).toFixed(2) + ')',
+                    opacity: t === 0 ? 0 : t > .85 ? 0 : 1 });
+    }
+    d.animate(frames, { duration: 760 + i * 25, delay: 60 + i * 38, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'both' })
+      .onfinish = () => d.remove();
+    setTimeout(() => d.remove(), 1800);
+  }
+}
+// +1 floats off the end of the number
+function plusOne() {
+  const blk = el.countBox.parentElement, br = blk.getBoundingClientRect(), cr = el.count.getBoundingClientRect();
+  const p = document.createElement('span');
+  p.className = 'plus'; p.textContent = '+1'; p.setAttribute('aria-hidden', 'true');
+  p.style.left = Math.min(cr.right - br.left + 6, br.width - 40) + 'px';
+  p.style.top = (cr.top - br.top) + 'px';
+  blk.appendChild(p);
+  p.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)', offset: .25 }, { opacity: 0, transform: 'translateY(-34px)' }],
+            { duration: 1100, delay: 380, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' }).onfinish = () => p.remove();
+  setTimeout(() => p.remove(), 2000);
 }
 
 // ---------- the count: an odometer ----------
@@ -620,7 +692,24 @@ function renderProjection() {
     : S.count > 0 ? 'No generator energy measured yet, so this assumes 30 mJ per step, a typical walking step.'
                   : 'Assumes 30 mJ per step, a typical walking step, until the first step is measured.');
   document.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(Number(c.dataset.v) === ff)));
+  placeSeg();
 }
+const presets = document.querySelector('.presets');
+const seg = document.createElement('span'); seg.className = 'seg'; seg.setAttribute('aria-hidden', 'true');
+presets.prepend(seg);
+let segKey = '';
+function placeSeg() {                 // a single indicator slides between the presets instead of each one flipping colour
+  const on = presets.querySelector('.chip[aria-pressed=true]');
+  const key = on ? on.offsetLeft + ':' + on.offsetWidth : 'none';
+  if (key === segKey) return;
+  const first = !segKey; segKey = key;
+  if (first) seg.style.transition = 'none';
+  if (on) { seg.style.width = on.offsetWidth + 'px'; seg.style.transform = 'translateX(' + on.offsetLeft + 'px)'; }
+  seg.style.opacity = on ? '1' : '0';
+  presets.classList.toggle('has-seg', !!on);
+  if (first) { void seg.offsetWidth; seg.style.transition = ''; }
+}
+addEventListener('resize', () => { segKey = segKey && 'stale'; placeSeg(); });
 function renderUptime() {
   let t = '';
   if (mode === 'wifi' && S.uptime != null) t = 'Tile up ' + fmtDur(S.uptime);
@@ -630,7 +719,7 @@ function renderUptime() {
 }
 function render() {
   renderCount(S.count);
-  setText(el.spm, fmtInt(S.spm));
+  tweenTo(el.spm, S.spm, fmtInt, 450);
   setText(el.source, sourceText());
   setVal(el.peak, fmtV(S.peak));
   setVal(el.energy, fmtMJ(S.energy));
@@ -932,11 +1021,24 @@ setInterval(() => { if (mode !== 'wifi') localSpm(); render(); }, 1000);
 // ---------- boot: the one orchestrated moment ----------
 function intro() {
   if (reduced() || !tile.animate) return;
+  const E = 'cubic-bezier(.2,.9,.25,1)';
+  pavers.forEach((p) => p.el.animate([{ opacity: 0, transform: 'scale(.72)' }, { opacity: 1, transform: 'none' }],
+    { duration: 750, delay: 80 + p.ring * 95, easing: E, fill: 'backwards' }));
+  const mark = document.querySelector('.mark polygon');
+  if (mark) mark.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 1200, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'backwards' });
+  barEls.forEach((b, i) => b.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 650, delay: 450 + i * 20, easing: E, fill: 'backwards' }));
+  [['.count-block', 120], ['.pace', 240], ['.recent', 320], ['.readings', 520], ['.honest', 640], ['.project', 740], ['.foot', 860]]
+    .forEach(([sel, d]) => { const n = document.querySelector(sel); if (n) n.animate(
+      [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 750, delay: d, easing: E, fill: 'backwards' }); });
   tile.animate([{ transform: 'translateY(-10px) scale(1.06)', opacity: 0, boxShadow: '0 18px 30px rgba(29,45,74,.25)' },
                 { transform: 'none', opacity: 1 }],
                { duration: 900, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' });
   setTimeout(() => flash({ intro: true }), 750);
 }
+// idle invitation: with nobody stepping, the tile sends out a soft ripple now and then
+const bootAt = Date.now();
+setInterval(() => { if (Date.now() - (S.lastStepAt || bootAt) > 10000) ripple(1, true); }, 4500);
+
 const demoOn = qs.has('demo') && qs.get('demo') !== '0';
 if (demoOn) startDemo();
 else if (qs.has('tile')) startWifi();
