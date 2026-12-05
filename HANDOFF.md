@@ -91,11 +91,11 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
   - the peak voltage of the last step
   - an energy estimate
   - a "projection" box where you type a daily footfall and it scales up the energy and count
-- **Serial output format** (for the USB fallback): one line per step, e.g. `STEP,<count>,<peak_volts>`.
+- **Serial output format** (for the USB fallback): `HELLO,steptile,<version>` at boot, then one line per step: `STEP,<count>,<peak_volts>,<energy_mJ>`.
 - **Step detection:**
   - Read GPIO1 fast. Convert to real volts (× 6 for the divider).
   - A step is detected when the voltage crosses a threshold (~1 V real).
-  - Then wait about 300 ms before counting another, so one press isn't counted twice.
+  - Then ignore new triggers for about **800 ms** (the "lockout"). The plate springing back up makes a second spike; this stops it being counted as a second step. Tune with the serial command `l <ms>` (see `firmware/README.md`).
 
 ## 7. Feasibility (honest numbers)
 
@@ -150,13 +150,24 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
 - Pavegen criticism, and the company going into administration (Sept 30, 2026): https://en.wikipedia.org/wiki/Pavegen
 - MacKay's critique of car energy plates (for why we do footsteps, not cars): https://en.wikipedia.org/wiki/Electro-kinetic_road_ramp
 
+## 12. Decisions made on the day (Dec 5)
+
+- **Repo:** https://github.com/Vasiniks/nihonnotairu (public). Collaborators: Cave5775, waterprisem.
+- **Power:** ESP32 on USB from a laptop. Breadboard sits **outside** the tile, next to it, so caps can be swapped and judges can see the circuit.
+- **Capacitors:** optional. A few hundred µF at most is fine: the LEDs flash straight from the motor; caps only add afterglow.
+- **Tile (cad/steptile_cad.py, Fusion):** open printed base frame (not a solid tray) to save print time. 4 corner tubes hold springs or foam; the plate's 4 pins slide in them. The plate lands on the tube tops and the bracket top (hard stop), so body weight never goes through the gear teeth. An **M3 screw through the guide wall runs in a slot in the rack** and sets the exact rest height. Tile is about 15 cm square and 7 cm tall (the motor lying on its side sets the height).
+- **Gear:** module 1.5, 12 teeth, 25° pressure angle (12 teeth at 20° would bind), 18 mm travel = ~115° of motor rotation per press.
+- **Print order:** rack + pinion + bracket first (test the mesh by hand), then base, then plate (or cardboard).
+- **Motor screws:** 3 of 4. The 4th would hit the plate at full press. The lower rack-side one goes in through the access hole in the guide walls, before the rack.
+- **LEDs:** red/yellow light at ~2 V, white needs ~3 V, so red/yellow flash more easily from a weak step.
+
 ## Status
 
 - [ ] Coil pairs identified, LED lights when the shaft is flicked
 - [ ] Print started (rack / pinion / motor mount)
 - [ ] Rectifier + divider wired
-- [ ] ESP32-S3 step detection
-- [ ] WiFi dashboard
+- [x] ESP32-S3 step detection (firmware written, not yet tested on hardware)
+- [x] WiFi dashboard (dashboard/index.html, baked into the firmware)
 - [ ] Tile assembled
 - [ ] Backup video
 - [ ] Slides + Devpost
