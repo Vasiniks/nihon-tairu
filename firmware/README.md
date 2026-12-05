@@ -1,0 +1,57 @@
+# E-paper firmware
+
+Drives a Waveshare 6" HD e-Paper HAT (IT8951 controller, 1448x1072) from a Freenove ESP32-S3 WROOM (N8R8) over SPI, in 1-bit black/white.
+
+Hardware facts come from `../epaper-display/EPAPER_HARDWARE_REFERENCE.md`. The IT8951 protocol follows Waveshare's reference driver (`waveshareteam/IT8951-ePaper`, `Raspberry/lib/e-Paper/EPD_IT8951.c`). This replaces GxEPD2's paged drawing with a small direct driver.
+
+## How it works
+
+- The IT8951 holds the whole frame in its own memory. The ESP32 sends only the rectangle that changed, then asks for a refresh of that rectangle with a chosen waveform.
+- `lib/IT8951`: the driver. It handles reset, device info, VCOM, register access, 1bpp image loads (sent as 8bpp with 8 pixels per byte, as Waveshare does) and refreshes.
+- `src/Screen`: a full-screen 1bpp canvas (Adafruit GFX, colour 1 = black) plus a shadow copy of what's on the panel, both in PSRAM. `update()` diffs the two and pushes only the changed row bands, each 32-pixel aligned, using the fast mode (DU by default). Every 20 fast updates it does one full GC16 pass to clear ghosting.
+- `src/SignDemo`: a placeholder pedestrian sign with simulated tile data.
+- `src/main.cpp`: a serial console for bring-up and benchmarks.
+
+In 1bpp mode, areas must be 32-pixel aligned, so the usable width is 1440. The last 8 columns stay white.
+
+## Build and flash
+
+PlatformIO is installed through the VS Code extension. The CLI is at `~/.platformio/penv/bin/pio`.
+
+```
+cd firmware
+pio run -t upload -e main      # pin map from the old dashboard (SCK 12, MISO 13, MOSI 11, CS 10, RST 9, HRDY 8)
+pio device monitor             # 115200
+```
+
+Other environments:
+
+- `alt_wiring`: the old `screen_cursor.ino` pins (SCK 4, MISO 5, MOSI 6, CS 7, RST 15, HRDY 16).
+- `nopsram`: use this if the board boot-loops on the OPI PSRAM setting.
+
+Upload uses the USB-UART port, not the native USB port.
+
+## First session with the hardware
+
+On boot the firmware resets the IT8951, prints what it found, clears the panel and draws the demo sign. Then:
+
+1. Run `i`. Check that the panel reports `1448 x 1072`, that the LUT string is shown and that VCOM reads `2990`. If you see "No sane answer", work through the checklist it prints. MISO/MOSI swapped was the old project's bug.
+2. Run `p`. You should see a black square at the top left and black text on white. If it's inverted, run `v` then `p` again. The default polarity is derived from Waveshare's code but hasn't been seen on this panel yet.
+3. Run `s`. This sweeps the SPI clock from 4 to 40 MHz with register checks. Pick the highest clock that passes with some margin (`f<MHz>`, `r<MHz>`), then run `p` again to check the image at that write clock.
+4. Run `t`. This times the DU, GC16, GL16 and A2 modes at 4 area sizes and prints `BENCH,...` CSV lines.
+5. Run `o`. This sweeps waveform modes 0-7 on a small block. Note which ones flash, which ones look clean, and which do nothing.
+6. Run `g`, then look at the trail, then run `c`. This shows how much ghosting 20 fast updates leave behind.
+7. Run `+` a few times, or `a` for auto. Only the step count, map and goal areas should refresh.
+8. Optional: `k` (non-blocking refresh), then `t` again; `z`/`u` (sleep and wake).
+
+Paste the whole serial log back. The numbers decide the fast mode, the clean interval and the SPI clocks in `include/config.h`.
+
+## Status
+
+Compiles for all 3 environments. **Nothing has run on hardware yet.** Everything below is unverified:
+
+- ink polarity and byte order on the wire
+- the DU and GL16 mode numbers
+- SPI clocks above 4 MHz
+- the keep-1bpp mode
+- waking from sleep with SYS_RUN
