@@ -170,13 +170,14 @@ function buildOverlays (sc) {
       text: '70 mm', sub: 'H', win: [4.14, 4.34],
       pts: () => [V(-C, 0, 0), V(-C - 0.032, 0, 0), V(-C, T, 0), V(-C - 0.032, T, 0), V(-C - 0.025, 0, 0), V(-C - 0.025, T, 0)]
     },
-    { // plate travel, live, at the right corner while the plate is pressed
+    { // plate travel, live, at the +X corner while the plate is pressed
       text: '18.0 mm', sub: 'TRAVEL', win: [3.12, 3.24], out: [3.85, 3.98], live: true,
       pts: (p) => {
-        // at the front-left corner (120°), extension lines run out radially
+        // at the right-hand corner (+X), beside the open side the close-up looks into;
+        // extension lines run out to screen right of that camera
         const y = T - 0.018 * p
-        const cx = -C / 2; const cz = F; const dx = -0.5; const dz = 0.866
-        const e = 0.034; const m = 0.027
+        const cx = C; const cz = 0; const dx = 0.6; const dz = -0.8
+        const e = 0.017; const m = 0.013
         return [V(cx, T, cz), V(cx + dx * e, T, cz + dz * e), V(cx, y, cz), V(cx + dx * e, y, cz + dz * e), V(cx + dx * m, T, cz + dz * m), V(cx + dx * m, y, cz + dz * m)]
       }
     }
@@ -335,7 +336,7 @@ function buildOverlays (sc) {
     cx /= parts.length
     const gap = small ? 28 : 34
     const pad = small ? 10 : 28
-    const leftEdge = small ? pad : W * 0.44
+    const leftEdge = small ? pad : Math.max(pad, sc.safe.left - 24)
     const sides = [parts.filter((p) => p.a.x < cx), parts.filter((p) => p.a.x >= cx)]
     sides.forEach((list, s) => {
       list.sort((a, b) => a.a.y - b.a.y)
@@ -376,18 +377,19 @@ function buildOverlays (sc) {
 }
 
 // ---------- specs: arrival animations + hex field ----------
+const PULSE = { signal: [255, 194, 26], ok: [127, 211, 162] }
 function setupSpecs () {
   const field = createHexField(document.getElementById('hexfield'), { reduced })
   const counters = [...document.querySelectorAll('[data-count]')]
   counters.forEach((el) => { el.dataset.final = el.textContent })
-  const targets = [...document.querySelectorAll('.group, .group dl > div, .ebars li, .lbars li, .ratio')]
+  const targets = [...document.querySelectorAll('.specs .blk, .hn, .lad li, .sc-i, .verdict')]
   if (reduced || !('IntersectionObserver' in window)) {
     targets.forEach((r) => r.classList.add('in'))
     return
   }
   const fmt = (el, v) => {
     const dec = +(el.dataset.dec || 0)
-    return v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (el.dataset.suffix || '')
+    return (el.dataset.prefix || '') + v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (el.dataset.suffix || '')
   }
   const countUp = (root) => {
     const list = root.matches('[data-count]') ? [root] : [...root.querySelectorAll('[data-count]')]
@@ -415,10 +417,17 @@ function setupSpecs () {
       nextSlot = now + delay + 85
       setTimeout(() => {
         r.classList.add('in')
-        if (r.classList.contains('group')) {
-          const b = r.getBoundingClientRect()
-          field.pulse(b.left + Math.min(b.width, 260) * 0.5, b.top + 14)
-        } else countUp(r)
+        const b = r.getBoundingClientRect()
+        if (r.classList.contains('blk')) {
+          field.pulse(b.left + Math.min(b.width, 320) * 0.5, b.top + 24, PULSE.signal, 1)
+        } else {
+          countUp(r)
+          // the numbers light the floor behind them: amber for today, green for the targets,
+          // and the scale-up rows ripple wider as the scale grows
+          const tgt = r.classList.contains('tgt') || r.classList.contains('hn-ok')
+          const k = r.classList.contains('sc-i') ? 1 + [...r.parentNode.children].indexOf(r) * 0.8 : 0.8
+          if (!r.classList.contains('verdict')) field.pulse(b.left + Math.min(b.width, 300) * 0.4, b.top + Math.min(b.height, 200) * 0.5, tgt ? PULSE.ok : PULSE.signal, k)
+        }
       }, delay)
     }
   }, { rootMargin: '0px 0px -10% 0px' })
@@ -442,6 +451,13 @@ async function boot () {
     W = stage.clientWidth; H = stage.clientHeight
     sc.resize(W, H)
     measure()
+    // the model gets the screen beside the copy column (desktop) or above it (narrow)
+    const bar = 52
+    if (small || W < H) sc.setSafe({ left: 16, right: W - 16, top: bar + 16, bottom: H * 0.52 })
+    else {
+      const right = Math.max(...copies.slice(1).map((c) => c.getBoundingClientRect().right))
+      sc.setSafe({ left: Math.min(W * 0.5, right + Math.max(32, W * 0.03)), right: W - Math.max(24, W * 0.03), top: bar + 28, bottom: H - 36 })
+    }
     dirty = true
   }
   let dirty = true
