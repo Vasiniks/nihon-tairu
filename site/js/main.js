@@ -264,13 +264,14 @@ function buildOverlays (sc) {
     circlePts.forEach((c, i) => {
       sc.project(pv.copy(o).add(c), sp)
       d += (i ? 'L' : 'M') + sp.x.toFixed(1) + ' ' + sp.y.toFixed(1)
-      if (!top || sp.y < top.y) top = { x: sp.x, y: sp.y }
+      // phones: lead down into the free space under the tile; desktop: up and out
+      if (!top || (small ? sp.y > top.y : sp.y < top.y)) top = { x: sp.x, y: sp.y }
     })
     pinCircle.setAttribute('d', d)
     pinCircle.style.strokeDasharray = '1 1'
     pinCircle.style.strokeDashoffset = (1 - ease(k * 1.5)).toFixed(3)
     const right = top.x < W * (small ? 0.62 : 0.72)
-    const ex = top.x + (right ? 46 : -46); const ey = top.y - 52
+    const ex = top.x + (right ? 46 : -46); const ey = top.y + (small ? 96 : -52)
     const hx = ex + (right ? 18 : -18)
     const kl = ease(Math.max(0, k * 1.5 - 0.5))
     pinLeader.setAttribute('d', `M${top.x.toFixed(1)} ${top.y.toFixed(1)}L${(top.x + (ex - top.x) * kl).toFixed(1)} ${(top.y + (ey - top.y) * kl).toFixed(1)}${kl > 0.98 ? `L${hx.toFixed(1)} ${ey.toFixed(1)}` : ''}`)
