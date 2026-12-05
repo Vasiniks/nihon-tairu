@@ -60,6 +60,63 @@ button,input{font:inherit;color:inherit}
 @keyframes beacon{0%{transform:scale(.6);opacity:.8}70%,100%{transform:scale(1.6);opacity:0}}
 @keyframes breathe{to{opacity:.25}}
 
+/* ---------- view switch: a route map with three stops ---------- */
+.route{display:flex;align-items:center;margin:0;padding:0;list-style:none}
+.route li{display:flex;align-items:center}
+.route li+li::before{content:"";width:22px;height:4px;background:var(--kon);margin:0 2px}
+.route a{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:999px;color:var(--kon-2);text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap;transition:background-color .2s,color .2s}
+.route a b{font-size:15px;color:var(--kon)}
+.route a i{width:14px;height:14px;border-radius:50%;background:var(--plate);border:3px solid var(--kon);flex:none;transition:background-color .2s,transform .2s}
+.route a[aria-current=page]{color:var(--kon)}
+.route a[aria-current=page] i{background:var(--shu);border-color:var(--shu);transform:scale(1.2)}
+@media (hover:hover){.route a:not([aria-current=page]):hover{background:#E3E4E0}}
+.subline-end{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+body[data-view=tile] .view-cluster,body[data-view=tile] .view-city,
+body[data-view=cluster] .view-tile,body[data-view=cluster] .view-city,
+body[data-view=city] .view-tile,body[data-view=city] .view-cluster{display:none!important}
+
+/* ---------- cluster: a honeycomb of tiles ---------- */
+.hive{position:relative;width:100%;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--joint);touch-action:manipulation}
+.hive canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.c-side{display:flex;flex-direction:column;gap:22px;min-width:0}
+.c-count{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:start}
+.c-count .tate{grid-row:1 / span 2;font-size:26px}
+.c-count .count{font-size:min(var(--count-max),23vw)}
+.c-pace{display:flex;align-items:baseline;gap:14px 26px;flex-wrap:wrap}
+.c-top h3,.c-pick h3{font-size:15px;line-height:1.3;margin:0 0 10px;display:flex;align-items:baseline;gap:10px}
+.c-top h3 b,.c-pick h3 em{font:600 18px/1 var(--mincho);color:var(--kon)}
+.c-pick h3 em{font:700 13px/1 var(--gothic);color:var(--shu);font-style:normal}
+.c-top ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.c-top button{display:grid;grid-template-columns:minmax(64px,9em) minmax(0,1fr) 4.5em;align-items:center;gap:12px;width:100%;padding:6px 8px;border:0;border-radius:4px;background:transparent;cursor:pointer;text-align:left;font-size:14px;font-weight:700}
+.c-top button[aria-pressed=true]{background:var(--plate);box-shadow:inset 3px 0 0 var(--shu)}
+@media (hover:hover){.c-top button:hover{background:#E3E4E0}}
+.c-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c-bar{height:10px;background:var(--hair);border-radius:2px;overflow:hidden}
+.c-bar i{display:block;height:100%;background:var(--tenji);transform-origin:0 50%;transition:transform .6s var(--ease-out)}
+.c-n{text-align:right;color:var(--kon-2);font-variant-numeric:tabular-nums}
+.c-top-empty{font-size:14px;color:var(--kon-2);padding:6px 8px}
+.c-pick{background:var(--plate);border-radius:6px;padding:14px 16px;box-shadow:0 0 0 1px var(--hair);min-height:92px}
+.c-pick dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:640px){.c-pick dl{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.c-pick dt{color:var(--kon-2);font-size:12px}
+.c-pick dd{font-size:20px;text-shadow:none;margin:2px 0 0}
+.c-pick-empty{color:var(--kon-2);font-size:14px}
+.c-open{display:inline-block;margin-top:10px;font-size:14px;font-weight:700;color:var(--kon);text-underline-offset:3px}
+.banner code{font-size:.92em;background:var(--paper);padding:1px 5px;border-radius:3px}
+
+/* ---------- city: waiting for the simulator ---------- */
+.city{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;background:var(--plate);border-radius:6px;box-shadow:0 0 0 1px var(--hair);padding:26px 24px}
+.city .tate{font-size:44px}
+.city h2{font-size:22px;line-height:1.3;margin:0 0 8px}
+.city p{max-width:62ch;color:var(--kon-2);line-height:1.6;margin:0 0 10px}
+.city details{margin-top:14px;font-size:14px}
+.city a{color:var(--kon);font-weight:700;text-underline-offset:3px}
+.city summary{cursor:pointer;font-weight:700}
+.city pre{background:var(--paper);border-radius:4px;padding:12px 14px;overflow:auto;font-size:12.5px;line-height:1.5}
+.city table{border-collapse:collapse;width:100%;margin-top:16px;font-size:14px}
+.city th,.city td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--hair);font-variant-numeric:tabular-nums}
+.city thead th{color:var(--kon-2);font-size:12px}
+
 /* ---------- banner ---------- */
 .banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--plate);border-left:4px solid var(--kon);border-radius:2px 6px 6px 2px;padding:12px 16px;margin:0 0 22px;font-size:15px;line-height:1.5;box-shadow:0 0 0 1px var(--hair)}
 .banner[data-kind=alert]{border-left-color:var(--shu)}
@@ -195,22 +252,35 @@ dd small{font-size:.5em;font-weight:700;color:#D99A2B;margin-left:5px}
   .bars{height:92px}
   dd{font-size:46px}
 }
+@media (min-width:960px){
+  .c-hero{grid-template-columns:minmax(360px,560px) minmax(0,1fr);gap:48px;align-items:start}
+  .c-count .tate{font-size:30px}
+}
 @media (min-width:960px) and (max-height:820px){:root{--count-max:176px}.hero{grid-template-columns:minmax(320px,440px) minmax(0,1fr)}.bars{height:72px}}
 
 @media (prefers-reduced-motion:reduce){
   .reel,.bar,.thresh,.street-hint,.btn{transition:none}
   .btn:active{transform:none}
   .ticker-track{animation:none}
+  .c-bar i,.route a,.route a i{transition:none}
   .status[data-state=connecting] .status-dot,.status[data-state=live] .status-dot::after{animation:none}
   body[data-conn=lost] .hero{transition:none}
 }
 </style>
 </head>
 <body data-conn="connecting">
+<script>
+// The URL picks the view: ?view=tile|cluster|city, or the data source implies it (?cluster= / ?tiles= / ?city=).
+(function () {
+  var q = new URLSearchParams(location.search), v = q.get('view');
+  if (['tile', 'cluster', 'city'].indexOf(v) < 0) v = q.has('cluster') || q.has('tiles') ? 'cluster' : q.has('city') ? 'city' : 'tile';
+  document.body.dataset.view = v;
+})();
+</script>
 <div class="wrap">
 <header class="ekimei">
   <div class="ekimei-board">
-    <span class="ekimei-num" aria-hidden="true"><svg viewBox="0 0 60 53"><polygon pathLength="1" points="58,26.5 44,51 16,51 2,26.5 16,2 44,2" fill="#FAFAF8" stroke="#1D2D4A" stroke-width="3" stroke-linejoin="round"/></svg><span>NT<b>01</b></span></span>
+    <span class="ekimei-num" aria-hidden="true"><svg viewBox="0 0 60 53"><polygon pathLength="1" points="58,26.5 44,51 16,51 2,26.5 16,2 44,2" fill="#FAFAF8" stroke="#1D2D4A" stroke-width="3" stroke-linejoin="round"/></svg><span>NT<b id="ekiNum">01</b></span></span>
     <h1 class="ekimei-name"><span class="ekimei-kana" lang="ja">にほんタイル</span><span class="ekimei-kanji" lang="ja">日本タイル</span><span class="ekimei-roma">Nihon Tairu</span></h1>
   </div>
   <div class="ekimei-line" aria-hidden="true">
@@ -220,8 +290,17 @@ dd small{font-size:.5em;font-weight:700;color:#D99A2B;margin-left:5px}
   </div>
 </header>
 <div class="subline">
-  <p class="tagline">StepTile: a sidewalk tile that lights itself and counts the people walking over it. No wiring, no batteries.</p>
+  <p class="tagline view-tile">StepTile: a sidewalk tile that lights itself and counts the people walking over it. No wiring, no batteries.</p>
+  <p class="tagline view-cluster">A street of StepTiles. Every hex is a tile: it lights when someone steps on it and glows warmer the busier it gets.</p>
+  <p class="tagline view-city">Every district's tiles at once, from the city simulator.</p>
+  <div class="subline-end">
+  <nav aria-label="View"><ol class="route" id="route">
+    <li><a data-view="tile" href="?view=tile"><i></i><b lang="ja">一枚</b>Tile</a></li>
+    <li><a data-view="cluster" href="?view=cluster"><i></i><b lang="ja">群</b>Cluster</a></li>
+    <li><a data-view="city" href="?view=city"><i></i><b lang="ja">街</b>City</a></li>
+  </ol></nav>
   <p class="status" id="status" data-state="connecting" role="status"><span class="status-dot" aria-hidden="true"></span><span id="statusText">Connecting to the tile</span></p>
+  </div>
 </div>
 
 <div class="banner" id="banner" hidden>
@@ -229,7 +308,7 @@ dd small{font-size:.5em;font-weight:700;color:#D99A2B;margin-left:5px}
   <div class="banner-actions"><button type="button" class="btn btn-primary" id="usbBtn" hidden>Connect USB</button><button type="button" class="btn" id="wifiBtn" hidden>Use WiFi</button></div>
 </div>
 
-<main>
+<main class="view-tile" id="tileMain">
   <section class="hero" aria-label="Live from the tile">
     <div class="street" id="street" aria-hidden="true">
       <svg id="streetSvg" viewBox="-300 -300 600 600" preserveAspectRatio="xMidYMid slice"></svg>
@@ -269,7 +348,69 @@ dd small{font-size:.5em;font-weight:700;color:#D99A2B;margin-left:5px}
   </section>
 </main>
 
-<div class="sparks" id="sparks" aria-hidden="true"></div>
+<main class="view-cluster" id="clusterMain">
+  <section class="hero c-hero" aria-label="Live from the cluster">
+    <div class="hive" id="hive" role="img" aria-label="Honeycomb of tiles"><canvas id="hiveStatic"></canvas><canvas id="hiveLive"></canvas></div>
+    <div class="c-side">
+      <div class="c-count">
+        <p class="tate" lang="ja" aria-hidden="true">歩数</p>
+        <h2 class="marker-en">Steps across the cluster</h2>
+        <p class="count" role="img" aria-label="0 steps"><span id="cCount">0</span></p>
+      </div>
+      <div class="c-pace">
+        <p class="spm"><b id="cSpm">0</b><span>steps per minute</span></p>
+        <p class="source" id="cActive"></p>
+      </div>
+      <div class="c-top">
+        <h3><b lang="ja">混雑</b>Busiest tiles this minute</h3>
+        <ol id="cTop"></ol>
+        <p class="c-top-empty" id="cTopEmpty">Nobody has stepped on the cluster this minute.</p>
+      </div>
+      <div class="c-pick" id="cPick" aria-live="polite"></div>
+    </div>
+  </section>
+  <section class="denko" aria-label="Cluster totals">
+    <div class="denko-head"><span><b lang="ja">発電</b>Generated by the cluster</span><span lang="ja">足元にご注意</span></div>
+    <dl>
+      <div><dt><span lang="ja">稼働</span>Tiles online</dt><dd id="cOnline">–</dd></div>
+      <div><dt><span lang="ja">累計</span>Energy collected</dt><dd id="cTotal">–</dd></div>
+      <div><dt><span lang="ja">出力</span>Average power, last minute</dt><dd id="cPower">–</dd></div>
+    </dl>
+    <div class="ticker" aria-hidden="true"><div class="ticker-track" id="cTicker"></div></div>
+  </section>
+</main>
+
+<main class="view-city" id="cityMain">
+  <section class="city" aria-labelledby="cityHead">
+    <p class="tate" lang="ja" aria-hidden="true">街</p>
+    <div>
+      <h2 id="cityHead">Citywide view</h2>
+      <p>This view will map every district's tiles at once: where people walk, and how much power each part of the city makes.
+         It reads the city simulator's feed. Open it with <code>?city=&lt;simulator address&gt;</code>; until the map lands, districts are listed below.</p>
+      <p>Until then, <a href="?view=cluster&amp;demo=1">watch a simulated street of tiles</a> in the cluster view.</p>
+      <table id="cityTable" hidden>
+        <thead><tr><th scope="col">District</th><th scope="col">Tiles active</th><th scope="col">Steps</th><th scope="col">Per minute</th><th scope="col">Energy</th></tr></thead>
+        <tbody id="cityRows"></tbody>
+      </table>
+      <details>
+        <summary>What the simulator sends</summary>
+        <pre>GET /api/city
+{
+  "name": "Sim city",
+  "uptime_s": 3600,
+  "districts": [
+    { "id": "shibuya", "name": "Shibuya", "name_ja": "渋谷",
+      "x": 0.42, "y": 0.61,          // place on the map, 0..1
+      "tiles": 1200, "active_tiles": 860,
+      "count": 1843220, "spm": 5120, "total_energy_mj": 55296600 }
+  ]
+}</pre>
+      </details>
+    </div>
+  </section>
+</main>
+
+<div class="sparks view-tile" id="sparks" aria-hidden="true"></div>
 <footer class="foot">
   <p class="foot-meta"><span>nihon-tairu, Hack the Ridge 2026</span><span>Mode <b id="modeLabel">WiFi</b></span><span id="uptime"></span></p>
   <div class="foot-actions">
@@ -282,6 +423,28 @@ dd small{font-size:.5em;font-weight:700;color:#D99A2B;margin-left:5px}
 <script>
 (() => {
 'use strict';
+// the route map: each stop keeps the data source (and demo) of the view it leads to
+(function routeLinks() {
+  const q = new URLSearchParams(location.search), view = document.body.dataset.view;
+  const mem = (k) => { try { return localStorage.getItem('steptile.' + k); } catch (e) { return null; } };
+  ['tile', 'cluster', 'tiles', 'city'].forEach((k) => { if (q.has(k)) try { localStorage.setItem('steptile.' + k, q.get(k)); } catch (e) {} });
+  // a source in the URL wins; otherwise the last one used in that view, so hopping between views keeps each one connected
+  const keep = (k) => q.has(k) ? q.get(k) : (k === 'demo' ? null : mem(k));
+  const first = (keep('tiles') || '').split(',')[0];
+  const urls = {
+    tile: { tile: keep('tile') || first || null },
+    cluster: q.has('tiles') ? { tiles: q.get('tiles') } : { cluster: keep('cluster'), tiles: keep('cluster') ? null : keep('tiles') },
+    city: { city: keep('city') }
+  };
+  document.querySelectorAll('#route a').forEach((a) => {
+    const v = a.dataset.view, p = new URLSearchParams({ view: v });
+    Object.entries(urls[v]).forEach(([k, val]) => { if (val) p.set(k, val); });
+    if (keep('demo')) p.set('demo', keep('demo'));
+    a.href = '?' + p.toString();
+    if (v === view) a.setAttribute('aria-current', 'page');
+  });
+})();
+if (document.body.dataset.view !== 'tile') return;    // the cluster and city views run their own script below
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1014,6 +1177,488 @@ function feedSerial(text) {
   return { count: S.count, spm: S.spm, peak: S.peak, energy: S.energy, totalMJ: S.totalMJ, avgMJ: S.avgMJ };
 }
 window.stepTile = { parseLine, selfTest, feedSerial, state: S, get mode() { return mode; } };
+})();
+</script>
+<script>
+// ===================== cluster + city views =====================
+// The tile view above handles one tile. These views read many: a cluster of tiles on one street,
+// and (later) a whole simulated city. Each view owns its data loop; the URL picks the view.
+(() => {
+'use strict';
+const VIEW = document.body.dataset.view;
+if (VIEW === 'tile') return;
+const $ = (id) => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+const reduced = () => reduceMQ.matches;
+const nf = new Intl.NumberFormat('en-US');
+const fmtInt = (n) => nf.format(Math.round(n));
+const num = (v, d = null) => { if (v === null || v === undefined || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
+const clampInt = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+const rand = (a, b) => a + Math.random() * (b - a);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const hostUrl = (h, path) => (/^https?:\/\//.test(h) ? h : 'http://' + h).replace(/\/+$/, '') + path;
+function fmtMJ(mj) {
+  if (mj == null) return null;
+  if (mj === 0) return ['0', 'mJ'];
+  if (mj < 1000) return [mj < 10 ? mj.toFixed(2) : mj < 100 ? mj.toFixed(1) : String(Math.round(mj)), 'mJ'];
+  const j = mj / 1000;
+  return [j < 10 ? j.toFixed(2) : j < 100 ? j.toFixed(1) : fmtInt(j), 'J'];
+}
+function fmtW(mw) { return mw < 1000 ? [mw < 10 ? mw.toFixed(2) : mw < 100 ? mw.toFixed(1) : String(Math.round(mw)), 'mW'] : [(mw / 1000).toFixed(2), 'W']; }
+function fmtDur(s) {
+  s = Math.max(0, Math.floor(s));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  if (h) return h + 'h ' + String(m).padStart(2, '0') + 'm';
+  if (m) return m + 'm ' + String(r).padStart(2, '0') + 's';
+  return r + 's';
+}
+function setText(node, t) { if (node && node.textContent !== t) node.textContent = t; }
+function setVal(node, pair) {
+  const key = pair ? pair.join(' ') : '–';
+  if (node.dataset.v === key) return;
+  const had = node.dataset.v !== undefined;
+  node.dataset.v = key;
+  if (had && !reduced() && node.animate)
+    node.animate([{ transform: 'translateY(45%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  node.textContent = pair ? pair[0] : '–';
+  if (pair) { const u = document.createElement('small'); u.textContent = pair[1]; node.appendChild(u); }
+}
+const status = $('status'), statusText = $('statusText');
+function setConn(state, text) {
+  status.dataset.state = state; document.body.dataset.conn = state === 'demo' ? 'live' : state;
+  setText(statusText, text);
+}
+function banner(kind, html) {
+  const b = $('banner');
+  if (!kind) { b.hidden = true; return; }
+  b.hidden = false; b.dataset.kind = kind; $('bannerText').innerHTML = html;
+}
+$('resetBtn').hidden = true;      // resetting a whole street of tiles from one screen is too easy to do by accident
+
+if (VIEW === 'city') { city(); return; }
+
+// ---------- cluster model ----------
+// A tile record, whatever the source: { id, label, q, r, host, count, spm, peak, energy, totalMJ, online }.
+// q, r are axial hex coordinates (flat-top). Tiles without coordinates are placed in a spiral from the centre.
+const T = new Map();
+let order = [];                                  // tiles in placement order
+const used = new Set();
+const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+function* spiral() {
+  yield [0, 0];
+  for (let k = 1; ; k++) {
+    let q = DIRS[4][0] * k, r = DIRS[4][1] * k;
+    for (let i = 0; i < 6; i++) for (let j = 0; j < k; j++) { yield [q, r]; q += DIRS[i][0]; r += DIRS[i][1]; }
+  }
+}
+const slots = spiral();
+const ringOf = (q, r) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
+let layoutDirty = true;
+const E = [];                                    // [time, mJ] of energy arriving, for the last-minute power
+const steps = [];                                // step times across the cluster, for the cluster's steps per minute
+
+function upsert(id, d) {
+  let t = T.get(id);
+  if (!t) {
+    t = { id, label: d.label || String(id), host: d.host || null, q: null, r: null, count: 0, spm: 0, peak: null, energy: null,
+          totalMJ: 0, online: true, seen: false, flashAt: -1e9, flashPeak: 5, times: [] };
+    let q = num(d.q), r = num(d.r);
+    if (q === null || r === null || used.has(q + ',' + r)) { do { [q, r] = slots.next().value; } while (used.has(q + ',' + r)); }
+    t.q = q; t.r = r; used.add(q + ',' + r);
+    T.set(id, t); order.push(t); layoutDirty = true;
+  }
+  if (d.label) t.label = d.label;
+  const online = d.online !== false;
+  if (online !== t.online) { t.online = online; dirty = true; }
+  if (!online) return t;
+  const c = Math.max(0, Math.round(num(d.count, t.count)));
+  const total = Math.max(0, num(d.total_energy_mj, t.totalMJ));
+  if (t.seen && c > t.count) {
+    const now = performance.now();
+    for (let i = t.count; i < c && i < t.count + 8; i++) { steps.push(now); t.times.push(now); }
+    if (total > t.totalMJ) E.push([now, total - t.totalMJ]);
+    flash(t, num(d.last_peak_v, 5));
+  }
+  t.count = c; t.totalMJ = total;
+  t.spm = d.spm != null ? Math.max(0, Math.round(num(d.spm, 0))) : t.times.length;
+  t.peak = c ? num(d.last_peak_v) : null; t.energy = c ? num(d.last_energy_mj) : null;
+  t.seen = true; dirty = true;
+  return t;
+}
+function flash(t, peak) { t.flashAt = performance.now(); t.flashPeak = peak; kick(); }
+
+// ---------- the honeycomb: two stacked canvases ----------
+// The static layer (street pavers and tile plates) redraws only on resize or when tiles join.
+// The live layer redraws each frame while a step is glowing and stops when everything is still.
+const hive = $('hive'), cvS = $('hiveStatic'), cvL = $('hiveLive');
+const gS = cvS.getContext('2d'), gL = cvL.getContext('2d');
+let G = { size: 40, ox: 0, oy: 0, w: 0, h: 0, dpr: 1 };
+let glowSprite = null, dirty = true, raf = 0, selected = null, introAt = -1e9;
+const SQ3 = Math.sqrt(3);
+const center = (t) => [G.ox + G.size * 1.5 * t.q, G.oy + G.size * SQ3 * (t.r + t.q / 2)];
+function hexPath(g, x, y, r) {
+  g.beginPath();
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; g[i ? 'lineTo' : 'moveTo'](x + r * Math.cos(a), y + r * Math.sin(a)); }
+  g.closePath();
+}
+function layout() {
+  const rect = hive.getBoundingClientRect();
+  if (!rect.width) return;
+  G.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  G.w = rect.width; G.h = rect.height;
+  [cvS, cvL].forEach((c) => { c.width = Math.round(G.w * G.dpr); c.height = Math.round(G.h * G.dpr); });
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  order.forEach((t) => { const x = 1.5 * t.q, y = SQ3 * (t.r + t.q / 2); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  if (!order.length) { x0 = x1 = y0 = y1 = 0; }
+  const pad = Math.min(G.w, G.h) * .08;
+  G.size = Math.max(6, Math.min(74, (G.w - pad * 2) / (x1 - x0 + 2), (G.h - pad * 2) / (y1 - y0 + SQ3)));
+  G.ox = G.w / 2 - G.size * (x0 + x1) / 2; G.oy = G.h / 2 - G.size * (y0 + y1) / 2;
+  // one glow sprite per size: a soft amber disc, drawn with drawImage + globalAlpha instead of a new gradient per tile per frame
+  const gr = Math.ceil(G.size * 1.7 * G.dpr);
+  glowSprite = document.createElement('canvas'); glowSprite.width = glowSprite.height = gr * 2;
+  const sg = glowSprite.getContext('2d'), rg = sg.createRadialGradient(gr, gr, 0, gr, gr, gr);
+  rg.addColorStop(0, 'rgba(255,236,170,.95)'); rg.addColorStop(.38, 'rgba(255,200,74,.5)'); rg.addColorStop(1, 'rgba(255,200,74,0)');
+  sg.fillStyle = rg; sg.fillRect(0, 0, gr * 2, gr * 2);
+  drawStatic(); layoutDirty = false; dirty = true; draw(performance.now());
+}
+function drawStatic() {
+  const g = gS, s = G.size;
+  g.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+  g.fillStyle = '#BCBEB8'; g.fillRect(0, 0, G.w, G.h);
+  const tones = ['#D6D7D2', '#D1D2CD', '#DBDCD7'];
+  const qn = Math.ceil(G.w / (s * 1.5)) + 2, rn = Math.ceil(G.h / (s * SQ3)) + 2;
+  const q0 = Math.round(-G.ox / (s * 1.5)) - 1;
+  for (let q = q0; q <= q0 + qn; q++) {
+    const r0 = Math.round((-G.oy / (s * SQ3)) - q / 2) - 1;
+    for (let r = r0; r <= r0 + rn; r++) {
+      const x = G.ox + s * 1.5 * q, y = G.oy + s * SQ3 * (r + q / 2);
+      g.fillStyle = tones[((q * 7 + r * 13) % 3 + 3) % 3];
+      hexPath(g, x, y, s * .93); g.fill();
+    }
+  }
+  order.forEach((t) => {
+    const [x, y] = center(t);
+    g.fillStyle = '#9EA19B'; hexPath(g, x, y + s * .07, s * .9); g.fill();          // plate edge
+    const pg = g.createLinearGradient(x, y - s, x, y + s);
+    pg.addColorStop(0, '#FFFFFF'); pg.addColorStop(1, '#ECEDE8');
+    g.fillStyle = pg; hexPath(g, x, y, s * .9); g.fill();
+  });
+}
+const LED = [[-.63, 0, '#E0A93C', '#FFC233'], [.32, -.55, '#C2412C', '#FF5A3C']];
+function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+function frame(now) { raf = 0; if (draw(now)) raf = requestAnimationFrame(frame); }
+// returns true while something is still moving
+function draw(now) {
+  if (layoutDirty) { layout(); return false; }   // layout() draws; a hidden hive waits for the ResizeObserver
+  const g = gL, s = G.size, FL = reduced() ? 500 : 950;
+  g.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+  g.clearRect(0, 0, G.w, G.h);
+  let moving = false;
+  const label = s >= 30;
+  for (const t of order) {
+    const [x, y] = center(t);
+    const sinceIntro = now - introAt - ringOf(t.q, t.r) * 70;
+    if (sinceIntro < 0) { moving = true; }
+    if (!t.online) {
+      g.fillStyle = 'rgba(84,95,117,.55)'; hexPath(g, x, y, s * .9); g.fill();
+      g.strokeStyle = 'rgba(250,250,248,.5)'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(x - s * .35, y - s * .35); g.lineTo(x + s * .35, y + s * .35); g.stroke();
+      continue;
+    }
+    // how busy the tile has been this minute: a warm tint that deepens with steps per minute
+    const busy = Math.min(1, t.spm / 30);
+    if (busy > 0) { g.fillStyle = 'rgba(240,180,22,' + (busy * .32).toFixed(3) + ')'; hexPath(g, x, y, s * .9); g.fill(); }
+    const f = Math.max(0, 1 - (now - t.flashAt) / FL);
+    if (f > 0) {
+      moving = true;
+      const k = Math.min(1, .55 + t.flashPeak / 14);
+      g.globalAlpha = f * k;
+      const gr = glowSprite.width / G.dpr / 2;
+      g.drawImage(glowSprite, x - gr, y - gr, gr * 2, gr * 2);
+      g.globalAlpha = 1;
+      if (!reduced()) {
+        g.strokeStyle = 'rgba(29,45,74,' + (f * .45).toFixed(3) + ')'; g.lineWidth = 1.5;
+        hexPath(g, x, y, s * (.92 + (1 - f) * .9)); g.stroke();
+      }
+    }
+    if (s >= 14) LED.forEach(([lx, ly, dull, lit]) => {
+      g.fillStyle = f > .05 ? lit : dull;
+      g.beginPath(); g.arc(x + lx * s, y + ly * s, Math.max(1.6, s * .075), 0, Math.PI * 2); g.fill();
+    });
+    if (label) {
+      g.fillStyle = '#545F75'; g.font = '700 ' + Math.round(s * .26) + 'px ' + getComputedStyle(document.body).fontFamily;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(fmtInt(t.count), x + s * .08, y + s * .4);
+    }
+    if (t === selected) { g.strokeStyle = '#C73E2B'; g.lineWidth = 3; hexPath(g, x, y, s * .96); g.stroke(); }
+  }
+  dirty = false;
+  return moving;
+}
+new ResizeObserver(() => { layoutDirty = true; kick(); }).observe(hive);
+function tileAt(px, py) {
+  let best = null, bd = Infinity;
+  for (const t of order) { const [x, y] = center(t); const d = (x - px) ** 2 + (y - py) ** 2; if (d < bd) { bd = d; best = t; } }
+  return best && bd < (G.size * .9) ** 2 ? best : null;
+}
+hive.addEventListener('click', (e) => {
+  const r = hive.getBoundingClientRect();
+  select(tileAt(e.clientX - r.left, e.clientY - r.top));
+});
+hive.addEventListener('pointermove', (e) => {
+  const r = hive.getBoundingClientRect();
+  hive.style.cursor = tileAt(e.clientX - r.left, e.clientY - r.top) ? 'pointer' : '';
+});
+function select(t) { selected = t === selected ? null : t; renderPick(); dirty = true; kick(); }
+
+// ---------- the numbers beside the honeycomb ----------
+const cCount = $('cCount'), cSpm = $('cSpm'), cActive = $('cActive'), cTop = $('cTop'), cPick = $('cPick');
+let shownCount = null, countTween = 0;
+function glideCount(to) {
+  const from = shownCount == null ? to : shownCount;
+  shownCount = to;
+  cancelAnimationFrame(countTween);
+  if (reduced() || from === to || Math.abs(to - from) > 5000) { setCount(to); return; }
+  const t0 = performance.now(), D = 600;
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3);
+    setCount(Math.round(from + (to - from) * e));
+    if (p < 1) countTween = requestAnimationFrame(step);
+  };
+  countTween = requestAnimationFrame(step);
+}
+function setCount(n) {
+  const t = fmtInt(n);
+  if (cCount.textContent === t) return;
+  const grew = t.length !== cCount.textContent.length;
+  cCount.textContent = t;
+  cCount.parentElement.setAttribute('aria-label', t + ' steps');
+  if (grew) fitCount();
+}
+function fitCount() {        // a city-sized number shrinks to fit its column instead of overflowing
+  const box = cCount.parentElement;
+  box.style.fontSize = '';
+  const over = cCount.getBoundingClientRect().width / box.clientWidth;
+  if (over > 1) box.style.fontSize = (parseFloat(getComputedStyle(box).fontSize) / over * .98) + 'px';
+}
+addEventListener('resize', fitCount);
+const rows = new Map();
+function renderTop() {
+  const live = order.filter((t) => t.online);
+  const top = live.slice().sort((a, b) => b.spm - a.spm || b.count - a.count).slice(0, 5);
+  const max = Math.max(1, ...top.map((t) => t.spm));
+  // rows are kept and reordered rather than rebuilt, so a tile climbing the list slides into place
+  const first = new Map(); rows.forEach((li, id) => first.set(id, li.getBoundingClientRect().top));
+  const keep = new Set(top.map((t) => t.id));
+  rows.forEach((li, id) => { if (!keep.has(id)) { li.remove(); rows.delete(id); } });
+  top.forEach((t, i) => {
+    let li = rows.get(t.id);
+    if (!li) {
+      li = document.createElement('li');
+      li.innerHTML = '<button type="button"><span class="c-name"></span><span class="c-bar"><i></i></span><span class="c-n"></span></button>';
+      li.firstChild.addEventListener('click', () => select(T.get(t.id)));
+      rows.set(t.id, li);
+    }
+    if (cTop.children[i] !== li) cTop.insertBefore(li, cTop.children[i] || null);
+    setText(li.querySelector('.c-name'), t.label);
+    setText(li.querySelector('.c-n'), t.spm + '/min');
+    li.querySelector('i').style.transform = 'scaleX(' + (t.spm / max).toFixed(3) + ')';
+    li.firstChild.setAttribute('aria-pressed', t === selected ? 'true' : 'false');
+  });
+  if (!reduced()) rows.forEach((li, id) => {
+    const was = first.get(id); if (was == null) return;
+    const dy = was - li.getBoundingClientRect().top;
+    if (Math.abs(dy) > 1) li.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  });
+  $('cTopEmpty').hidden = top.some((t) => t.spm > 0);
+}
+function renderPick() {
+  const t = selected;
+  if (!t) { cPick.innerHTML = '<p class="c-pick-empty">Tap a tile to see its numbers.</p>'; return; }
+  const v = t.peak == null ? '–' : t.peak.toFixed(2) + ' V', e = fmtMJ(t.energy);
+  cPick.innerHTML = '<h3>' + esc(t.label) + (t.online ? '' : ' <em>offline</em>') + '</h3>' +
+    '<dl><div><dt>Steps</dt><dd>' + fmtInt(t.count) + '</dd></div><div><dt>Per minute</dt><dd>' + t.spm + '</dd></div>' +
+    '<div><dt>Last peak</dt><dd>' + v + '</dd></div><div><dt>Last step</dt><dd>' + (e ? e.join(' ') : '–') + '</dd></div></dl>' +
+    (t.host ? '<a class="c-open" href="?tile=' + encodeURIComponent(t.host) + '">Open in tile view</a>' : '');
+}
+function renderAll() {
+  const now = performance.now(), cut = now - 60000;
+  while (steps.length && steps[0] < cut) steps.shift();
+  while (E.length && E[0][0] < cut) E.shift();
+  order.forEach((t) => { while (t.times.length && t.times[0] < cut) t.times.shift(); });
+  const live = order.filter((t) => t.online);
+  const total = live.reduce((a, t) => a + t.count, 0);
+  glideCount(total);
+  const spm = SRC.spmFromTiles ? live.reduce((a, t) => a + t.spm, 0) : steps.length;
+  setText(cSpm, fmtInt(spm));
+  const active = live.filter((t) => t.spm > 0).length;
+  setText(cActive, active + ' of ' + order.length + ' tiles stepped on in the last minute');
+  setVal($('cOnline'), [String(live.length), '/ ' + order.length]);
+  setVal($('cTotal'), fmtMJ(live.reduce((a, t) => a + t.totalMJ, 0)));
+  const mJmin = E.reduce((a, x) => a + x[1], 0);
+  setVal($('cPower'), fmtW(mJmin / 60));                                  // mJ over 60 s = mW
+  const n = $('ekiNum'); if (n) setText(n, String(order.length).padStart(2, '0'));
+  $('hive').setAttribute('aria-label', 'Honeycomb of ' + order.length + ' tiles; ' + active + ' stepped on in the last minute');
+  renderTop();
+  if (selected) renderPick();
+  if (dirty) kick();
+}
+
+// ---------- sources ----------
+// ?cluster=<host>     one feed for the whole cluster: GET <host>/api/cluster  (a gateway, or the simulator)
+// ?tiles=<h1>,<h2>... each tile polled on its own: GET <host>/api/state     (works with today's firmware)
+// ?demo=1             simulated people walking across a cluster (?n=19 tiles)
+const SRC = { kind: 'demo', spmFromTiles: false, label: '' };
+const clusterHost = qs.get('cluster'), tileHosts = (qs.get('tiles') || '').split(',').map((h) => h.trim()).filter(Boolean);
+const demoOn = qs.has('demo') && qs.get('demo') !== '0';
+const t0 = Date.now();
+let fails = 0, feedName = null, feedUptime = null;
+
+async function getJSON(url, ms) {
+  const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), ms);
+  try { const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(to); }
+}
+function noSignal(where) {
+  setConn('lost', 'No signal');
+  const https = location.protocol === 'https:';
+  banner('alert', '<strong>No answer from ' + esc(where) + '.</strong> ' + (https
+    ? 'This page was opened over https, and browsers block it from reading plain http addresses. Open the dashboard file on this laptop instead.'
+    : 'Retrying every second. Check that this laptop is on the same network.'));
+}
+async function pollCluster() {
+  let next = 250;
+  try {
+    const j = await getJSON(hostUrl(clusterHost, '/api/cluster'), 2000);
+    const list = Array.isArray(j.tiles) ? j.tiles : [];
+    list.forEach((d, i) => upsert(d.id != null ? String(d.id) : 'tile-' + i, d));
+    feedName = typeof j.name === 'string' ? j.name : null; feedUptime = num(j.uptime_s);
+    if (fails || status.dataset.state !== 'live') { banner(null); setConn('live', 'Live, ' + order.length + ' tiles'); }
+    fails = 0;
+  } catch (e) { if (++fails === 2) noSignal(clusterHost); next = 1000; }
+  setTimeout(pollCluster, document.hidden ? 1000 : next);
+}
+function pollTile(host, i) {
+  let miss = 0;
+  upsert(host, { label: host.replace(/^https?:\/\//, ''), host, online: false });
+  const go = async () => {
+    try {
+      const j = await getJSON(hostUrl(host, '/api/state'), 1500);
+      miss = 0; upsert(host, Object.assign({}, j, { host, online: true }));
+    } catch (e) { if (++miss >= 2) upsert(host, { host, online: false }); }
+    const up = order.filter((t) => t.online).length;
+    if (up) { banner(null); setConn('live', up === order.length ? 'Live, ' + up + ' tiles' : up + ' of ' + order.length + ' tiles live'); }
+    else if (miss >= 2) noSignal(tileHosts.length > 1 ? 'any of the tiles' : host);
+    setTimeout(go, miss ? 1000 : 300);
+  };
+  setTimeout(go, i * 40);
+}
+function startDemo() {
+  const n = clampInt(qs.get('n') || 19, 1, 600, 19);
+  const seed = clampInt(qs.get('start') || 0, 0, 10000000, 0);
+  const sim = [];
+  for (let i = 0; i < n; i++) {
+    const base = seed ? Math.round(seed / n * rand(.4, 1.6)) : 0;
+    sim.push({ id: 'NT-' + String(i + 1).padStart(2, '0'), count: base, total_energy_mj: base * 30, last_peak_v: rand(2, 9), last_energy_mj: rand(15, 45) });
+  }
+  sim.forEach((d) => upsert(d.id, Object.assign({ label: d.id }, d)));
+  const byPos = new Map(order.map((t, i) => [t.q + ',' + t.r, sim[i]]));
+  const stepOn = (d) => {
+    d.count++; d.last_peak_v = rand(2.2, 9); d.last_energy_mj = rand(15, 45); d.total_energy_mj += d.last_energy_mj;
+    upsert(d.id, d); renderAll();
+  };
+  SRC.stepRandom = () => stepOn(sim[Math.floor(Math.random() * sim.length)]);
+  // walkers enter at the edge and cross in a straight line, stepping on each tile they pass
+  const walker = () => {
+    const start = order[Math.floor(Math.random() * order.length)], dir = DIRS[Math.floor(Math.random() * 6)];
+    let q = start.q, r = start.r;
+    while (byPos.has((q - dir[0]) + ',' + (r - dir[1]))) { q -= dir[0]; r -= dir[1]; }
+    const pace = rand(380, 620);
+    const walk = () => { const d = byPos.get(q + ',' + r); if (!d) return; stepOn(d); q += dir[0]; r += dir[1]; setTimeout(walk, pace); };
+    walk();
+  };
+  setConn('demo', 'Demo cluster');
+  if (qs.get('auto') !== '0') {
+    const loop = () => { if (!document.hidden) walker(); setTimeout(loop, rand(500, 1800) * Math.max(.25, 19 / Math.max(19, n)) ** .5); };
+    setTimeout(loop, 1400);
+  }
+}
+
+if (clusterHost) { SRC.kind = 'cluster'; SRC.spmFromTiles = true; setConn('connecting', 'Connecting to the cluster'); pollCluster();
+  SRC.stepRandom = () => { const t = order[Math.floor(Math.random() * order.length)]; return fetch(hostUrl(clusterHost, '/api/sim' + (t ? '?id=' + encodeURIComponent(t.id) : '')), { method: 'POST' }); }; }
+else if (tileHosts.length) { SRC.kind = 'tiles'; SRC.spmFromTiles = true; setConn('connecting', 'Connecting to the tiles'); tileHosts.forEach(pollTile);
+  SRC.stepRandom = () => { const up = order.filter((t) => t.online); const t = up[Math.floor(Math.random() * up.length)]; if (t) return fetch(hostUrl(t.host, '/api/sim'), { method: 'POST' }); }; }
+else if (demoOn) { SRC.kind = 'demo'; startDemo(); }
+else {
+  setConn('connecting', 'No cluster connected');
+  banner('info', '<strong>No cluster connected.</strong> Open with <code>?cluster=&lt;gateway address&gt;</code> for a cluster feed, ' +
+    '<code>?tiles=192.168.4.1,192.168.4.2</code> to read several tiles directly, or <a href="?view=cluster&amp;demo=1">watch a simulated cluster</a>.');
+}
+
+$('simBtn').addEventListener('click', async () => {
+  try { if (SRC.stepRandom) await SRC.stepRandom(); } catch (e) { banner('alert', '<strong>Test step failed: no connection.</strong>'); }
+});
+function modeText() {
+  if (SRC.kind === 'cluster') return 'Cluster feed' + (feedName ? ' "' + feedName + '"' : '') + ', ' + clusterHost;
+  if (SRC.kind === 'tiles') return order.length + ' tiles over WiFi';
+  return demoOn ? 'Demo, ' + order.length + ' tiles' : 'Not connected';
+}
+setInterval(() => {
+  renderAll();
+  setText($('modeLabel'), modeText());
+  setText($('uptime'), feedUptime != null ? 'Feed up ' + fmtDur(feedUptime) : 'Running ' + fmtDur((Date.now() - t0) / 1000));
+}, 1000);
+renderPick(); renderAll(); setText($('modeLabel'), modeText());
+
+// ---------- ticker + intro ----------
+const TICK = [['この通りは発電しています', 'This street is making electricity'], ['みんなで歩けば でんき', 'Walk together, make power'],
+              ['足元にご注意ください', 'Please watch your step'], ['次は でんき です', 'Next stop: electricity'],
+              ['一歩 約30 mJ', 'One step, about 30 millijoules'], ['電池も配線もいりません', 'No batteries, no wiring']];
+const tk = $('cTicker');
+for (let k = 0; k < 2; k++) TICK.forEach(([ja, en]) => {
+  const sp = document.createElement('span'); sp.lang = 'ja'; sp.textContent = ja;
+  const i = document.createElement('i'); i.lang = 'en'; i.textContent = en; sp.appendChild(i); tk.appendChild(sp);
+});
+if (!reduced() && document.body.animate) {
+  const EZ = 'cubic-bezier(.2,.9,.25,1)';
+  introAt = performance.now() + 250;
+  // the honeycomb lights from the centre outwards, one ring at a time
+  setTimeout(() => { const now = performance.now(); order.forEach((t) => { t.flashAt = now + ringOf(t.q, t.r) * 90; t.flashPeak = 4; }); kick(); }, 300);
+  const line = document.querySelector('.ekimei-line');
+  if (line) line.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 900, delay: 150, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'backwards' });
+  [['#hive', 0], ['.c-count', 120], ['.c-pace', 220], ['.c-top', 320], ['.c-pick', 400], ['#clusterMain .denko', 520], ['.foot', 700]]
+    .forEach(([sel, d]) => { const n = document.querySelector(sel); if (n) n.animate(
+      [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 750, delay: d, easing: EZ, fill: 'backwards' }); });
+}
+window.stepTile = { view: VIEW, tiles: T, get source() { return SRC.kind; } };
+
+// ---------- city: the shape the city simulator will send ----------
+// GET <host>/api/city -> { name, uptime_s, districts: [{ id, name, name_ja, x, y, tiles, active_tiles, count, spm, total_energy_mj }] }
+// x and y place the district on the city map (0..1). The map itself comes with the simulator; until then this view lists districts.
+function city() {
+  const host = qs.get('city');
+  $('simBtn').hidden = true;
+  setText($('modeLabel'), host ? 'City feed, ' + host : 'Not connected');
+  if (!host) { setConn('connecting', 'City simulator not connected'); return; }
+  setConn('connecting', 'Connecting to the city');
+  const body = $('cityRows');
+  let miss = 0;
+  const go = async () => {
+    try {
+      const j = await getJSON(hostUrl(host, '/api/city'), 2500);
+      miss = 0;
+      const ds = Array.isArray(j.districts) ? j.districts : [];
+      body.innerHTML = ds.map((d) => '<tr><th scope="row">' + esc(d.name || d.id) + (d.name_ja ? ' <span lang="ja">' + esc(d.name_ja) + '</span>' : '') + '</th><td>' +
+        fmtInt(num(d.active_tiles, 0)) + ' / ' + fmtInt(num(d.tiles, 0)) + '</td><td>' + fmtInt(num(d.count, 0)) + '</td><td>' + fmtInt(num(d.spm, 0)) +
+        '</td><td>' + (fmtMJ(num(d.total_energy_mj, 0)) || []).join(' ') + '</td></tr>').join('');
+      $('cityTable').hidden = !ds.length;
+      setConn('live', 'City feed live, ' + ds.length + ' districts'); banner(null);
+    } catch (e) { if (++miss === 2) noSignal(host); }
+    setTimeout(go, miss ? 2000 : 1000);
+  };
+  go();
+}
 })();
 </script>
 </body>
