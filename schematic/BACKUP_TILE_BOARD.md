@@ -2,12 +2,16 @@
 
 A spare copy of **one tile's** circuit on its own **400-point half breadboard** (30 rows, a power rail pair on each side). If a tile's section of the main board fails, unplug that tile's motor, LEDs and ADC wire and plug them in here.
 
-It is **tile A's section of the main board, hole for hole** (`WIRING.md` steps 2–4, rows 3–23). Only the LEDs and the capacitor move, into rows 25–30. The circuit is unchanged from the schematic:
+It is **tile A's section of the main board, hole for hole** (`WIRING.md` steps 2–4, rows 3–23). Only the LEDs, the capacitor and the GND bridge move, into rows 22–30. The circuit is unchanged from the schematic:
 - two bridge rectifiers, one per motor coil
 - the 10 kΩ / 2 kΩ divider
 - isolation diode D9
 - the capacitor
 - 2 LEDs
+
+![Backup board layout](backup_board_layout.svg)
+
+PNG version: [backup_board_layout.png](backup_board_layout.png). To change it, edit and re-run `python3 schematic/make_backup_board.py`. It checks the layout against the one-tile circuit before drawing.
 
 ## Parts
 
@@ -78,11 +82,11 @@ It is **tile A's section of the main board, hole for hole** (`WIRING.md` steps 2
 
 | Part | From | To |
 |---|---|---|
-| 220 Ω (LED 1) | bottom + rail (row 25) | `25j` |
-| LED 1 | long leg `25i` | short leg → bottom − rail (row 27) |
-| 220 Ω (LED 2) | bottom + rail (row 28) | `28j` |
-| LED 2 | long leg `28i` | short leg → bottom − rail (row 30) |
-| 100 µF cap | **+ leg** in the bottom + rail (row 1) | **stripe (−) leg** in the bottom − rail (row 1) |
+| 220 Ω (LED 1) | bottom + rail (row 22) | `22j` |
+| LED 1 | long leg `22i` | short leg → bottom − rail (row 25) |
+| 220 Ω (LED 2) | bottom + rail (row 25) | `25j` |
+| LED 2 | long leg `25i` | short leg → bottom − rail (row 28) |
+| 100 µF cap | **+ leg** in the bottom + rail (row 29) | **stripe (−) leg** in the bottom − rail (row 29) |
 
 - [ ] LED 1 · [ ] LED 2 · [ ] cap. To use the LEDs in the tile plate, extend their legs with Dupont leads and plug the lead ends in where the legs were.
 
