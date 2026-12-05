@@ -1,6 +1,8 @@
 // nihon-tairu city: tiny multiplayer relay.
 // Serves the city/ folder, relays players over /ws, keeps the shared sim clock,
-// people totals and a leaderboard. Run: node server.mjs  (PORT env, default 8770)
+// people totals and a leaderboard. Run: node server.mjs  (PORT env, default 8770;
+// CITY_DATA env sets the state folder, default ./data, so a test copy can't touch the live state)
+// hello {watch:true} (the booth screen) watches only: it gets every broadcast but is not a player.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +14,7 @@ import QRCode from 'qrcode';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 8770;
-const DATA_DIR = path.join(ROOT, 'data');
+const DATA_DIR = process.env.CITY_DATA ? path.resolve(process.env.CITY_DATA) : path.join(ROOT, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 
 const PALETTE = ['#C73E2B', '#2E4A7A', '#3F8F68', '#2C8C9C', '#6E4A8E', '#B5495B', '#6C6A2D', '#8F3B2B'];
@@ -38,9 +40,12 @@ function setSpeed(speed) {
   clock = { simAnchor: simNow(now), realAnchor: now, speed };
 }
 
+// default names: a Kensington-Chinatown side street and a number, e.g. "Baldwin 07"
+const STREETS = ['Baldwin', 'Huron', 'Cecil', 'Augusta', 'Nassau', 'Grange', 'Phoebe', 'Kensington'];
+const AUTO_RE = new RegExp(`^(?:${STREETS.join('|')}|Spadina Walker) (\\d+)$`); // old saves used "Spadina Walker NN"
 function autoName() {
   autoN += 1;
-  return `Spadina Walker ${String(autoN).padStart(2, '0')}`;
+  return `${STREETS[(autoN - 1) % STREETS.length]} ${String(autoN).padStart(2, '0')}`;
 }
 function cleanName(raw) {
   if (typeof raw !== 'string') return autoName();
@@ -71,7 +76,7 @@ function load() {
     if (s.people) people = { steps: num(s.people.steps), mj: num(s.people.mj) };
     for (const p of s.players || []) {
       players.set(p.id, { id: p.id, name: p.name, color: p.color, x: 0, y: 0, steps: num(p.steps), mj: num(p.mj), online: false, lastSeen: 0 });
-      const m = /^Spadina Walker (\d+)$/.exec(p.name || '');
+      const m = AUTO_RE.exec(p.name || '');
       if (m) autoN = Math.max(autoN, Number(m[1]));
     }
     console.log(`loaded ${STATE_FILE}: ${players.size} players, ${people.steps} steps, ${people.mj.toFixed(1)} mJ`);
@@ -189,7 +194,15 @@ wss.on('connection', (ws, req) => {
       if (me) { // second hello on the same socket: detach from the previous player
         me.conns = Math.max(0, (me.conns || 1) - 1);
         if (me.conns === 0) me.online = false;
+        me = null;
       }
+      if (m.watch === true) { // the booth: no player record, not counted; still gets state, steps and clock
+        ws.watch = true;
+        send(ws, { t: 'welcome', watch: true, seed, clock, now: Date.now(), people });
+        console.log(`${new Date().toLocaleTimeString()} watch from ${ip}  online=${onlineCount()}`);
+        return;
+      }
+      ws.watch = false;
       const known = typeof m.pid === 'string' && players.get(m.pid);
       if (known) {
         me = known;
@@ -228,7 +241,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    if (!me) return;
+    if (!me) return; // watchers and sockets that never said hello: pos, step and name are ignored
     me.lastSeen = Date.now();
     if (m.t === 'pos') {
       me.x = num(m.x, me.x);
@@ -247,7 +260,7 @@ wss.on('connection', (ws, req) => {
   });
 
   ws.on('close', () => {
-    if (!me) return;
+    if (!me) { if (ws.watch) console.log(`${new Date().toLocaleTimeString()} unwatch ${ip}`); return; }
     me.conns = Math.max(0, (me.conns || 1) - 1);
     if (me.conns === 0) me.online = false;
     me.lastSeen = Date.now();

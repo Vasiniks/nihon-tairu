@@ -1,5 +1,6 @@
-// nihon-tairu city sim: one block of Spadina's west sidewalk at Dundas, paved with StepTiles.
-// Pure logic, no DOM: every browser computes the same street from the same seed and clock.
+// nihon-tairu city sim: one block of Spadina's west sidewalk at Dundas, concrete with StepTile
+// patches at the chokepoints. Pure logic, no DOM: every browser computes the same street from the
+// same seed and clock.
 //
 // Coordinates are metres. x runs along Spadina (0 to L), y runs across it: shops at negative y,
 // the sidewalk from 0 to 6.5, then the curb, bike lane, two traffic lanes and the streetcar median.
@@ -7,8 +8,11 @@
 // time of day: how busy the street is and when it gets dark.
 
 export const L = 140;
-export const STRIDE = 0.7;            // metres per footstep
-export const FOOT = 0.13;             // each foot lands this far left or right of the walking line
+export const STRIDE = 0.7;            // metres per footstep (the player; each bot trip has t.stride)
+export const FOOT = 0.13;             // each foot lands this far left or right of the walking line (bots: t.foot)
+export const CURB_CAP = 1.45;         // bots' walking line stays this close to the curb at most, so the
+                                      // outer foot (0.16 + 0.05 jitter) clears the tree pits at y 4.95
+const TAU = Math.PI * 2;
 export const HEX = 0.5;               // tile size across the flats (street-scale StepTile)
 export const HR = HEX / Math.sqrt(3); // centre to corner
 export const EPOCH = 170;             // real seconds per bot trip window
@@ -68,7 +72,14 @@ export function buildWorld() {
     zebraSpadina: R(98.6, 6.8, 5, 9.5),
     tracks: [19.4, 21.5],
   };
-  W.tiled = [...W.sidewalk, ...W.dundasWalks];
+  // StepTiles only where every pedestrian has to step (DESIGN.md §Tiles); the rest is concrete.
+  // The two mid-block patches are added below, once the door weights are known.
+  W.tiled = [
+    R(71, 1.2, 9, 4.4),                       // west corner landing, where the Dundas crosswalk lands
+    R(98, 1.2, 8, 5.3),                       // east corner landing plus the Spadina crosswalk landing
+    R(75.4, -5, 3.2, 5), R(99.4, -5, 3.2, 5), // the first 5 m of each Dundas sidewalk
+    R(110, 16.8, 22, 1.3),                    // 510 boarding zone, short of the tactile edge
+  ];
 
   // shops along the frontage, with doors onto the sidewalk
   const shops = [];
@@ -79,37 +90,54 @@ export function buildWorld() {
     let x = x0;
     while (x < x1 - 3) {
       const w = Math.min(x1 - x, 5 + hash(77, k) * 4.5);
+      // no two neighbours share a trade
+      let si = Math.floor(hash(79, k) * SIGNS.length);
+      if (shops.length && shops[shops.length - 1].sign === SIGNS[si]) si = (si + 1) % SIGNS.length;
       shops.push({ x, w, depth: 9 + hash(78, k) * 5, roof: hash(80, k), awning: hash(81, k) < 0.72 ? Math.floor(hash(82, k) * 4) : -1,
-        door: x + w * (0.3 + hash(83, k) * 0.4), sign: SIGNS[Math.floor(hash(79, k) * SIGNS.length)], k });
+        door: x + w * (0.3 + hash(83, k) * 0.4), sign: SIGNS[si], k });
       x += w; k++;
     }
   }
   W.shops = shops;
   W.trees = []; for (let x = 6; x < L; x += 11) if (x < 70 || x > 108) W.trees.push({ x, y: 5.55, r: 1.8 + hash(90, x) * 0.6 });
+  W.pits = W.trees.map(t => R(t.x - 0.7, t.y - 0.6, 1.4, 1.2));
   W.lamps = []; for (let x = 1; x < L; x += 22) if (x < 72 || x > 106) W.lamps.push({ x, y: 6.15 });
 
   // ---- walking graph ------------------------------------------------------------------------
+  // Edge w is the walkable width. sh points from the route line toward the shops (window shoppers
+  // drift that way); curb marks Spadina sidewalk legs, where bots keep off the tree pits.
   const nodes = [], edges = [];
   const node = (x, y, kind, w = 0) => { nodes.push({ id: nodes.length, x, y, kind, w }); return nodes.length - 1; };
-  const edge = (a, b, w) => { const A = nodes[a], B = nodes[b]; edges.push({ id: edges.length, a, b, w, len: Math.abs(B.x - A.x) + Math.abs(B.y - A.y) }); };
-  const SY = 3.25;
+  const edge = (a, b, w, o) => { const A = nodes[a], B = nodes[b]; edges.push({ id: edges.length, a, b, w, len: Math.abs(B.x - A.x) + Math.abs(B.y - A.y), ...o }); };
+  const SY = 3.25, SIDE = { sh: [0, -1], curb: true };
   const gW = node(-7, SY, 'gate', 5), gE = node(L + 7, SY, 'gate', 5);
   const C1 = node(77, SY, 'corner'), C2 = node(101, SY, 'corner');
   const U1 = node(77, Y0 - 1, 'gate', 2.5), U2 = node(101, Y0 - 1, 'gate', 2.5);
   const M = node(101, 17.5, 'landing'), P1 = node(113, 17.5, 'stop', 1.6), P2 = node(129, 17.5, 'stop', 1.6);
+  // Food draws more people than a barber; a door's weight is how often trips start or end there.
+  const BUSY = { Bakery: 1, Produce: 1, Dumplings: 0.9, Seafood: 0.85, Noodles: 0.8, Tea: 0.6, Pharmacy: 0.6,
+    Herbs: 0.5, Books: 0.4, Florist: 0.4, Kitchenware: 0.35, Barber: 0.3 };
   const west = [gW], east = [C2];
   for (const s of shops) {
     const side = s.door < 72 ? west : s.door > 106 ? east : null;
     if (!side) continue;
-    const sn = node(s.door, SY, 'walk'), d = node(s.door, 0.35, 'door', 0.45);
+    const sn = node(s.door, SY, 'walk'), d = node(s.door, 0.35, 'door', BUSY[s.sign[0]] * (0.7 + 0.6 * hash(84, s.k)));
     edge(sn, d, 1.4); side.push(sn);
   }
   west.push(C1); east.push(gE);
   const byX = (a, b) => nodes[a].x - nodes[b].x;
   west.sort(byX); east.sort(byX);
-  for (let i = 0; i + 1 < west.length; i++) edge(west[i], west[i + 1], 6.5);
-  for (let i = 0; i + 1 < east.length; i++) edge(east[i], east[i + 1], 6.5);
-  edge(C1, C2, 4.9); edge(C1, U1, 6); edge(C2, U2, 6); edge(C2, M, 5); edge(M, P1, 1.6); edge(P1, P2, 1.6);
+  for (let i = 0; i + 1 < west.length; i++) edge(west[i], west[i + 1], 6.5, SIDE);
+  for (let i = 0; i + 1 < east.length; i++) edge(east[i], east[i + 1], 6.5, SIDE);
+  edge(C1, C2, 4.9); edge(C1, U1, 6, { sh: [-1, 0] }); edge(C2, U2, 6, { sh: [1, 0] });
+  edge(C2, M, 5); edge(M, P1, 1.6); edge(P1, P2, 1.6);
+
+  // mid-block patches: 9 m centred on the busiest door of each block, clear of the corner patches
+  for (const [lo, hi] of [[-6, 69], [108, L + 6]]) {
+    let best = null;
+    for (const N of nodes) if (N.kind === 'door' && N.x - 4.5 >= lo && N.x + 4.5 <= hi && (!best || N.w > best.w)) best = N;
+    if (best) W.tiled.push(R(best.x - 4.5, 1.9, 9, 2.7));
+  }
 
   const n = nodes.length, adj = nodes.map(() => []);
   for (const e of edges) { adj[e.a].push([e.b, e.id]); adj[e.b].push([e.a, e.id]); }
@@ -124,17 +152,23 @@ export function buildWorld() {
       for (const [v, eid] of adj[u]) { const nd = best + edges[eid].len; if (nd < d[v] - 1e-9) { d[v] = nd; p[v] = u; } }
     }
   }
-  const cand = nodes.filter(N => N.w > 0), wsum = cand.reduce((s, N) => s + N.w, 0);
+  // weighted node pickers: r in [0, 1) -> node id
+  const picker = list => {
+    const sum = list.reduce((s, N) => s + N.w, 0);
+    return r => { let t = r * sum; for (const N of list) { t -= N.w; if (t <= 0) return N.id; } return list[list.length - 1].id; };
+  };
   Object.assign(W, {
     nodes, edges, adj, n, dist, prev,
     edgeBetween: (a, b) => edges[adj[a].find(([v]) => v === b)[1]],
-    pick: r => { let t = r * wsum; for (const N of cand) { t -= N.w; if (t <= 0) return N.id; } return cand[cand.length - 1].id; },
+    pick: picker(nodes.filter(N => N.w > 0)),
+    pickEnd: picker(nodes.filter(N => N.kind === 'gate' || N.kind === 'stop')), // off the map or the 510
+    pickDoor: picker(nodes.filter(N => N.kind === 'door')),
   });
   return W;
 }
 
 export const inRect = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-export const onTiles = (W, x, y) => W.tiled.some(r => inRect(r, x, y));
+export const onTiles = (W, x, y) => W.tiled.some(r => inRect(r, x, y)) && !(W.pits || []).some(r => inRect(r, x, y));
 
 // ---- paths ----------------------------------------------------------------------------------
 export function makePath(W, from, to) {
@@ -142,9 +176,9 @@ export function makePath(W, from, to) {
   for (let v = to; v !== -1; v = W.prev[from * W.n + v]) { ids.push(v); if (v === from) break; }
   ids.reverse();
   if (ids[0] !== from) return null;
-  const pts = ids.map(i => W.nodes[i]), cum = [0], ws = [0];
-  for (let i = 1; i < ids.length; i++) { const e = W.edgeBetween(ids[i - 1], ids[i]); cum.push(cum[i - 1] + e.len); ws.push(e.w); }
-  return { ids, pts, cum, ws, len: cum[cum.length - 1] };
+  const pts = ids.map(i => W.nodes[i]), cum = [0], ws = [0], es = [null];
+  for (let i = 1; i < ids.length; i++) { const e = W.edgeBetween(ids[i - 1], ids[i]); cum.push(cum[i - 1] + e.len); ws.push(e.w); es.push(e); }
+  return { ids, pts, cum, ws, es, len: cum[cum.length - 1] };
 }
 // Point at distance s along a path, shifted `lane` metres to the walker's right (clamped to the
 // width of that stretch). Returns [x, y, dirX, dirY].
@@ -185,6 +219,10 @@ export function cars(t, act, fn) {
 
 // ---- bots ----------------------------------------------------------------------------------
 // Bot slot i in epoch e walks at most one trip, chosen by hash(seed, i, e). Times are real seconds.
+// Every per-trip and per-step value comes from hash(seed, i, e, n), so all browsers agree:
+//   n: 1 active, 2 speed, 3 trip kind, 4 direction, 5 stride, 6 foot, 11 start, 12 lane, 13 phase,
+//      14 coat, 15 streetcar wait, 16 size, 17 shop offset, 18-20 wander, 30+ origin, 40+ destination;
+//      per step: 1000+k energy, 2000+k and 3000+k jitter.
 export class Bots {
   constructor(W, seed, simAt) { this.W = W; this.seed = seed | 0; this.simAt = simAt; this.trips = new Map(); this.paths = new Map(); }
   clear() { this.trips.clear(); }
@@ -192,35 +230,76 @@ export class Bots {
   trip(i, e) {
     const key = e * 256 + i;
     if (this.trips.has(key)) return this.trips.get(key);
-    const W = this.W, sd = this.seed, t0 = e * EPOCH;
+    const W = this.W, t0 = e * EPOCH, h = n => hash(this.seed, i, e, n);
     let trip = null;
-    if (hash(sd, i, e, 1) < activity(this.simAt(t0 + EPOCH / 2)) * 0.95) {
-      const v = 1.15 + hash(sd, i, e, 2) * 0.5;
-      const from = W.pick(hash(sd, i, e, 3));
-      for (let k = 0; k < 6 && !trip; k++) {
-        const to = W.pick(hash(sd, i, e, 4 + k));
+    if (h(1) < activity(this.simAt(t0 + EPOCH / 2)) * 0.95) {
+      const rv = h(2), v = 1 + rv * 0.7;
+      // a third walk through (map edge or 510 to another), a third run an errand at one shop,
+      // a third hop between two nearby shops
+      const kind = h(3), hop = kind >= 0.67;
+      for (let k = 0; k < 8 && !trip; k++) {
+        let from, to;
+        if (kind < 0.33) { from = W.pickEnd(h(30 + k)); to = W.pickEnd(h(40 + k)); }
+        else if (!hop) { const d = W.pickDoor(h(30 + k)), g = W.pickEnd(h(40 + k)); [from, to] = h(4) < 0.5 ? [d, g] : [g, d]; }
+        else { from = W.pickDoor(h(30 + k)); to = W.pickDoor(h(40 + k)); }
         const d = W.dist[from * W.n + to];
-        if (to === from || d < 14 || d / v > EPOCH - 4) continue;
+        const stops = W.nodes[from].kind === 'stop' && W.nodes[to].kind === 'stop'; // not a walk anyone takes
+        if (to === from || stops || d < 8 || d / v > EPOCH - 4 || (hop && d > 45)) continue;
         const path = this.path(from, to), dur = path.len / v;
-        let start = t0 + hash(sd, i, e, 11) * (EPOCH - dur);
-        if (W.nodes[from].kind === 'stop') start = Math.max(t0, Math.floor(start / CAR_CYCLE) * CAR_CYCLE + 15 + hash(sd, i, e, 15) * 10);
-        const r = hash(sd, i, e, 12);
+        let start = t0 + h(11) * (EPOCH - dur);
+        if (W.nodes[from].kind === 'stop') start = Math.max(t0, Math.floor(start / CAR_CYCLE) * CAR_CYCLE + 15 + h(15) * 10);
+        // 70% walk anywhere within ±1.3 m of the route line; 30% window-shop 1.4-2.1 m toward the shops
+        const rl = h(12), shop = rl < 0.7 ? 0 : 1.4 + h(17) * 0.7;
         trip = { i, e, from, to, path, v, start, end: start + dur,
-          lane: r < 0.85 ? 0.4 + r * 2.4 : -(r - 0.85) * 10, // most people keep right
-          phase: hash(sd, i, e, 13), coat: hash(sd, i, e, 14), size: 0.9 + hash(sd, i, e, 16) * 0.22 };
+          lane: shop ? -shop : (rl / 0.7 * 2 - 1) * 1.3, shop,  // lane: metres to the walker's right
+          wl: 7 + 9 * h(18), p1: h(19) * TAU, p2: h(20) * TAU,    // wander
+          stride: 0.62 + 0.18 * (0.6 * rv + 0.4 * h(5)),           // faster walkers take longer strides
+          foot: 0.10 + 0.06 * h(6),
+          phase: h(13), coat: h(14), size: 0.9 + h(16) * 0.22 };
       }
     }
     this.trips.set(key, trip);
     return trip;
   }
   prune(t) { const e = Math.floor(t / EPOCH); for (const k of this.trips.keys()) if (Math.floor(k / 256) < e - 2) this.trips.delete(k); }
+  // Leg i of trip t at path distance s (extrapolated past the leg's ends), w metres of wander added.
+  leg(t, i, s, w) {
+    const { pts, cum, ws, es } = t.path, A = pts[i - 1], B = pts[i], len = cum[i] - cum[i - 1] || 1;
+    const dx = (B.x - A.x) / len, dy = (B.y - A.y) / len, e = es[i], lim = Math.max(0, ws[i] / 2 - 0.35);
+    // the right-hand normal is (-dy, dx); a shopper's lane is whatever puts them t.shop toward e.sh
+    let l = (t.shop && e.sh ? t.shop * (e.sh[1] * dx - e.sh[0] * dy) : t.lane) + w;
+    l = Math.max(-lim, Math.min(lim, l));
+    if (e.curb && dx) l = dx > 0 ? Math.min(l, CURB_CAP / dx) : Math.max(l, CURB_CAP / dx); // y offset dx*l <= cap
+    const u = s - cum[i - 1];
+    return [A.x + dx * u - dy * l, A.y + dy * u + dx * l, dx, dy];
+  }
+  // Where trip t is at path distance s: [x, y, dirX, dirY], wander applied. Within 1.2 m of a turn
+  // the two legs are blended (C1-smooth), so nobody jumps across a corner when the lane changes.
+  pos(t, s) {
+    const { cum, len } = t.path, n = cum.length - 1;
+    s = Math.max(0, Math.min(len, s));
+    let i = 1;
+    while (i < n && cum[i] < s) i++;
+    const w = 0.35 * Math.sin(s / t.wl + t.p1) + 0.12 * Math.sin(s / 2.3 + t.p2), a = this.leg(t, i, s, w);
+    const rad = k => Math.min(1.2, (cum[k] - cum[k - 1]) / 2, (cum[k + 1] - cum[k]) / 2);
+    let j = 0, d = 0, R = 0;
+    if (i < n && (d = cum[i] - s) < (R = rad(i))) j = i + 1;
+    else if (i > 1 && (d = s - cum[i - 1]) < (R = rad(i - 1))) j = i - 1;
+    if (!j) return a;
+    const b = this.leg(t, j, s, w), u = 0.5 * (1 - d / R) ** 2;
+    const dx = a[2] + (b[2] - a[2]) * u, dy = a[3] + (b[3] - a[3]) * u, m = Math.hypot(dx, dy) || 1;
+    return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, dx / m, dy / m];
+  }
   // Footsteps of trip t with path distance in (sa, sb] that land on tiles: fn(x, y, mj, k, s).
+  // Feet sit t.foot either side of pos(), every t.stride metres, with ±0.05 m of jitter.
   steps(t, sa, sb, fn) {
-    for (let k = Math.floor(sa / STRIDE - t.phase); (k + t.phase) * STRIDE <= sb; k++) {
-      const s = (k + t.phase) * STRIDE;
+    const st = t.stride, sd = this.seed;
+    for (let k = Math.floor(sa / st - t.phase); (k + t.phase) * st <= sb; k++) {
+      const s = (k + t.phase) * st;
       if (s <= sa) continue;
-      const [x, y] = pointAt(t.path, s, t.lane + (k & 1 ? FOOT : -FOOT));
-      if (onTiles(this.W, x, y)) fn(x, y, stepMJ(hash(this.seed, t.i, t.e, 1000 + k)), k, s);
+      const [x, y, dx, dy] = this.pos(t, s), o = k & 1 ? t.foot : -t.foot;
+      const fx = x - dy * o + (hash(sd, t.i, t.e, 2000 + k) - 0.5) * 0.1, fy = y + dx * o + (hash(sd, t.i, t.e, 3000 + k) - 0.5) * 0.1;
+      if (onTiles(this.W, fx, fy)) fn(fx, fy, stepMJ(hash(sd, t.i, t.e, 1000 + k)), k, s);
     }
   }
   // Tile steps of every bot between real times a and b (seconds), to catch up when a page opens.

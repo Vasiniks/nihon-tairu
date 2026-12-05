@@ -1,13 +1,17 @@
-// nihon-tairu city sim: the close-up street, people, tiles, and the link to the server.
+// 日本のタイル街: the close-up street at dusk, people, tiles, and the link to the server.
 import * as S from './sim.js';
 
 const $ = s => document.querySelector(s);
 const qs = new URLSearchParams(location.search);
 const SCREEN = qs.has('screen'), HOST = SCREEN || qs.has('host');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const WIDE = matchMedia('(min-width: 901px)');
 if (SCREEN) document.body.classList.add('screen');
 const W = S.buildWorld();
 const TAU = Math.PI * 2;
+const PITS = W.pits || W.trees.map(t => ({ x: t.x - 0.7, y: t.y - 0.6, w: 1.4, h: 1.2 }));
+const PATCHES = W.tiled || [];
+const CONCRETE = [...W.sidewalk, ...W.dundasWalks];
 
 // ---- clock: walkers move in real (server) time; the sim clock sets the time of day ------------
 let clock = { simAnchor: 7.5 * 3600, realAnchor: Date.now(), speed: S.SPEED_DEFAULT }, offset = 0;
@@ -15,11 +19,11 @@ const nowMs = () => Date.now() + offset;
 const simAt = sec => clock.simAnchor + (sec * 1000 - clock.realAnchor) / 1000 * clock.speed;
 const realOfSim = sim => clock.realAnchor / 1000 + (sim - clock.simAnchor) / clock.speed;
 const hourOf = t => (((t % S.DAY) + S.DAY) % S.DAY) / 3600;
+const nightness = h => h < 5 ? 1 : h < 7 ? 1 - (h - 5) / 2 : h < 18.5 ? 0 : h < 20.5 ? (h - 18.5) / 2 : 1;
 let seed = 20261205, bots = new S.Bots(W, seed, simAt);
 
 // ---- totals ----------------------------------------------------------------------------------
-const T = { bot: { steps: 0, mj: 0 }, people: { steps: 0, mj: 0 }, me: { steps: 0, mj: 0, shared: 0 },
-  hourBot: new Array(24).fill(0), hourPeople: new Array(24).fill(0), day: null, last: null };
+const T = { bot: { steps: 0, mj: 0 }, people: { steps: 0, mj: 0 }, me: { steps: 0, mj: 0, shared: 0 }, day: null, last: null };
 let online = false;
 const recent = [];
 const addPower = (ms, mj) => recent.push([ms, mj]);
@@ -27,15 +31,16 @@ function powerW(ms) { while (recent.length && recent[0][0] < ms - 4000) recent.s
 function setClock(c) { clock = c; bots.clear(); T.last = null; markSpeed(); }
 function catchUp(tr) {
   T.day = Math.floor(simAt(tr) / S.DAY);
-  const a = Math.max(realOfSim(T.day * S.DAY), tr - 1800), ph = new Array(24).fill(0);
-  T.bot = bots.totals(a, tr, ph); T.hourBot = ph; T.last = tr;
+  T.bot = bots.totals(Math.max(realOfSim(T.day * S.DAY), tr - 1800), tr); T.last = tr;
 }
 
 // ---- tiles -----------------------------------------------------------------------------------
-const lit = new Map(), lastPress = new Map(), heat = new Map();
-function press(q, r, color, by, ms) {
-  const k = q + ',' + r;
-  lit.set(k, { t: ms, color }); lastPress.set(k, { t: ms, by }); heat.set(k, (heat.get(k) || 0) + 1);
+// lit: tiles pressed by walkers (amber) and other players (white); mine: your own trail
+const lit = new Map(), mine = new Map(), lastPress = new Map(), heat = new Map(), rings = [], pops = [];
+function bump(k, x, y) { const h = heat.get(k); if (h) h.n++; else heat.set(k, { n: 1, x, y }); }
+function press(q, r, kind, by, ms) {
+  const k = q + ',' + r, [x, y] = S.hexCenter(q, r);
+  lit.set(k, { t: ms, kind, x, y }); lastPress.set(k, { t: ms, by }); bump(k, x, y);
 }
 function advance(ms) {
   const tr = ms / 1000;
@@ -44,10 +49,9 @@ function advance(ms) {
   for (let ep = e - 1; ep <= e; ep++) for (let i = 0; i < S.BOT_MAX; i++) {
     const t = bots.trip(i, ep);
     if (!t || t.end <= T.last || t.start >= tr) continue;
-    bots.steps(t, Math.max(0, (T.last - t.start) * t.v), Math.min(t.path.len, (tr - t.start) * t.v), (x, y, mj, k, s) => {
+    bots.steps(t, Math.max(0, (T.last - t.start) * t.v), Math.min(t.path.len, (tr - t.start) * t.v), (x, y, mj) => {
       T.bot.steps++; T.bot.mj += mj;
-      T.hourBot[Math.floor(hourOf(simAt(t.start + s / t.v)))] += mj;
-      const [q, r] = S.hexAt(x, y); press(q, r, null, 'b', ms); addPower(ms, mj);
+      const [q, r] = S.hexAt(x, y); press(q, r, 'b', 'b', ms); addPower(ms, mj);
     });
   }
   T.last = tr;
@@ -55,11 +59,13 @@ function advance(ms) {
 }
 
 // ---- me --------------------------------------------------------------------------------------
-const me = { id: localStorage.getItem('nt-city-pid'), name: localStorage.getItem('nt-city-name') || '', color: '#C73E2B',
-  x: 22 + Math.random() * 40, y: 1.4 + Math.random() * 3.6, hx: 1, hy: 0, route: [], acc: 0, foot: 0, keys: new Set(), moved: false, sent: 0 };
+const me = { id: localStorage.getItem('nt-city-pid'), name: localStorage.getItem('nt-city-name') || '',
+  x: 60 + Math.random() * 10, y: 1.5 + Math.random() * 2.8, hx: 1, hy: 0, route: [], acc: 0, foot: 0, walk: 0,
+  keys: new Set(), moved: false, sent: 0, tapped: false };
 const WALK = 2.2; // m/s, a brisk walk
-const WALKABLE = [...W.sidewalk, ...W.dundasWalks, W.zebraDundas, W.zebraSpadina, W.platform, { x: 98.6, y: 16.2, w: 7, h: 2.4 }];
-const walkable = (x, y) => WALKABLE.some(r => S.inRect(r, x, y));
+const WALKABLE = [...CONCRETE, W.zebraDundas, W.zebraSpadina, W.platform, { x: 98.6, y: 16.2, w: 7, h: 2.4 }];
+const inPit = (x, y) => PITS.some(r => S.inRect(r, x, y));
+const walkable = (x, y) => !inPit(x, y) && WALKABLE.some(r => S.inRect(r, x, y));
 function lineWalkable(x0, y0, x1, y1) {
   const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.4);
   for (let i = 1; i <= n; i++) if (!walkable(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
@@ -73,16 +79,24 @@ function nearestWalkable(x, y) {
   }
   return best;
 }
+// a target inside a tree pit moves to the nearest side of the pit you can stand on
+function offPit([x, y]) {
+  const r = PITS.find(p => S.inRect(p, x, y)); if (!r) return [x, y];
+  const c = [[x - r.x, r.x - 0.2, y], [r.x + r.w - x, r.x + r.w + 0.2, y], [y - r.y, x, r.y - 0.2], [r.y + r.h - y, x, r.y + r.h + 0.2]]
+    .filter(([, px, py]) => walkable(px, py)).sort((a, b) => a[0] - b[0])[0];
+  return c ? [c[1], c[2]] : [me.x, me.y];
+}
 function nearestNode(x, y) {
   let best = 0, bd = Infinity;
   for (const n of W.nodes) { const d = Math.hypot(n.x - x, n.y - y); if (d < bd && (d < 1 || lineWalkable(x, y, n.x, n.y))) { bd = d; best = n.id; } }
   return best;
 }
 function routeTo(tx, ty) {
-  const t = walkable(tx, ty) ? [tx, ty] : nearestWalkable(tx, ty);
+  if (SCREEN) return;
+  const t = offPit(walkable(tx, ty) ? [tx, ty] : nearestWalkable(tx, ty));
   if (lineWalkable(me.x, me.y, t[0], t[1])) me.route = [t];
   else { const p = S.makePath(W, nearestNode(me.x, me.y), nearestNode(t[0], t[1])); me.route = p ? [...p.pts.map(n => [n.x, n.y]), t] : [t]; }
-  hideHint();
+  me.tapped = true; hideHint();
 }
 function moveMe(dt, ms) {
   let dx = 0, dy = 0;
@@ -105,6 +119,7 @@ function moveMe(dt, ms) {
       if (d <= step + 1e-6) me.route.shift();
     }
   }
+  me.walk += ((moved > 1e-6 ? 1 : 0) - me.walk) * Math.min(1, dt * 10);
   if (moved < 1e-6) return;
   const h = Math.hypot(mx, my); if (h > 1e-6) { me.hx = mx / h; me.hy = my / h; }
   me.moved = true; me.acc += moved;
@@ -116,13 +131,16 @@ function moveMe(dt, ms) {
 }
 function myStep(ms, fx, fy) {
   if (!S.onTiles(W, fx, fy)) return;
-  const [q, r] = S.hexAt(fx, fy), k = q + ',' + r, prev = lastPress.get(k);
+  const [q, r] = S.hexAt(fx, fy), k = q + ',' + r, prev = lastPress.get(k), [x, y] = S.hexCenter(q, r);
   // someone else pressed this exact tile a moment ago: it's already down, so it counts once
-  if (prev && prev.by !== 'me' && ms - prev.t < S.LOCKOUT_MS) { T.me.shared++; lit.set(k, { t: ms, color: '#8A93A6' }); return; }
+  if (prev && prev.by !== 'me' && ms - prev.t < S.LOCKOUT_MS) { T.me.shared++; rings.push({ x, y, t: ms, shared: true }); return; }
   const mj = S.stepMJ(Math.random());
-  T.me.steps++; T.me.mj += mj; press(q, r, me.color, 'me', ms);
+  T.me.steps++; T.me.mj += mj;
+  mine.set(k, { t: ms, x, y }); lastPress.set(k, { t: ms, by: 'me' }); bump(k, x, y);
+  rings.push({ x, y, t: ms }); pops.push({ x, y, t: ms, txt: `+${Math.round(mj)} mJ` });
+  if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(6);
   if (online) send({ t: 'step', cell: k, mj: Math.round(mj * 10) / 10 });
-  else { T.people.steps++; T.people.mj += mj; T.hourPeople[Math.floor(hourOf(simAt(ms / 1000)))] += mj; addPower(ms, mj); }
+  else { T.people.steps++; T.people.mj += mj; addPower(ms, mj); }
 }
 
 // ---- network ---------------------------------------------------------------------------------
@@ -132,7 +150,11 @@ function connect() {
   if (qs.has('solo') || location.protocol === 'file:') return;
   const url = qs.get('relay') || (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
   try { ws = new WebSocket(url); } catch { return; }
-  ws.onopen = () => { send({ t: 'hello', name: me.name, color: '', pid: me.id }); clearInterval(pingTimer); ping(); pingTimer = setInterval(ping, 5000); };
+  ws.onopen = () => {
+    // the booth only watches: the server adds no player for it and doesn't count it
+    send(SCREEN ? { t: 'hello', watch: true } : { t: 'hello', name: me.name, color: '', pid: me.id });
+    clearInterval(pingTimer); ping(); pingTimer = setInterval(ping, 5000);
+  };
   ws.onmessage = ev => { try { handle(JSON.parse(ev.data)); } catch (err) { console.warn(err); } };
   ws.onclose = () => { online = false; setTimeout(connect, 3000); };
 }
@@ -140,57 +162,61 @@ const ping = () => send({ t: 'ping', c: Date.now() });
 function handle(m) {
   const ms = nowMs();
   if (m.t === 'welcome') {
-    online = true; me.id = m.id; localStorage.setItem('nt-city-pid', m.id);
-    me.name = m.name; me.color = m.color; syncMe();
+    online = true;
+    if (!SCREEN && m.id) { me.id = m.id; localStorage.setItem('nt-city-pid', m.id); me.name = m.name ?? me.name; syncMe(); }
     if (m.seed !== seed) { seed = m.seed; bots = new S.Bots(W, seed, simAt); }
     offset = m.now - Date.now(); setClock(m.clock);
-    if (typeof m.steps === 'number') { T.me.steps = m.steps; T.me.mj = m.mj || 0; }
+    if (!SCREEN && typeof m.steps === 'number') { T.me.steps = m.steps; T.me.mj = m.mj || 0; }
     lastPeopleMJ = null;
   } else if (m.t === 'pong') {
     const rtt = Date.now() - m.c, off = m.now - (m.c + rtt / 2);
     offset = Math.abs(off - offset) > 2000 ? off : offset * 0.7 + off * 0.3;
   } else if (m.t === 'clock') setClock(m.clock);
   else if (m.t === 'reset') {
-    T.me = { steps: 0, mj: 0, shared: 0 }; T.people = { steps: 0, mj: 0 }; T.hourPeople.fill(0);
-    lit.clear(); lastPress.clear(); heat.clear(); lastPeopleMJ = null; setClock(m.clock);
+    T.me = { steps: 0, mj: 0, shared: 0 }; T.people = { steps: 0, mj: 0 };
+    lit.clear(); mine.clear(); lastPress.clear(); heat.clear(); rings.length = 0; pops.length = 0; lastPeopleMJ = null; setClock(m.clock);
   } else if (m.t === 'state') {
     onlineCount = m.online;
-    if (lastPeopleMJ != null && m.people.mj > lastPeopleMJ) {
-      const d = m.people.mj - lastPeopleMJ;
-      T.hourPeople[Math.floor(hourOf(simAt(ms / 1000)))] += d; addPower(ms, d);
-    }
+    if (lastPeopleMJ != null && m.people.mj > lastPeopleMJ) addPower(ms, m.people.mj - lastPeopleMJ);
     lastPeopleMJ = m.people.mj; T.people = m.people; board = m.board;
     const seen = new Set();
-    for (const [id, name, color, x, y] of m.players) {
+    for (const [id, name, , x, y] of m.players) {
       if (id === me.id) continue;
       seen.add(id);
       const o = others.get(id);
-      if (o) { const h = Math.hypot(x - o.tx, y - o.ty); if (h > 0.02) { o.hx = (x - o.tx) / h; o.hy = (y - o.ty) / h; } o.tx = x; o.ty = y; o.name = name; o.color = color; }
-      else others.set(id, { id, name, color, x, y, tx: x, ty: y, hx: 1, hy: 0 });
+      if (o) { const h = Math.hypot(x - o.tx, y - o.ty); if (h > 0.02) { o.hx = (x - o.tx) / h; o.hy = (y - o.ty) / h; } o.tx = x; o.ty = y; o.name = name; }
+      else others.set(id, { id, name, x, y, tx: x, ty: y, hx: 1, hy: 0, dist: 0, walk: 0 });
     }
     for (const id of others.keys()) if (!seen.has(id)) others.delete(id);
   } else if (m.t === 'steps') {
-    for (const [key, color, id] of m.list) { if (id === me.id) continue; const [q, r] = key.split(',').map(Number); if (Number.isFinite(q) && Number.isFinite(r)) press(q, r, color, id, ms); }
+    for (const [key, , id] of m.list) { if (id === me.id) continue; const [q, r] = key.split(',').map(Number); if (Number.isFinite(q) && Number.isFinite(r)) press(q, r, 'o', id, ms); }
   }
 }
 
 // ---- camera ----------------------------------------------------------------------------------
-// Landscape: the street runs left to right. Portrait phones: it runs top to bottom.
-const cv = $('#map'), ctx = cv.getContext('2d');
-let DPR = 1, CW = 0, CH = 0, SB = 0;
-const cam = { x: 40, y: 2.8, s: 50, s0: 50, rot: false, follow: false, ready: false };
-const cx0 = () => (CW - SB) / 2;
+// Landscape: the street runs left to right. Portrait phones: it runs top to bottom, shops on the right.
+const cv = $('#map'), ctx = cv.getContext('2d'), panelEl = $('#panel');
+let DPR = 1, CW = 0, CH = 0, SB = 0, PB = 0, PHONE = false;
+const cam = { x: 65, y: 5.2, s: 50, s0: 50, rot: false, follow: !SCREEN, ready: false };
+// the map's visible centre: left of the docked panel on laptops, above the sheet's peek on phones
+const cx0 = () => (CW - SB) / 2, cy0 = () => (CH - PB) / 2;
+const aimY = () => me.y + (PHONE ? 1.5 : 2.4);
 function resize() {
   DPR = Math.min(2, devicePixelRatio || 1);
-  CW = innerWidth; CH = innerHeight;
-  SB = matchMedia('(min-width: 901px)').matches ? $('#kiroku').offsetWidth : 0;
+  CW = innerWidth; CH = innerHeight; PHONE = !WIDE.matches;
+  SB = !PHONE && panelEl ? panelEl.offsetWidth : 0;
+  if (!PHONE) PB = 0;
+  else if (panelEl && !panelEl.classList.contains('open')) { const p = CH - panelEl.getBoundingClientRect().top; PB = p > 40 && p < CH / 2 ? p : 104; }
+  else PB = PB || 104;
   cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR);
   cam.rot = CH > CW * 1.15;
-  cam.s0 = (cam.rot ? CW : CH) / 18; // about 15 m across the street: tiles are clearly visible
-  if (!cam.ready) { cam.s = cam.s0; cam.x = me.x; cam.y = 2.6; cam.ready = true; }
+  const z = cam.ready ? cam.s / cam.s0 : 1;
+  cam.s0 = SCREEN ? CH / 28 : cam.rot ? CW / 12 : Math.max(32, CH / 17);
+  cam.s = cam.s0 * z;
+  if (!cam.ready) { cam.x = SCREEN ? 88 : me.x; cam.y = SCREEN ? 8 : aimY(); cam.ready = true; }
   clampCam();
 }
-const halfAlong = () => (cam.rot ? CH : CW - SB) / 2 / cam.s, halfAcross = () => (cam.rot ? CW : CH) / 2 / cam.s;
+const halfAlong = () => (cam.rot ? CH - PB : CW - SB) / 2 / cam.s, halfAcross = () => (cam.rot ? CW - SB : CH - PB) / 2 / cam.s;
 function clampCam() {
   cam.s = Math.max(cam.s0 * 0.5, Math.min(cam.s0 * 2.6, cam.s));
   const ha = halfAlong(), hc = halfAcross();
@@ -198,12 +224,12 @@ function clampCam() {
   cam.y = hc * 2 > W.Y1 - W.Y0 ? (W.Y0 + W.Y1) / 2 : Math.max(W.Y0 + hc, Math.min(W.Y1 - hc, cam.y));
 }
 function applyCam() {
-  const s = cam.s * DPR, cx = cx0() * DPR, cy = CH / 2 * DPR;
+  const s = cam.s * DPR, cx = cx0() * DPR, cy = cy0() * DPR;
   if (cam.rot) ctx.setTransform(0, s, -s, 0, cx + s * cam.y, cy - s * cam.x);
   else ctx.setTransform(s, 0, 0, s, cx - s * cam.x, cy - s * cam.y);
 }
-const toScreen = (x, y) => cam.rot ? [cx0() - cam.s * (y - cam.y), CH / 2 + cam.s * (x - cam.x)] : [cx0() + cam.s * (x - cam.x), CH / 2 + cam.s * (y - cam.y)];
-const toWorld = (px, py) => cam.rot ? [cam.x + (py - CH / 2) / cam.s, cam.y - (px - cx0()) / cam.s] : [cam.x + (px - cx0()) / cam.s, cam.y + (py - CH / 2) / cam.s];
+const toScreen = (x, y) => cam.rot ? [cx0() - cam.s * (y - cam.y), cy0() + cam.s * (x - cam.x)] : [cx0() + cam.s * (x - cam.x), cy0() + cam.s * (y - cam.y)];
+const toWorld = (px, py) => cam.rot ? [cam.x + (py - cy0()) / cam.s, cam.y - (px - cx0()) / cam.s] : [cam.x + (px - cx0()) / cam.s, cam.y + (py - cy0()) / cam.s];
 function zoomAt(f, px, py) {
   const [wx, wy] = toWorld(px, py); cam.s *= f; clampCam();
   const [nx, ny] = toWorld(px, py); cam.x += wx - nx; cam.y += wy - ny; clampCam();
@@ -226,7 +252,9 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', e => {
   if (!pts.has(e.pointerId)) return;
   pts.delete(e.pointerId); if (pts.size < 2) pinch = null; cv.classList.remove('drag');
-  if (dragged <= 6 && pts.size === 0) { const [wx, wy] = toWorld(e.clientX, e.clientY); routeTo(wx, wy); }
+  if (dragged > 6 || pts.size) return;
+  if (sheetOpen()) { setSheet(false); return; } // a tap on the map only closes the sheet
+  const [wx, wy] = toWorld(e.clientX, e.clientY); routeTo(wx, wy);
 });
 cv.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = null; });
 cv.addEventListener('wheel', e => {
@@ -236,59 +264,339 @@ cv.addEventListener('wheel', e => {
 }, { passive: false });
 cv.addEventListener('pointerleave', () => { tip.style.opacity = 0; });
 const KEYS = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'd', s: 'd', S: 'd' };
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const k = KEYS[e.key]; if (k) { me.keys.add(k); e.preventDefault(); hideHint(); } });
+addEventListener('keydown', e => { if (SCREEN || e.target.tagName === 'INPUT') return; const k = KEYS[e.key]; if (k) { me.keys.add(k); e.preventDefault(); hideHint(); } });
 addEventListener('keyup', e => { const k = KEYS[e.key]; if (k) me.keys.delete(k); });
 addEventListener('blur', () => me.keys.clear());
 
-function setFollow(on) { cam.follow = on; $('#b-me').setAttribute('aria-pressed', on); }
-$('#b-me').onclick = () => setFollow(!cam.follow);
-$('#b-in').onclick = () => zoomAt(1.4, cx0(), CH / 2);
-$('#b-out').onclick = () => zoomAt(1 / 1.4, cx0(), CH / 2);
+function setFollow(on) { cam.follow = on && !SCREEN; $('#b-me')?.setAttribute('aria-pressed', cam.follow); }
+$('#b-me').onclick = () => setFollow(true);
+$('#b-in').onclick = () => zoomAt(1.4, cx0(), cy0());
+$('#b-out').onclick = () => zoomAt(1 / 1.4, cx0(), cy0());
 let heatOn = false;
 $('#b-heat').onclick = () => { heatOn = !heatOn; $('#b-heat').setAttribute('aria-pressed', heatOn); };
-$('#b-rec').onclick = () => { const open = !$('#kiroku').classList.contains('open'); $('#kiroku').classList.toggle('open', open); $('#b-rec').setAttribute('aria-pressed', open); };
+
+// phone sheet: the handle, the head row or the board (the strip that peeks out) toggle it
+const sheetOpen = () => PHONE && !!panelEl?.classList.contains('open');
+function setSheet(open) { if (!panelEl) return; panelEl.classList.toggle('open', open); $('#b-panel')?.setAttribute('aria-expanded', open); }
+panelEl?.addEventListener('click', e => {
+  if (!PHONE) return;
+  if (!e.target.closest('#b-panel') && (e.target.closest('input,button,a,select,textarea,label') || e.clientY - panelEl.getBoundingClientRect().top > PB)) return;
+  setSheet(!panelEl.classList.contains('open'));
+});
+
 let hintOn = true;
 function hideHint() { if (hintOn) { hintOn = false; const h = $('#hint'); if (h) { h.style.opacity = 0; setTimeout(() => h.remove(), 600); } } }
 const tip = $('#tip');
 function hover(px, py) {
   const [wx, wy] = toWorld(px, py);
   if (!S.onTiles(W, wx, wy)) { tip.style.opacity = 0; return; }
-  const [q, r] = S.hexAt(wx, wy), n = heat.get(q + ',' + r) || 0;
+  const [q, r] = S.hexAt(wx, wy), n = heat.get(q + ',' + r)?.n || 0;
   tip.innerHTML = `Tile ${q},${r}<br>${n} ${n === 1 ? 'press' : 'presses'} since you opened this`;
   tip.style.left = px + 14 + 'px'; tip.style.top = py + 14 + 'px'; tip.style.opacity = 1;
 }
 
-// ---- drawing ---------------------------------------------------------------------------------
+// ---- drawing: colours, patterns and pre-rendered sprites ---------------------------------------
 const C = {
-  ground: '#D6CEBD', road: '#A2A5AA', roadEdge: '#8E9197', paint: '#F2EFE6', yellow: '#E8B23A',
-  bike: '#A9B99D', curb: '#CDC6B6', median: '#BDB8AC', rail: '#6E6C67', tie: '#9C968A',
-  platform: '#DAD3C2', tenji: '#F0B416', tileFace: '#EEE9DD', grout: '#CFC5AF',
-  roofs: ['#CEC4B1', '#C4B9A4', '#D5CCBA', '#BDB29C', '#D1C2A8'], parapet: '#A69A83',
-  awnings: ['#C73E2B', '#2E4A7A', '#3F8F68', '#C98A2A'],
-  coats: ['#2F3A52', '#4A4F5C', '#6B6357', '#3E4A3F', '#5E4B47', '#7C7F86', '#283041', '#8A7F6E'],
-  cars: ['#EDEBE4', '#B9BCC0', '#2A2D33', '#2E4A7A', '#8F3B2B', '#D7D3C8'],
-  ink: '#1D2D4A',
+  beyond: '#151820', road: '#1C2028', paint: '#4C525D', zebra: '#4F5663', curb: '#545B68',
+  median: '#23272F', rail: '#555B66', tie: '#2E333C', platform: '#2E333D', tactile: '#8A6A1E',
+  slab: ['#2F343E', '#2E333D', '#30353F', '#2F343E'], seam: '#262A33', tileFace: '#3A404C', grout: '#262A33', edging: '#5A616E',
+  pit: '#2A2620', grate: '#1E1B17',
+  roofs: ['#232833', '#272C38', '#2B303C', '#20252F', '#2E3440'], parapet: '#191C24', unit: '#3A404D', unitEdge: '#12151B', door: '#101218',
+  awnings: ['#4A2A26', '#25324A', '#2A4036', '#4A3B22'], awnText: '#E9DCC4', neon: '#FFE3B5', neonGlow: '#FF9A3D',
+  crateRim: '#4A3A28', produce: ['#B0702A', '#6E8C45', '#9C3A2C', '#B89A3A'],
+  cars: ['#3A3F4A', '#4B505B', '#2A2E36', '#5A4D4A', '#3E4A5C', '#6A6E76'], glass: 'rgba(10,12,18,.8)', head: '#F3E6C4', tail: '#B8402A',
+  tram: '#7A2E25', tramRoof: '#5E241D', lamp: '#6B7080', canopy: '#2C3B2E', canopyHi: '#3B4E3B', sign: '#1B2A44',
+  amber: '#F4B52A', paper: '#ECE6D9', white: '#F6F1E6', you: '#F05A36', core: '#FFF6D8', hair: '#2A2622',
+  ghostLine: 'rgba(236,230,217,.55)', ghostFill: 'rgba(236,230,217,.08)', ghostSoft: 'rgba(236,230,217,.45)',
 };
-// one repeat of the hex paving, mapped to exact metres with the pattern's transform
-let pattern = null;
-function makePattern() {
-  const tw = 200, th = Math.round(tw * 3 * S.HR / S.HEX);
-  const c = document.createElement('canvas'); c.width = tw; c.height = th;
-  const g = c.getContext('2d');
+const DELA = '"Dela","Hiragino Sans","Yu Gothic",sans-serif';
+const DOT = '"Dot","MS Gothic","Osaka-Mono",monospace';
+const GOTHIC = '"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans JP",Meiryo,system-ui,sans-serif';
+const HR9 = S.HR * 0.9;
+const HEXU = Array.from({ length: 6 }, (_, k) => [Math.cos(Math.PI / 3 * k - Math.PI / 6), Math.sin(Math.PI / 3 * k - Math.PI / 6)]);
+function hexTo(g, cx, cy, R) { HEXU.forEach(([c, s], k) => k ? g.lineTo(cx + R * c, cy + R * s) : g.moveTo(cx + R * c, cy + R * s)); g.closePath(); }
+function hexPath(g, cx, cy, R) { g.beginPath(); hexTo(g, cx, cy, R); }
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+// patterns are drawn once and mapped to exact metres with the pattern's transform
+function hexPattern() {
+  const tw = 100, th = Math.round(tw * 3 * S.HR / S.HEX), c = canvas(tw, th), g = c.getContext('2d');
   g.fillStyle = C.grout; g.fillRect(0, 0, tw, th);
   g.setTransform(tw / S.HEX, 0, 0, th / (3 * S.HR), 0, 0);
   for (const [x, y] of [[0, 0], [S.HEX, 0], [S.HEX / 2, 1.5 * S.HR], [-S.HEX / 2, 1.5 * S.HR], [S.HEX * 1.5, 1.5 * S.HR], [0, 3 * S.HR], [S.HEX, 3 * S.HR]]) {
-    hexPath(g, x, y, S.HR * 0.9); g.fillStyle = C.tileFace; g.fill();
-    hexPath(g, x, y, S.HR * 0.9); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 0.012; g.stroke();
+    hexPath(g, x, y, HR9); g.fillStyle = C.tileFace; g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 0.012; g.stroke();
   }
-  pattern = ctx.createPattern(c, 'repeat');
-  pattern.setTransform(new DOMMatrix([S.HEX / tw, 0, 0, 3 * S.HR / th, 0, 0]));
+  const p = ctx.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix([S.HEX / tw, 0, 0, 3 * S.HR / th, 0, 0])); return p;
 }
-function hexPath(g, cx, cy, R) {
-  g.beginPath();
-  for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 6; const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a); k ? g.lineTo(x, y) : g.moveTo(x, y); }
-  g.closePath();
+// 1.5 m concrete slabs, a 2x2 repeat with a faint tone change so the paving doesn't look printed
+function slabPattern() {
+  const n = 128, h = n / 2, sm = 2, c = canvas(n, n), g = c.getContext('2d');
+  g.fillStyle = C.seam; g.fillRect(0, 0, n, n);
+  C.slab.forEach((col, k) => { g.fillStyle = col; g.fillRect((k % 2) * h + sm, (k >> 1) * h + sm, h - sm, h - sm); });
+  const p = ctx.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix([3 / n, 0, 0, 3 / n, 0, 0])); return p;
 }
+// tile light: a hex fill plus a soft halo, one sprite per colour, added with 'lighter'
+const SPR_M = S.HR * 4.4; // the sprite's size in metres
+function tileSprite(col, hex) {
+  const n = 128, c = canvas(n, n), g = c.getContext('2d'), [r, gr, b] = rgb(col);
+  const halo = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+  halo.addColorStop(0, `rgba(${r},${gr},${b},.42)`); halo.addColorStop(0.42, `rgba(${r},${gr},${b},.14)`); halo.addColorStop(1, `rgba(${r},${gr},${b},0)`);
+  g.fillStyle = halo; g.fillRect(0, 0, n, n);
+  if (hex) { g.setTransform(n / SPR_M, 0, 0, n / SPR_M, n / 2, n / 2); hexPath(g, 0, 0, HR9); g.fillStyle = col; g.globalAlpha = 0.85; g.fill(); }
+  return c;
+}
+// a warm radial glow; `top` puts the bright point on the top edge (door spill, headlight beams)
+function warmSprite(a, top) {
+  const w = 128, h = top ? 64 : 128, c = canvas(w, h), g = c.getContext('2d');
+  const gr = g.createRadialGradient(w / 2, top ? 0 : h / 2, 0, w / 2, top ? 0 : h / 2, w / 2);
+  gr.addColorStop(0, `rgba(255,190,110,${a})`); gr.addColorStop(0.5, `rgba(255,190,110,${a * 0.35})`); gr.addColorStop(1, 'rgba(255,190,110,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); return c;
+}
+function rgb(hex) { const v = parseInt(hex.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
+const PAT = { hex: hexPattern(), slab: slabPattern() };
+const SPR = { amber: tileSprite(C.amber, true), white: tileSprite(C.white, true), you: tileSprite(C.you, false), core: tileSprite(C.core, true),
+  pool: warmSprite(0.30, false), spill: warmSprite(0.28, true), bulb: warmSprite(0.9, false) };
+const HEATC = Array.from({ length: 8 }, (_, b) => {
+  const t = (b + 0.5) / 8, m = (a, c) => Math.round(a + (c - a) * t);
+  return `rgba(${m(244, 255)},${m(181, 227)},${m(42, 181)},${(0.25 + 0.65 * t).toFixed(2)})`;
+});
+// building shadow on the sidewalk: along each run of shopfronts, and on the Dundas walks beside the corner buildings
+const FRONT = [];
+for (const s of W.shops) { const f = FRONT[FRONT.length - 1]; if (f && Math.abs(f[1] - s.x) < 0.01) f[1] = s.x + s.w; else FRONT.push([s.x, s.x + s.w]); }
+const shade = (x0, y0, x1, y1) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)'); return g; };
+const [dwW, dwE] = W.dundasWalks;
+const SHADE = { front: shade(0, 0, 0, 0.9), west: shade(dwW.x, 0, dwW.x + 0.9, 0), east: shade(dwE.x + dwE.w, 0, dwE.x + dwE.w - 0.9, 0) };
+// produce crates on the sidewalk outside the shops that sell from the street, clear of the door
+const CRATES = [];
+for (const s of W.shops) if (['Produce', 'Herbs', 'Seafood', 'Bakery'].includes(s.sign[0])) {
+  const n = 4 + Math.floor(S.hash(91, s.k) * 3);
+  for (let x = s.x + 0.45, j = 0; j < n && x + 0.55 < s.x + s.w - 0.35; x += 0.62) {
+    if (x + 0.55 > s.door - 0.75 && x < s.door + 0.75) continue;
+    CRATES.push({ x, y: 0.95 + S.hash(92, s.k, j) * 0.04, c: C.produce[Math.floor(S.hash(93, s.k, j) * 4)] }); j++;
+  }
+}
+// tree canopies: one 14-lobe scalloped outline per tree, lobe reach varied 0.86 to 1.0
+const TREES = W.trees.map((t, i) => {
+  const p = new Path2D();
+  p.arc(0, 0, 0.66, 0, TAU);
+  for (let j = 0; j < 14; j++) {
+    const a = j * TAU / 14, v = 0.86 + S.hash(94, i, j) * 0.14, cx = Math.cos(a) * 0.7 * v, cy = Math.sin(a) * 0.7 * v;
+    p.moveTo(cx + 0.3 * v, cy); p.arc(cx, cy, 0.3 * v, 0, TAU);
+  }
+  return { t, p, rot: S.hash(95, i) * TAU, f: 1 };
+});
+
+// ---- the frame -------------------------------------------------------------------------------
+const V = { x0: 0, x1: 0, y0: 0, y1: 0 };
+const vis = (x, y, m) => x > V.x0 - m && x < V.x1 + m && y > V.y0 - m && y < V.y1 + m;
+const carsSeen = [], tramsSeen = [];
+let lastFrame = performance.now();
+function frame(perf) {
+  const dt = Math.min(0.1, (perf - lastFrame) / 1000); lastFrame = perf;
+  const ms = nowMs(), tr = ms / 1000, simT = simAt(tr), act = S.activity(simT), night = nightness(hourOf(simT));
+  advance(ms);
+  if (!SCREEN) {
+    moveMe(dt, ms);
+    if (online && me.moved && perf - me.sent > 100) { send({ t: 'pos', x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100 }); me.sent = perf; me.moved = false; }
+    if (cam.follow) { const k = Math.min(1, dt * 4); cam.x += (me.x - cam.x) * k; cam.y += (aimY() - cam.y) * k; clampCam(); }
+  }
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = C.beyond; ctx.fillRect(0, 0, cv.width, cv.height);
+  applyCam();
+  const c1 = toWorld(0, 0), c2 = toWorld(CW, CH);
+  V.x0 = Math.min(c1[0], c2[0]); V.x1 = Math.max(c1[0], c2[0]); V.y0 = Math.min(c1[1], c2[1]); V.y1 = Math.max(c1[1], c2[1]);
+  const pxm = cam.s * DPR;
+
+  ground(pxm);
+  for (const s of W.shops) if (s.x + s.w > V.x0 && s.x < V.x1) drawShop(s);
+  for (const c of CRATES) if (vis(c.x, c.y, 1)) crate(c);
+  carsSeen.length = 0; tramsSeen.length = 0;
+  S.cars(tr, act, (x, y, r) => { if (vis(x, y, 4)) { drawCar(x, y, C.cars[Math.floor(r * C.cars.length)]); carsSeen.push(x, y); } });
+  const f1 = S.streetcar(tr); if (f1 != null) drawStreetcar(f1 - 30, W.tracks[0], 1);
+  const f2 = S.streetcar(tr + 47); if (f2 != null) drawStreetcar(S.L - f2, W.tracks[1], -1);
+
+  // night: deepen everything drawn so far; lights are then added on top
+  const dim = `rgba(4,6,12,${(0.55 * night).toFixed(3)})`;
+  if (night > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = dim; ctx.fillRect(0, 0, cv.width, cv.height); applyCam(); }
+  if (heatOn) drawHeat();
+  ctx.globalCompositeOperation = 'lighter';
+  if (night > 0) nightLights(night);
+  drawLit(ms);
+  ctx.globalCompositeOperation = 'source-over';
+  drawMine(ms);
+  drawPeople(tr, dt, perf);
+  drawTrees(dt, night, dim);
+  drawLamps(night);
+  if (night > 0 && cam.s * 0.5 >= 12) neon(night);
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1;
+  streetSign();
+  for (const o of others.values()) nameTag(o.x, o.y, o.name || '', false);
+  // your tag steps back while you walk, so the rising "+N mJ" reads clean
+  if (!SCREEN) { ctx.globalAlpha = 1 - 0.85 * me.walk; nameTag(me.x, me.y, `${me.name || 'You'}（あなた）`, true); ctx.globalAlpha = 1; }
+  drawPops(ms);
+  requestAnimationFrame(frame);
+}
+
+function ground(pxm) {
+  const R = r => ctx.fillRect(r.x, r.y, r.w, r.h), P = W.platform;
+  ctx.fillStyle = C.road; R(W.road); R(W.dundas);
+  ctx.fillStyle = C.paint;
+  ctx.fillRect(W.bike.x, 9.15, W.bike.w, 0.12);
+  for (let x = Math.ceil(V.x0 / 9) * 9 - 9; x < V.x1; x += 9) if (x < 79 || x > 104) ctx.fillRect(x, 12.74, 3, 0.12);
+  ctx.fillRect(88.8, W.Y0 - 2, 0.12, -W.Y0 + 2.3); ctx.fillRect(89.1, W.Y0 - 2, 0.12, -W.Y0 + 2.3);
+  ctx.fillRect(89.3, -0.25, 8.7, 0.35);
+  for (let x = Math.ceil(V.x0 / 30) * 30 - 18; x < V.x1 + 2; x += 30) if (x < 76 || x > 106) bikeGlyph(x, 8.0);
+  ctx.fillStyle = C.zebra;
+  for (let x = 80.4; x < 98; x += 1.1) ctx.fillRect(x, W.zebraDundas.y, 0.55, W.zebraDundas.h);
+  for (let y = 7.1; y < 16.2; y += 1.1) ctx.fillRect(W.zebraSpadina.x, y, W.zebraSpadina.w, 0.55);
+  ctx.fillStyle = C.curb;
+  for (const r of W.sidewalk) ctx.fillRect(r.x, W.curb.y, r.w, W.curb.h);
+  ctx.fillRect(dwW.x + dwW.w, W.Y0 - 2, 0.3, W.curb.y + W.curb.h - W.Y0 + 2); ctx.fillRect(dwE.x - 0.3, W.Y0 - 2, 0.3, W.curb.y + W.curb.h - W.Y0 + 2);
+  ctx.fillStyle = C.median; R(W.median);
+  for (const ty of W.tracks) {
+    if (pxm > 14) { ctx.fillStyle = C.tie; for (let x = Math.ceil(V.x0 / 0.75) * 0.75 - 0.75; x < V.x1; x += 0.75) ctx.fillRect(x, ty - 1.1, 0.24, 2.2); }
+    ctx.fillStyle = C.rail; ctx.fillRect(V.x0 - 1, ty - 0.76, V.x1 - V.x0 + 2, 0.08); ctx.fillRect(V.x0 - 1, ty + 0.68, V.x1 - V.x0 + 2, 0.08);
+  }
+  ctx.fillStyle = C.platform; R(P);
+
+  // plain concrete everywhere, StepTiles only in the patches, each framed by its metal edging
+  ctx.fillStyle = PAT.slab; for (const r of CONCRETE) R(r);
+  ctx.fillStyle = PAT.hex; for (const r of PATCHES) R(r);
+  ctx.strokeStyle = C.edging; ctx.lineWidth = 0.08;
+  for (const r of PATCHES) if (r.x < V.x1 + 1 && r.x + r.w > V.x0 - 1) ctx.strokeRect(r.x - 0.04, r.y - 0.04, r.w + 0.08, r.h + 0.08);
+  ctx.fillStyle = C.tactile; ctx.fillRect(P.x, P.y + P.h - 0.32, P.w, 0.3);
+  ctx.fillStyle = 'rgba(236,230,217,.04)'; ctx.fillRect(116, P.y + 0.15, 7, 0.9);
+  ctx.strokeStyle = 'rgba(236,230,217,.18)'; ctx.lineWidth = 0.05; ctx.strokeRect(116, P.y + 0.15, 7, 0.9);
+
+  // tree pits sit on top: never tiled, never walked
+  ctx.fillStyle = C.pit; ctx.strokeStyle = C.grate; ctx.lineWidth = 0.04; ctx.beginPath();
+  for (const p of PITS) if (vis(p.x, p.y, 2)) {
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    for (let k = p.x + 0.2; k < p.x + p.w - 0.1; k += 0.2) { ctx.moveTo(k, p.y + 0.12); ctx.lineTo(k, p.y + p.h - 0.12); }
+    ctx.rect(p.x + 0.06, p.y + 0.06, p.w - 0.12, p.h - 0.12);
+  }
+  ctx.stroke();
+  ctx.fillStyle = SHADE.front;
+  for (const [a, b] of FRONT) if (b > V.x0 && a < V.x1) ctx.fillRect(a, 0, b - a, 0.9);
+  ctx.fillStyle = SHADE.west; ctx.fillRect(dwW.x, dwW.y, 0.9, dwW.h);
+  ctx.fillStyle = SHADE.east; ctx.fillRect(dwE.x + dwE.w - 0.9, dwE.y, 0.9, dwE.h);
+}
+function bikeGlyph(x, y) {
+  ctx.strokeStyle = C.paint; ctx.lineWidth = 0.09;
+  ctx.beginPath(); ctx.arc(x - 0.55, y, 0.35, 0, TAU); ctx.moveTo(x + 0.9, y); ctx.arc(x + 0.55, y, 0.35, 0, TAU);
+  ctx.moveTo(x - 0.55, y); ctx.lineTo(x, y - 0.45); ctx.lineTo(x + 0.55, y); ctx.moveTo(x, y - 0.45); ctx.lineTo(x - 0.2, y); ctx.stroke();
+}
+function drawHeat() {
+  let mx = 1; for (const h of heat.values()) if (h.n > mx) mx = h.n;
+  const paths = HEATC.map(() => new Path2D());
+  for (const h of heat.values()) if (vis(h.x, h.y, 0.5)) hexTo(paths[Math.min(7, Math.floor(Math.sqrt(h.n / mx) * 8))], h.x, h.y, HR9);
+  paths.forEach((p, b) => { ctx.fillStyle = HEATC[b]; ctx.fill(p); });
+}
+const glow = (spr, x, y, a) => { ctx.globalAlpha = a; ctx.drawImage(spr, x - SPR_M / 2, y - SPR_M / 2, SPR_M, SPR_M); };
+function drawLit(ms) {
+  for (const [k, c] of lit) {
+    const other = c.kind === 'o', life = other ? 1400 : 1100, age = ms - c.t;
+    if (age > life) { lit.delete(k); continue; }
+    if (!vis(c.x, c.y, 1)) continue;
+    const a = 1 - age / life;
+    glow(other ? SPR.white : SPR.amber, c.x, c.y, other ? a : a * a);
+  }
+  ctx.globalAlpha = 1;
+}
+// your own steps: a vermilion trail, a white-hot core for 120 ms, and a ring that opens out
+function drawMine(ms) {
+  ctx.fillStyle = C.you;
+  for (const [k, c] of mine) {
+    const age = ms - c.t;
+    if (age > 2600) { mine.delete(k); continue; }
+    if (!vis(c.x, c.y, 1)) continue;
+    ctx.globalAlpha = 0.9 * (1 - age / 2600); hexPath(ctx, c.x, c.y, HR9); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  for (const c of mine.values()) if (vis(c.x, c.y, 1)) {
+    const age = ms - c.t; glow(SPR.you, c.x, c.y, 1 - age / 2600);
+    if (age < 120) glow(SPR.core, c.x, c.y, 1 - age / 120);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const g = rings[i], age = ms - g.t, life = g.shared ? 1100 : 450;
+    if (age > life) { rings.splice(i, 1); continue; }
+    const u = age / life;
+    ctx.globalAlpha = 1 - u; ctx.strokeStyle = g.shared ? C.paper : C.you; ctx.lineWidth = 0.035;
+    hexPath(ctx, g.x, g.y, S.HR * (g.shared ? 0.9 : 0.9 + 0.7 * u)); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function nightLights(n) {
+  ctx.globalAlpha = n;
+  for (const l of W.lamps) if (vis(l.x, l.y, 7)) ctx.drawImage(SPR.pool, l.x - 6, l.y - 6, 12, 12);
+  for (const s of W.shops) if (s.k % 3 !== 1 && s.door > V.x0 - 4 && s.door < V.x1 + 4) ctx.drawImage(SPR.spill, s.door - 3.2, 0, 6.4, 1.76);
+  for (let i = 0; i < carsSeen.length; i += 2) {
+    const x = carsSeen[i] + 2.2, y = carsSeen[i + 1];
+    ctx.drawImage(SPR.bulb, x - 0.4, y - 1.02, 0.8, 0.8); ctx.drawImage(SPR.bulb, x - 0.4, y + 0.22, 0.8, 0.8);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2); ctx.drawImage(SPR.spill, -1.4, 0, 2.8, 6); ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(244,181,42,.35)';
+  for (const [x0, y] of tramsSeen) for (let k = 1.5; k < 28.5; k += 2.2) { ctx.fillRect(x0 + k, y - 1.18, 1.4, 0.22); ctx.fillRect(x0 + k, y + 0.96, 1.4, 0.22); }
+  ctx.globalAlpha = 1;
+}
+
+// ---- people ----------------------------------------------------------------------------------
+// kind 0: a simulated walker (see-through line drawing), 1: another player, 2: you.
+// sw is how far the left foot is ahead of the body; the right foot mirrors it.
+function person(x, y, hx, hy, kind, alpha, sw, size) {
+  const n = Math.hypot(hx, hy) || 1; hx /= n; hy /= n;
+  const a = Math.atan2(hy, hx), rx = -hy * 0.1 * size, ry = hx * 0.1 * size, fx = hx * sw * size, fy = hy * sw * size, fl = 0.1 * size, fw = 0.055 * size;
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = kind ? C.hair : C.ghostSoft;
+  ctx.beginPath();
+  let ex = x - rx + fx, ey = y - ry + fy; ctx.moveTo(ex + hx * fl, ey + hy * fl); ctx.ellipse(ex, ey, fl, fw, a, 0, TAU);
+  ex = x + rx - fx; ey = y + ry - fy; ctx.moveTo(ex + hx * fl, ey + hy * fl); ctx.ellipse(ex, ey, fl, fw, a, 0, TAU);
+  ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, y, 0.15 * size, 0.26 * size, a, 0, TAU);
+  if (kind === 0) { ctx.fillStyle = C.ghostFill; ctx.fill(); ctx.strokeStyle = C.ghostLine; ctx.lineWidth = 0.035; ctx.stroke(); }
+  else { ctx.fillStyle = kind === 2 ? C.you : C.white; ctx.fill(); if (kind === 2) { ctx.strokeStyle = C.white; ctx.lineWidth = 0.045; ctx.stroke(); } }
+  ctx.fillStyle = kind ? C.hair : C.ghostSoft;
+  ctx.beginPath(); ctx.arc(x + hx * 0.07 * size, y + hy * 0.07 * size, 0.105 * size, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function drawPeople(tr, dt, perf) {
+  const e = Math.floor(tr / S.EPOCH);
+  for (let ep = e - 1; ep <= e; ep++) for (let i = 0; i < S.BOT_MAX; i++) {
+    const t = bots.trip(i, ep);
+    if (!t || tr < t.start || tr > t.end) continue;
+    const s = (tr - t.start) * t.v, p = bots.pos ? bots.pos(t, s) : S.pointAt(t.path, s, t.lane);
+    if (!vis(p[0], p[1], 1)) continue;
+    const fade = Math.min(1, (tr - t.start) / 1.2, (t.end - tr) / 1.2);
+    // foot k lands at s = (k + phase) * stride, left on even k, so the left foot leads at even u
+    const u = s / (t.stride || S.STRIDE) - (t.phase || 0);
+    person(p[0], p[1], p[2], p[3], 0, fade, RM ? 0 : 0.17 * Math.cos(Math.PI * u), t.size || 1);
+  }
+  const k = Math.min(1, dt * 8);
+  for (const o of others.values()) {
+    const dx = (o.tx - o.x) * k, dy = (o.ty - o.y) * k, d = Math.hypot(dx, dy);
+    o.x += dx; o.y += dy; o.dist += d;
+    o.walk += ((d > 0.3 * dt ? 1 : 0) - o.walk) * Math.min(1, dt * 6);
+    if (vis(o.x, o.y, 1)) person(o.x, o.y, o.hx, o.hy, 1, 1, RM ? 0 : 0.17 * o.walk * Math.cos(Math.PI * o.dist / S.STRIDE), 1);
+  }
+  if (SCREEN) return;
+  ctx.strokeStyle = C.you;
+  if (me.route.length) {
+    ctx.globalAlpha = 0.6; ctx.lineWidth = 0.06; ctx.setLineDash([0.25, 0.25]);
+    ctx.beginPath(); ctx.moveTo(me.x, me.y); for (const [x, y] of me.route) ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+    const [tx, ty] = me.route[me.route.length - 1]; ctx.beginPath(); ctx.arc(tx, ty, 0.3, 0, TAU); ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(me.x, me.y, 0.48, 0, TAU); ctx.stroke();
+  // until the first tap, a ring opens out from 0.48 to 0.75 m to say "this is you"
+  if (!me.tapped && !RM) { const u = (perf % 1400) / 1400; ctx.globalAlpha = 1 - u; ctx.beginPath(); ctx.arc(me.x, me.y, 0.48 + 0.27 * u, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+  const sw = 0.17 * me.walk * Math.cos(Math.PI * me.acc / S.STRIDE) * (me.foot ? -1 : 1);
+  person(me.x, me.y, me.hx, me.hy, 2, 1, RM ? 0 : sw, 1);
+}
+
+// ---- street furniture ------------------------------------------------------------------------
 function worldText(text, x, y, size, color, font) {
   ctx.save(); ctx.translate(x, y); ctx.scale(0.01, 0.01);
   ctx.font = `${size * 100}px ${font}`; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -300,224 +608,131 @@ function uprightText(text, x, y, size, color, font) {
   ctx.font = `${size * 100}px ${font}`; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, 0, 0); ctx.restore();
 }
-const DELA = '"Dela","Hiragino Sans","Yu Gothic",sans-serif';
-const GOTHIC = '"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif';
-const nightness = h => h < 5 ? 1 : h < 7 ? 1 - (h - 5) / 2 : h < 18.5 ? 0 : h < 20.5 ? (h - 18.5) / 2 : 1;
-
-let lastFrame = performance.now();
-function frame(perf) {
-  const dt = Math.min(0.1, (perf - lastFrame) / 1000); lastFrame = perf;
-  const ms = nowMs(), tr = ms / 1000, simT = simAt(tr), act = S.activity(simT), night = nightness(hourOf(simT));
-  advance(ms);
-  moveMe(dt, ms);
-  if (online && me.moved && perf - me.sent > 100) { send({ t: 'pos', x: Math.round(me.x * 100) / 100, y: Math.round(me.y * 100) / 100 }); me.sent = perf; me.moved = false; }
-  if (cam.follow) { cam.x += (me.x - cam.x) * Math.min(1, dt * 4); cam.y += (me.y - cam.y) * Math.min(1, dt * 4); clampCam(); }
-
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.ground; ctx.fillRect(0, 0, cv.width, cv.height);
-  applyCam();
-  const c1 = toWorld(0, 0), c2 = toWorld(CW, CH);
-  const vx0 = Math.min(c1[0], c2[0]) - 3, vx1 = Math.max(c1[0], c2[0]) + 3, vy0 = Math.min(c1[1], c2[1]) - 3, vy1 = Math.max(c1[1], c2[1]) + 3;
-  const pxm = cam.s * DPR;
-
-  // road, bike lane, curb, median
-  ctx.fillStyle = C.road; ctx.fillRect(W.road.x, W.road.y, W.road.w, W.road.h); ctx.fillRect(W.dundas.x, W.dundas.y, W.dundas.w, W.dundas.h);
-  ctx.fillStyle = C.bike; ctx.fillRect(W.bike.x, W.bike.y, W.bike.w, W.bike.h);
-  ctx.fillStyle = C.paint; ctx.fillRect(W.bike.x, 9.15, W.bike.w, 0.12);
-  for (let x = Math.ceil(vx0 / 9) * 9; x < vx1; x += 9) if (x < 79 || x > 104) ctx.fillRect(x, 12.74, 3, 0.12);
-  for (let x = Math.ceil(vx0 / 30) * 30 + 12; x < vx1; x += 30) if (x < 76 || x > 106) bikeGlyph(x, 8.0);
-  ctx.fillStyle = C.yellow; ctx.fillRect(88.8, W.Y0 - 2, 0.12, -W.Y0 + 2.3); ctx.fillRect(89.1, W.Y0 - 2, 0.12, -W.Y0 + 2.3);
-  ctx.fillStyle = C.paint; ctx.fillRect(89.3, -0.25, 8.7, 0.35);
-  ctx.fillStyle = C.curb; ctx.fillRect(W.curb.x, W.curb.y, W.curb.w, W.curb.h);
-  ctx.fillStyle = C.roadEdge; ctx.fillRect(W.curb.x, W.curb.y + W.curb.h - 0.05, W.curb.w, 0.05);
-  ctx.fillStyle = C.median; ctx.fillRect(W.median.x, W.median.y, W.median.w, W.median.h);
-  for (const ty of W.tracks) {
-    if (pxm > 14) { ctx.fillStyle = C.tie; for (let x = Math.ceil(vx0 / 0.75) * 0.75; x < vx1; x += 0.75) ctx.fillRect(x, ty - 1.1, 0.24, 2.2); }
-    ctx.fillStyle = C.rail; ctx.fillRect(vx0, ty - 0.76, vx1 - vx0, 0.08); ctx.fillRect(vx0, ty + 0.68, vx1 - vx0, 0.08);
-  }
-  const P = W.platform;
-  ctx.fillStyle = C.platform; ctx.fillRect(P.x, P.y, P.w, P.h);
-  ctx.fillStyle = C.tenji; ctx.fillRect(P.x, P.y + P.h - 0.32, P.w, 0.3);
-  ctx.fillStyle = 'rgba(46,74,122,.25)'; ctx.fillRect(116, P.y + 0.15, 7, 0.9); ctx.strokeStyle = 'rgba(46,74,122,.7)'; ctx.lineWidth = 0.05; ctx.strokeRect(116, P.y + 0.15, 7, 0.9);
-  ctx.fillStyle = C.paint;
-  for (let x = 80.4; x < 98; x += 1.1) ctx.fillRect(x, W.zebraDundas.y, 0.55, W.zebraDundas.h);
-  for (let y = 7.1; y < 16.2; y += 1.1) ctx.fillRect(W.zebraSpadina.x, y, W.zebraSpadina.w, 0.55);
-
-  // sidewalk: hex StepTiles
-  if (!pattern) makePattern();
-  ctx.fillStyle = pattern;
-  for (const r of W.tiled) ctx.fillRect(r.x, r.y, r.w, r.h);
-  for (const t of W.trees) if (t.x > vx0 - 4 && t.x < vx1 + 4) {
-    ctx.fillStyle = '#7B6E5B'; ctx.fillRect(t.x - 0.75, t.y - 0.75, 1.5, 1.5);
-    ctx.strokeStyle = '#5E5444'; ctx.lineWidth = 0.04;
-    for (let k = -0.5; k <= 0.5; k += 0.25) { ctx.beginPath(); ctx.moveTo(t.x + k, t.y - 0.7); ctx.lineTo(t.x + k, t.y + 0.7); ctx.stroke(); }
-  }
-
-  // which tiles get pressed most, and tiles pressed in the last second
-  if (heatOn) {
-    let mx = 1; for (const v of heat.values()) mx = Math.max(mx, v);
-    for (const [k, n] of heat) {
-      const [q, r] = k.split(',').map(Number), [hx, hy] = S.hexCenter(q, r);
-      if (hx < vx0 || hx > vx1 || hy < vy0 || hy > vy1) continue;
-      const t = Math.sqrt(n / mx);
-      ctx.globalAlpha = 0.25 + 0.7 * t; ctx.fillStyle = t > 0.6 ? '#C73E2B' : t > 0.3 ? '#D9822B' : '#F0B416';
-      hexPath(ctx, hx, hy, S.HR * 0.9); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-  drawLit(ms, vx0, vx1, vy0, vy1, 1);
-
-  for (const s of W.shops) if (s.x + s.w > vx0 && s.x < vx1) drawShop(s, pxm);
-
-  S.cars(tr, act, (x, y, r) => { if (x > vx0 - 5 && x < vx1 + 5) drawCar(x, y, C.cars[Math.floor(r * C.cars.length)]); });
-  const f1 = S.streetcar(tr); if (f1 != null) drawStreetcar(f1 - 30, W.tracks[0], 1);
-  const f2 = S.streetcar(tr + 47); if (f2 != null) drawStreetcar(S.L - f2, W.tracks[1], -1);
-
-  // walkers: simulated people see-through, players solid
-  const e = Math.floor(tr / S.EPOCH);
-  for (let ep = e - 1; ep <= e; ep++) for (let i = 0; i < S.BOT_MAX; i++) {
-    const t = bots.trip(i, ep);
-    if (!t || tr < t.start || tr > t.end) continue;
-    const s = (tr - t.start) * t.v, [x, y, dx, dy] = S.pointAt(t.path, s, t.lane);
-    if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
-    const fade = Math.min(1, (tr - t.start) / 1.2, (t.end - tr) / 1.2);
-    person(x, y, dx, dy, C.coats[Math.floor(t.coat * C.coats.length)], 0.5 * fade, t.size, false, s);
-  }
-  for (const o of others.values()) {
-    o.x += (o.tx - o.x) * Math.min(1, dt * 8); o.y += (o.ty - o.y) * Math.min(1, dt * 8);
-    person(o.x, o.y, o.hx, o.hy, o.color, 1, 1.1, true, o.x + o.y);
-  }
-  if (me.route.length) {
-    ctx.strokeStyle = me.color; ctx.globalAlpha = 0.6; ctx.lineWidth = 0.06; ctx.setLineDash([0.25, 0.25]);
-    ctx.beginPath(); ctx.moveTo(me.x, me.y); for (const [x, y] of me.route) ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-    const [tx, ty] = me.route[me.route.length - 1]; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(tx, ty, 0.3, 0, TAU); ctx.stroke();
-  }
-  ctx.strokeStyle = me.color; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(me.x, me.y, 0.48, 0, TAU); ctx.stroke();
-  person(me.x, me.y, me.hx, me.hy, me.color, 1, 1.15, true, me.x + me.y);
-
-  for (const t of W.trees) if (t.x > vx0 - 4 && t.x < vx1 + 4) canopy(t);
-  for (const l of W.lamps) { ctx.fillStyle = '#3D4250'; ctx.beginPath(); ctx.arc(l.x, l.y, 0.14, 0, TAU); ctx.fill(); }
-
-  // night: darken, then lamps, shop windows and pressed tiles glow
-  if (night > 0) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(12,18,36,${0.62 * night})`; ctx.fillRect(0, 0, cv.width, cv.height); applyCam();
-    ctx.globalCompositeOperation = 'lighter';
-    for (const l of W.lamps) if (l.x > vx0 - 8 && l.x < vx1 + 8) {
-      const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, 7); g.addColorStop(0, `rgba(255,205,140,${0.32 * night})`); g.addColorStop(1, 'rgba(255,205,140,0)');
-      ctx.fillStyle = g; ctx.fillRect(l.x - 7, l.y - 7, 14, 14);
-    }
-    for (const s of W.shops) if (s.x + s.w > vx0 && s.x < vx1 && s.k % 3 !== 1) {
-      const g = ctx.createLinearGradient(0, 0, 0, 2.6); g.addColorStop(0, `rgba(255,190,110,${0.22 * night})`); g.addColorStop(1, 'rgba(255,190,110,0)');
-      ctx.fillStyle = g; ctx.fillRect(s.x + 0.6, 0, s.w - 1.2, 2.6);
-    }
-    drawLit(ms, vx0, vx1, vy0, vy1, night);
-    ctx.globalCompositeOperation = 'source-over';
-  }
-
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  streetSign();
-  for (const o of others.values()) nameTag(o.x, o.y, o.name, o.color);
-  nameTag(me.x, me.y, (me.name || 'You') + ' · あなた', me.color);
-  requestAnimationFrame(frame);
+// awning kanji: vertical (縦書き, each character upright) when the street runs down a phone
+function kanji(s, col) {
+  const mid = s.x + s.w / 2;
+  if (cam.rot) { const ch = [...s.sign[1]], step = 0.62; ch.forEach((c, i) => uprightText(c, mid - (ch.length - 1) * step / 2 + i * step, 0.36, 0.52, col, DELA)); }
+  else worldText(s.sign[1], mid, PHONE ? 0.36 : 0.24, 0.5, col, DELA);
 }
-function drawLit(ms, vx0, vx1, vy0, vy1, k) {
-  for (const [key, c] of lit) {
-    const age = ms - c.t;
-    if (age > 1100) { lit.delete(key); continue; }
-    const [q, r] = key.split(',').map(Number), [hx, hy] = S.hexCenter(q, r);
-    if (hx < vx0 || hx > vx1 || hy < vy0 || hy > vy1) continue;
-    const a = 1 - age / 1100;
-    ctx.globalAlpha = a * a * (c.color ? 0.95 : 0.8) * k;
-    ctx.fillStyle = c.color || C.tenji;
-    hexPath(ctx, hx, hy, S.HR * 0.9); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}
-function person(x, y, hx, hy, coat, alpha, size, solid, phase) {
-  const a = Math.atan2(hy, hx), sw = RM ? 0 : Math.sin(phase * 4.4) * 0.05;
-  ctx.globalAlpha = alpha;
-  if (solid) { ctx.fillStyle = 'rgba(20,24,32,.18)'; ctx.beginPath(); ctx.ellipse(x + 0.08, y + 0.1, 0.2 * size, 0.3 * size, a, 0, TAU); ctx.fill(); }
-  ctx.fillStyle = coat; ctx.beginPath(); ctx.ellipse(x, y, (0.15 + sw) * size, 0.26 * size, a, 0, TAU); ctx.fill();
-  if (solid) { ctx.strokeStyle = '#FBFAF6'; ctx.lineWidth = 0.045; ctx.stroke(); }
-  ctx.fillStyle = '#26211E';
-  ctx.beginPath(); ctx.arc(x + hx * 0.03, y + hy * 0.03, 0.105 * size, 0, TAU); ctx.fill();
-  ctx.globalAlpha = 1;
-}
-function drawShop(s, pxm) {
-  const r = s.roof;
+function drawShop(s) {
+  const r = s.roof, ux = s.x + s.w * (0.2 + r * 0.4), uy = -s.depth * 0.62;
   ctx.fillStyle = C.roofs[Math.floor(r * C.roofs.length)]; ctx.fillRect(s.x, -s.depth, s.w, s.depth);
   ctx.strokeStyle = C.parapet; ctx.lineWidth = 0.22; ctx.strokeRect(s.x + 0.11, -s.depth + 0.11, s.w - 0.22, s.depth - 0.22);
-  ctx.fillStyle = '#E4DED2'; ctx.fillRect(s.x + s.w * (0.2 + r * 0.4), -s.depth * 0.62, 1.3, 0.9);
-  ctx.strokeStyle = '#B5AA95'; ctx.lineWidth = 0.05; ctx.strokeRect(s.x + s.w * (0.2 + r * 0.4), -s.depth * 0.62, 1.3, 0.9);
-  ctx.fillStyle = '#8E8473'; ctx.fillRect(s.x, -0.12, s.w, 0.12);
-  ctx.fillStyle = '#4E4337'; ctx.fillRect(s.door - 0.5, -0.32, 1, 0.32);
-  if (s.awning >= 0) {
-    ctx.fillStyle = C.awnings[s.awning]; ctx.fillRect(s.x + 0.35, -0.2, s.w - 0.7, 1.15);
-    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(s.x + 0.35, 0.85, s.w - 0.7, 0.1);
-    if (pxm > 10) {
-      const mid = s.x + s.w / 2;
-      if (cam.rot) {
-        // phone: the awning runs down the screen, so the sign is set vertically (縦書き), English in the next column
-        const ch = [...s.sign[1]], step = 0.62;
-        ch.forEach((c, i) => uprightText(c, mid - (ch.length - 1) * step / 2 + i * step, 0.3, 0.52, '#FBFAF6', DELA));
-        worldText(s.sign[0].toUpperCase(), mid, 0.8, 0.2, 'rgba(251,250,246,.85)', GOTHIC);
-      } else {
-        worldText(s.sign[1], mid, 0.24, 0.5, '#FBFAF6', DELA);
-        worldText(s.sign[0].toUpperCase(), mid, 0.7, 0.22, 'rgba(251,250,246,.85)', GOTHIC);
-      }
-    }
-  }
+  ctx.fillStyle = C.unit; ctx.fillRect(ux, uy, 1.3, 0.9);
+  ctx.strokeStyle = C.unitEdge; ctx.lineWidth = 0.05; ctx.strokeRect(ux, uy, 1.3, 0.9);
+  ctx.fillStyle = C.parapet; ctx.fillRect(s.x, -0.12, s.w, 0.12);
+  ctx.fillStyle = C.door; ctx.fillRect(s.door - 0.5, -0.32, 1, 0.32);
+  if (s.awning < 0) return;
+  ctx.fillStyle = C.awnings[s.awning]; ctx.fillRect(s.x + 0.35, -0.2, s.w - 0.7, 1.15);
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(s.x + 0.35, 0.85, s.w - 0.7, 0.1);
+  if (cam.s * 0.5 < 12) return;
+  ctx.globalAlpha = 0.85; kanji(s, C.awnText); ctx.globalAlpha = 1;
+  if (!PHONE && !cam.rot) worldText(s.sign[0], s.x + s.w / 2, 0.7, 0.2, 'rgba(233,220,196,.6)', GOTHIC);
+}
+// at night the awning kanji turn to neon: the few blurred texts on the page
+function neon(n) {
+  ctx.shadowColor = C.neonGlow; ctx.shadowBlur = 14 * DPR; ctx.globalAlpha = n;
+  for (const s of W.shops) if (s.awning >= 0 && s.x + s.w > V.x0 && s.x < V.x1) kanji(s, C.neon);
+  ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.globalAlpha = 1;
+}
+function crate(c) {
+  ctx.fillStyle = C.crateRim; ctx.fillRect(c.x, c.y, 0.55, 0.45);
+  ctx.fillStyle = c.c; ctx.fillRect(c.x + 0.05, c.y + 0.05, 0.45, 0.35);
+  ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.beginPath();
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const px = c.x + 0.13 + i * 0.145, py = c.y + 0.14 + j * 0.16; ctx.moveTo(px + 0.05, py); ctx.arc(px, py, 0.05, 0, TAU); }
+  ctx.fill();
 }
 function drawCar(x, y, col) {
   const L = 4.5, w = 1.85;
-  ctx.fillStyle = 'rgba(20,24,32,.2)'; ctx.beginPath(); ctx.roundRect(x - L / 2 + 0.18, y - w / 2 + 0.22, L, w, 0.45); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.roundRect(x - L / 2 + 0.15, y - w / 2 + 0.2, L, w, 0.45); ctx.fill();
   ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - L / 2, y - w / 2, L, w, 0.45); ctx.fill();
-  ctx.fillStyle = 'rgba(30,38,52,.78)'; ctx.fillRect(x + 0.55, y - w / 2 + 0.2, 0.85, w - 0.4); ctx.fillRect(x - 1.75, y - w / 2 + 0.25, 0.55, w - 0.5);
-  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x - 1.1, y - w / 2 + 0.25, 1.6, w - 0.5);
+  ctx.fillStyle = C.glass; ctx.fillRect(x + 0.55, y - w / 2 + 0.2, 0.85, w - 0.4); ctx.fillRect(x - 1.75, y - w / 2 + 0.25, 0.55, w - 0.5);
+  ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(x - 1.1, y - w / 2 + 0.25, 1.6, w - 0.5);
+  ctx.fillStyle = C.head; ctx.beginPath(); ctx.arc(x + L / 2 - 0.14, y - 0.62, 0.11, 0, TAU); ctx.moveTo(x + L / 2 - 0.03, y + 0.62); ctx.arc(x + L / 2 - 0.14, y + 0.62, 0.11, 0, TAU); ctx.fill();
+  ctx.fillStyle = C.tail; ctx.fillRect(x - L / 2, y - 0.78, 0.09, 0.32); ctx.fillRect(x - L / 2, y + 0.46, 0.09, 0.32);
 }
 function drawStreetcar(x0, y, dir) {
   const len = 30, w = 2.6;
-  ctx.fillStyle = 'rgba(20,24,32,.22)'; ctx.fillRect(x0 + 0.2, y - w / 2 + 0.25, len, w);
-  ctx.fillStyle = '#C73E2B'; ctx.beginPath(); ctx.roundRect(x0, y - w / 2, len, w, 0.9); ctx.fill();
-  ctx.fillStyle = '#A8321F'; ctx.fillRect(x0 + 1.2, y - 0.45, len - 2.4, 0.9);
-  ctx.fillStyle = '#2A2D33'; for (const k of [10, 20]) ctx.fillRect(x0 + k - 0.15, y - w / 2, 0.3, w);
-  ctx.fillStyle = 'rgba(243,238,228,.9)'; for (let k = 1.5; k < len - 1.5; k += 2.2) { ctx.fillRect(x0 + k, y - w / 2 + 0.12, 1.4, 0.22); ctx.fillRect(x0 + k, y + w / 2 - 0.34, 1.4, 0.22); }
-  ctx.fillStyle = '#1F2430'; ctx.fillRect(dir > 0 ? x0 + len - 0.7 : x0 + 0.1, y - w / 2 + 0.3, 0.6, w - 0.6);
+  if (x0 > V.x1 + 1 || x0 + len < V.x0 - 1) return;
+  tramsSeen.push([x0, y]);
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(x0 + 0.2, y - w / 2 + 0.25, len, w);
+  ctx.fillStyle = C.tram; ctx.beginPath(); ctx.roundRect(x0, y - w / 2, len, w, 0.9); ctx.fill();
+  ctx.fillStyle = C.tramRoof; ctx.fillRect(x0 + 1.2, y - 0.45, len - 2.4, 0.9);
+  ctx.fillStyle = '#3F1712'; for (const k of [10, 20]) ctx.fillRect(x0 + k - 0.15, y - w / 2, 0.3, w);
+  ctx.fillStyle = C.glass; for (let k = 1.5; k < len - 1.5; k += 2.2) { ctx.fillRect(x0 + k, y - w / 2 + 0.12, 1.4, 0.22); ctx.fillRect(x0 + k, y + w / 2 - 0.34, 1.4, 0.22); }
+  ctx.fillRect(dir > 0 ? x0 + len - 0.7 : x0 + 0.1, y - w / 2 + 0.3, 0.6, w - 0.6);
 }
-function bikeGlyph(x, y) {
-  ctx.strokeStyle = C.paint; ctx.lineWidth = 0.09;
-  ctx.beginPath(); ctx.arc(x - 0.55, y, 0.35, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 0.55, y, 0.35, 0, TAU); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x - 0.55, y); ctx.lineTo(x, y - 0.45); ctx.lineTo(x + 0.55, y); ctx.moveTo(x, y - 0.45); ctx.lineTo(x - 0.2, y); ctx.stroke();
-}
-function canopy(t) {
-  ctx.globalAlpha = 0.4; ctx.fillStyle = '#5F7E4E';
-  ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, TAU); ctx.fill();
-  ctx.globalAlpha = 0.28; ctx.fillStyle = '#7C9A63';
-  for (let k = 0; k < 5; k++) { const a = k * 1.256 + t.x, d = t.r * 0.45; ctx.beginPath(); ctx.arc(t.x + Math.cos(a) * d, t.y + Math.sin(a) * d, t.r * 0.42, 0, TAU); ctx.fill(); }
+function drawTrees(dt, n, dim) {
+  const k = Math.min(1, dt * 6);
+  for (const tree of TREES) {
+    const t = tree.t, under = !SCREEN && Math.hypot(me.x - t.x, me.y - t.y) < t.r * 0.95;
+    tree.f += ((under ? 0.35 : 1) - tree.f) * k;
+    if (!vis(t.x, t.y, t.r + 1)) continue;
+    ctx.save(); ctx.translate(t.x + 0.6, t.y + 0.5); ctx.rotate(tree.rot); ctx.scale(t.r, t.r);
+    ctx.globalAlpha = tree.f; ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fill(tree.p); ctx.restore();
+    for (const [ox, oy, sc, rot, col, a] of [[0, 0, 1, tree.rot, C.canopy, 0.92], [-0.1, -0.12, 0.62, tree.rot + 1.3, C.canopyHi, 0.6]]) {
+      ctx.save(); ctx.translate(t.x + ox * t.r, t.y + oy * t.r); ctx.rotate(rot); ctx.scale(sc * t.r, sc * t.r);
+      ctx.globalAlpha = a * tree.f; ctx.fillStyle = col; ctx.fill(tree.p);
+      if (n > 0) { ctx.fillStyle = dim; ctx.fill(tree.p); } // canopies are drawn after the night overlay, so dim them to match
+      ctx.restore();
+    }
+  }
   ctx.globalAlpha = 1;
 }
-function streetSign() {
-  const [sx, sy] = toScreen(79.2, 7.2);
-  if (sx < -200 || sx > CW + 20 || sy < -60 || sy > CH + 20) return;
-  const w = 150, h = 40;
-  ctx.fillStyle = '#2E4A7A'; ctx.fillRect(sx, sy, w, h);
-  ctx.fillStyle = '#FBFAF6'; ctx.fillRect(sx, sy + h / 2 - 0.5, w, 1);
-  [['SPADINA AV', '士巴丹拿道'], ['DUNDAS ST W', '登打士街']].forEach(([en, zh], i) => {
-    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = `700 11px ${GOTHIC}`; ctx.fillText(en, sx + 7, sy + 10.5 + i * 20);
-    ctx.textAlign = 'right'; ctx.font = `12px ${DELA}`; ctx.fillText(zh, sx + w - 6, sy + 10.5 + i * 20);
-  });
-}
-function nameTag(x, y, text, color) {
-  const [sx, sy] = toScreen(x, y);
-  if (sx < -80 || sx > CW + 80 || sy < -40 || sy > CH + 40) return;
-  ctx.font = `700 11.5px ${GOTHIC}`;
-  const w = ctx.measureText(text).width + 14, ty = sy - 0.5 * cam.s - 24;
-  ctx.fillStyle = '#FBFAF6'; ctx.fillRect(sx - w / 2, ty, w, 18);
-  ctx.fillStyle = color; ctx.fillRect(sx - w / 2, ty, 4, 18);
-  ctx.strokeStyle = 'rgba(29,45,74,.25)'; ctx.lineWidth = 1; ctx.strokeRect(sx - w / 2 + 0.5, ty + 0.5, w - 1, 17);
-  ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, sx + 2, ty + 9.5);
+function drawLamps(n) {
+  for (const l of W.lamps) if (vis(l.x, l.y, 1)) {
+    ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.arc(l.x, l.y, 0.16, 0, TAU); ctx.fill();
+    if (n > 0) { ctx.globalAlpha = 0.85 * n; ctx.fillStyle = C.neon; ctx.beginPath(); ctx.arc(l.x, l.y, 0.08, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  }
 }
 
-// ---- readings and the sidebar ----------------------------------------------------------------
+// ---- screen-space pieces ---------------------------------------------------------------------
+function streetSign() {
+  const [x, y] = toScreen(79.2, 7.2), sx = Math.round(x), sy = Math.round(y), w = 150, h = 40;
+  if (sx < -w || sx > CW + 20 || sy < -h || sy > CH + 20) return;
+  // fade the sign while your figure or name tag would sit under it
+  if (!SCREEN) {
+    const [mx, my] = toScreen(me.x, me.y), top = my - 0.45 * cam.s - 34, bot = my + 0.4 * cam.s;
+    if (mx + 90 > sx && mx - 90 < sx + w && bot > sy && top < sy + h) ctx.globalAlpha = 0.18;
+  }
+  ctx.fillStyle = C.sign; ctx.fillRect(sx, sy, w, h);
+  ctx.strokeStyle = 'rgba(236,230,217,.7)'; ctx.lineWidth = 1; ctx.strokeRect(sx + 2.5, sy + 2.5, w - 5, h - 5);
+  ctx.fillStyle = 'rgba(236,230,217,.7)'; ctx.fillRect(sx + 3, sy + h / 2 - 0.5, w - 6, 1);
+  ctx.fillStyle = C.paper; ctx.textBaseline = 'middle';
+  [['SPADINA AV', '士巴丹拿道'], ['DUNDAS ST W', '登打士街']].forEach(([en, zh], i) => {
+    ctx.textAlign = 'left'; ctx.font = `700 11px ${GOTHIC}`; ctx.fillText(en, sx + 8, sy + 11 + i * 19);
+    ctx.textAlign = 'right'; ctx.font = `700 12px ${GOTHIC}`; ctx.fillText(zh, sx + w - 8, sy + 11 + i * 19);
+  });
+  ctx.globalAlpha = 1;
+}
+// glass plate with a 2px top bar and a 1px stem down to the head
+function nameTag(x, y, text, you) {
+  const [px, py] = toScreen(x, y), sx = Math.round(px), sy = Math.round(py);
+  if (sx < -80 || sx > CW + 80 || sy < -40 || sy > CH + 40) return;
+  ctx.font = `500 11.5px ${GOTHIC}`;
+  const w = Math.ceil(ctx.measureText(text).width) + 16, h = 20, bx = sx - Math.round(w / 2), by = sy - Math.round(0.45 * cam.s) - 12 - h;
+  ctx.fillStyle = 'rgba(236,230,217,.4)'; ctx.fillRect(sx, by + h, 1, Math.max(0, sy - Math.round(0.2 * cam.s) - by - h));
+  ctx.save(); ctx.beginPath(); ctx.roundRect(bx, by, w, h, 4); ctx.fillStyle = 'rgba(10,12,18,.88)'; ctx.fill(); ctx.clip();
+  ctx.fillStyle = you ? C.you : C.paper; ctx.fillRect(bx, by, w, 2); ctx.restore();
+  ctx.strokeStyle = 'rgba(236,230,217,.10)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(bx + 0.5, by + 0.5, w - 1, h - 1, 4); ctx.stroke();
+  ctx.fillStyle = C.paper; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, sx, by + h / 2 + 1);
+}
+// "+28 mJ" rising 26px over 900 ms from each of your steps
+function drawPops(ms) {
+  if (!pops.length) return;
+  ctx.font = `16px ${DOT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(11,14,20,.9)'; ctx.fillStyle = C.paper;
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const p = pops[i], u = (ms - p.t) / 900;
+    if (u > 1) { pops.splice(i, 1); continue; }
+    const [sx, sy] = toScreen(p.x, p.y), ty = sy - 12 - 26 * (1 - (1 - u) * (1 - u));
+    ctx.globalAlpha = u < 0.6 ? 1 : (1 - u) / 0.4;
+    ctx.strokeText(p.txt, sx, ty); ctx.fillText(p.txt, sx, ty);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---- the panel -------------------------------------------------------------------------------
 function fmtJ(mj) {
   const j = mj / 1000;
   if (j < 1) return `${Math.round(mj)} mJ`;
@@ -536,49 +751,42 @@ function fmtDur(sec) {
 }
 const fmtN = n => Math.round(n).toLocaleString();
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function syncMe() {
-  $('#swatch').style.background = me.color; $('#k-me').style.background = me.color;
-  if (document.activeElement !== $('#myname')) $('#myname').value = me.name;
-}
-$('#myname').addEventListener('change', e => { me.name = e.target.value.trim().slice(0, 18); localStorage.setItem('nt-city-name', me.name); send({ t: 'name', name: me.name }); });
-$('#myname').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-$('#loads').innerHTML = S.LOADS.map((l, k) => `<div class="load${l.contrast ? ' contrast' : ''}"><div class="top"><span><i>${l.ja}</i>${l.name}</span><b id="ld${k}">–</b></div><div class="note">${l.note}</div><div class="meter"><b id="lm${k}" style="width:0"></b></div></div>`).join('');
+// write to the DOM only when a value changes
+const shown = new Map();
+function put(el, v, prop = 'textContent') { if (!el || shown.get(el) === v) return; shown.set(el, v); if (prop === 'width' || prop === 'textShadow') el.style[prop] = v; else el[prop] = v; }
+const el = {};
+for (const id of ['clock', 'daypart', 'live', 'v-all', 'v-bot', 'v-ppl', 'v-me', 'v-now', 'my-steps', 'my-j', 'my-shared', 'lb', 'sign', 'myname']) el[id] = document.getElementById(id);
+function syncMe() { if (el.myname && document.activeElement !== el.myname) el.myname.value = me.name; }
+el.myname?.addEventListener('change', e => { me.name = e.target.value.trim().slice(0, 18); localStorage.setItem('nt-city-name', me.name); send({ t: 'name', name: me.name }); });
+el.myname?.addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+const loadsEl = $('#loads');
+if (loadsEl) loadsEl.innerHTML = S.LOADS.map(l => `<div class="load${l.contrast || l.scale ? ' scale' : ''}"><div class="row"><span class="name">${esc(l.name)}</span><b class="val">–</b></div><div class="meter"><b style="width:0"></b></div></div>`).join('');
+const loadVals = loadsEl ? [...loadsEl.querySelectorAll('.val')] : [], loadBars = loadsEl ? [...loadsEl.querySelectorAll('.meter b')] : [];
 
 function panel() {
-  const ms = nowMs(), h = hourOf(simAt(ms / 1000));
-  $('#clock').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
-  $('#daypart').textContent = h < 5 ? '夜' : h < 11 ? '朝' : h < 17 ? '昼' : h < 20 ? '夕' : '夜';
-  const live = $('#live');
-  if (online) { live.textContent = `● ${onlineCount}人`; live.classList.remove('off'); live.title = `${onlineCount} people on this page`; }
-  else { live.textContent = qs.has('solo') ? '● 一人' : '● 接続中'; live.classList.add('off'); }
-  $('#v-bot').textContent = fmtJ(T.bot.mj); $('#v-ppl').textContent = fmtJ(T.people.mj); $('#v-me').textContent = fmtJ(T.me.mj);
-  $('#v-now').textContent = fmtW(powerW(ms));
-  $('#my-steps').textContent = fmtN(T.me.steps); $('#my-j').textContent = fmtJ(T.me.mj); $('#my-shared').textContent = fmtN(T.me.shared);
+  const ms = nowMs(), h = hourOf(simAt(ms / 1000)), night = nightness(h);
+  put(el.clock, `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`);
+  put(el.daypart, h < 5 ? '夜' : h < 11 ? '朝' : h < 17 ? '昼' : h < 20 ? '夕' : '夜');
+  if (el.live) {
+    put(el.live, online ? `● ${onlineCount}人` : qs.has('solo') ? '● 一人' : '● 接続中');
+    el.live.classList.toggle('off', !online);
+  }
+  put(el['v-all'], fmtJ(T.bot.mj + T.people.mj)); put(el['v-bot'], fmtJ(T.bot.mj)); put(el['v-ppl'], fmtJ(T.people.mj)); put(el['v-me'], fmtJ(T.me.mj));
+  put(el['v-now'], fmtW(powerW(ms)));
+  put(el['my-steps'], fmtN(T.me.steps)); put(el['my-j'], fmtJ(T.me.mj)); put(el['my-shared'], fmtN(T.me.shared));
   const J = (T.bot.mj + T.people.mj) / 1000;
   S.LOADS.forEach((l, k) => {
     let txt, frac;
     if (l.joules) { const p = J / l.joules * 100; txt = `${p < 1 ? p.toFixed(2) : p.toFixed(1)}% of a charge`; frac = Math.min(1, J / l.joules); }
     else { const sec = J / l.watts; txt = fmtDur(sec); frac = Math.min(1, Math.log10(1 + sec) / Math.log10(1 + 3.15e7)); }
-    $('#ld' + k).textContent = txt; $('#lm' + k).style.width = (frac * 100).toFixed(1) + '%';
+    put(loadVals[k], txt); put(loadBars[k], (frac * 100).toFixed(1) + '%', 'width');
   });
-  const rows = board.length ? board : T.me.mj ? [{ id: me.id, name: me.name || 'You', color: me.color, mj: T.me.mj }] : [];
-  $('#lb').innerHTML = rows.length ? rows.slice(0, 5).map(r => `<li class="${r.id === me.id ? 'me' : ''}"><i style="background:${r.color}"></i><span>${esc(r.name)}</span><b>${fmtJ(r.mj)}</b></li>`).join('')
-    : '<li class="empty">No one yet. Walk on the tiles.</li>';
-  drawChart(h);
+  const rows = board.length ? board : !SCREEN && T.me.mj ? [{ id: me.id, name: me.name || 'You', mj: T.me.mj }] : [];
+  put(el.lb, rows.length ? rows.slice(0, 5).map(r => `<li${!SCREEN && r.id === me.id ? ' class="me"' : ''}><span>${esc(r.name)}</span><b>${fmtJ(r.mj)}</b></li>`).join('')
+    : '<li class="empty">No one yet. Walk on the tiles.</li>', 'innerHTML');
+  document.body.classList.toggle('night', night > 0.5);
+  if (el.sign) put(el.sign, night > 0.05 ? `0 0 12px rgba(244,181,42,${(0.5 * night).toFixed(2)})` : '', 'textShadow');
   syncMe();
-}
-function drawChart(hNow) {
-  const c = $('#chart'), r = c.getBoundingClientRect(); if (!r.width) return;
-  const d = Math.min(2, devicePixelRatio || 1);
-  if (c.width !== Math.round(r.width * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
-  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, r.width, r.height);
-  const mx = Math.max(1, ...T.hourBot.map((b, i) => b + T.hourPeople[i])), bw = r.width / 24, H = r.height - 12;
-  for (let i = 0; i < 24; i++) {
-    const hb = T.hourBot[i] / mx * H, hp = T.hourPeople[i] / mx * H, x = i * bw + 1;
-    g.fillStyle = i === Math.floor(hNow) ? '#1D2D4A' : '#B9B2A2'; g.fillRect(x, r.height - hb, bw - 2, hb);
-    if (hp > 0) { g.fillStyle = '#C73E2B'; g.fillRect(x, r.height - hb - Math.max(2, hp), bw - 2, Math.max(2, hp)); }
-  }
-  g.fillStyle = '#55607A'; g.font = `10px ${GOTHIC}`; g.textAlign = 'right'; g.fillText(`${fmtJ(mx)} / h`, r.width, 9);
 }
 
 // ---- host controls and the booth screen --------------------------------------------------------
@@ -598,6 +806,7 @@ if (HOST) {
 }
 if (SCREEN) {
   const url = qs.get('public') || location.origin + '/';
+  $('#joinsec').hidden = false;
   $('#qr').src = '/qr.svg?u=' + encodeURIComponent(url);
   $('#joinurl').textContent = url.replace(/^https?:\/\//, '');
   hideHint();
@@ -605,9 +814,11 @@ if (SCREEN) {
 
 // ---- go --------------------------------------------------------------------------------------
 syncMe();
+setFollow(cam.follow);
+setSheet(false);
 addEventListener('resize', resize);
 resize();
 connect();
 setInterval(panel, 250); panel();
 requestAnimationFrame(frame);
-window.cityTest = { W, T, me, cam, routeTo, setClock, get clock() { return clock; }, get bots() { return bots; }, simAt, nowMs };
+window.cityTest = { W, T, me, cam, routeTo, setClock, setSheet, get clock() { return clock; }, get bots() { return bots; }, simAt, nowMs };
