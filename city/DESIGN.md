@@ -1,5 +1,7 @@
 # 日本のタイル街: design spec (night market)
 
+> **Current override (user, 2026-12-05): locked to daytime with a light theme.** `nightness()` returns 0, the clock starts at 11:00 and runs in real time, the UI tokens are light (dark ink on light glass, darker amber numerals) and the street palette is daylight. The night-market rules below still describe the night code, which is kept but switched off (`LIGHT` in app.js).
+
 The project is Nihon no Tairu (日本のタイル); this page is its street, 日本のタイル街.
 
 The city sim is one block of Spadina Avenue's west sidewalk at Dundas, seen from above, close enough to see each hex tile.

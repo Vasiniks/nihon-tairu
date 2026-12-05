@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "fluid": true,
+  "functions": {
+    "api/ws.mjs": { "maxDuration": "max" }
+  },
+  "rewrites": [
+    { "source": "/ws", "destination": "/api/ws" },
+    { "source": "/qr.svg", "destination": "/api/qr" },
+    { "source": "/healthz", "destination": "/api/health" }
+  ],
+  "headers": [
+    { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/app.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/sim.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}

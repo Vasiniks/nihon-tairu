@@ -14,12 +14,14 @@ const PATCHES = W.tiled || [];
 const CONCRETE = [...W.sidewalk, ...W.dundasWalks];
 
 // ---- clock: walkers move in real (server) time; the sim clock sets the time of day ------------
-let clock = { simAnchor: 7.5 * 3600, realAnchor: Date.now(), speed: S.SPEED_DEFAULT }, offset = 0;
+let clock = { simAnchor: 11 * 3600, realAnchor: Date.now(), speed: S.SPEED_DEFAULT }, offset = 0;
 const nowMs = () => Date.now() + offset;
 const simAt = sec => clock.simAnchor + (sec * 1000 - clock.realAnchor) / 1000 * clock.speed;
 const realOfSim = sim => clock.realAnchor / 1000 + (sim - clock.simAnchor) / clock.speed;
 const hourOf = t => (((t % S.DAY) + S.DAY) % S.DAY) / 3600;
-const nightness = h => h < 5 ? 1 : h < 7 ? 1 - (h - 5) / 2 : h < 18.5 ? 0 : h < 20.5 ? (h - 18.5) / 2 : 1;
+// locked to daytime with a light theme (2026-12-05): no night overlay, streetlights or neon; the clock still runs
+const LIGHT = true;
+const nightness = () => 0;
 let seed = 20261205, bots = new S.Bots(W, seed, simAt);
 
 // ---- totals ----------------------------------------------------------------------------------
@@ -311,17 +313,17 @@ function hover(px, py) {
 
 // ---- drawing: colours, patterns and pre-rendered sprites ---------------------------------------
 const C = {
-  beyond: '#151820', road: '#1C2028', paint: '#4C525D', zebra: '#4F5663', curb: '#545B68',
-  median: '#23272F', rail: '#555B66', tie: '#2E333C', platform: '#2E333D', tactile: '#8A6A1E',
-  slab: ['#2F343E', '#2E333D', '#30353F', '#2F343E'], seam: '#262A33', tileFace: '#3A404C', grout: '#262A33', edging: '#5A616E',
-  pit: '#2A2620', grate: '#1E1B17',
-  roofs: ['#232833', '#272C38', '#2B303C', '#20252F', '#2E3440'], parapet: '#191C24', unit: '#3A404D', unitEdge: '#12151B', door: '#101218',
-  awnings: ['#4A2A26', '#25324A', '#2A4036', '#4A3B22'], awnText: '#E9DCC4', neon: '#FFE3B5', neonGlow: '#FF9A3D',
-  crateRim: '#4A3A28', produce: ['#B0702A', '#6E8C45', '#9C3A2C', '#B89A3A'],
-  cars: ['#3A3F4A', '#4B505B', '#2A2E36', '#5A4D4A', '#3E4A5C', '#6A6E76'], glass: 'rgba(10,12,18,.8)', head: '#F3E6C4', tail: '#B8402A',
-  tram: '#7A2E25', tramRoof: '#5E241D', lamp: '#6B7080', canopy: '#2C3B2E', canopyHi: '#3B4E3B', sign: '#1B2A44',
-  amber: '#F4B52A', paper: '#ECE6D9', white: '#F6F1E6', you: '#F05A36', core: '#FFF6D8', hair: '#2A2622',
-  ghostLine: 'rgba(236,230,217,.55)', ghostFill: 'rgba(236,230,217,.08)', ghostSoft: 'rgba(236,230,217,.45)',
+  beyond: '#E2DDD2', road: '#8E9198', paint: '#F6F3EC', zebra: '#F2EFE8', curb: '#B9B4AA',
+  median: '#A3A6AB', rail: '#6E7077', tie: '#A69F93', platform: '#C8C2B6', tactile: '#E2B43C',
+  slab: ['#D7D2C7', '#D4CFC4', '#D9D4C9', '#D7D2C7'], seam: '#C3BDB1', tileFace: '#C3C7CD', grout: '#A1A6AD', edging: '#8D929A',
+  pit: '#8A7353', grate: '#6A5B46',
+  roofs: ['#B8B2A7', '#C1BBB0', '#ACA69B', '#C7C1B5', '#B2ADA3'], parapet: '#9B9589', unit: '#A59F95', unitEdge: '#878278', door: '#5E5A53',
+  awnings: ['#B4452F', '#2F5A8A', '#3E7A58', '#BF8A2D'], awnText: '#FFF8EA', neon: '#FFE3B5', neonGlow: '#FF9A3D',
+  crateRim: '#8A6A44', produce: ['#D08A35', '#7FA34F', '#B8402F', '#D4B44A'],
+  cars: ['#EDEBE6', '#B9BCC2', '#5E636B', '#A8402F', '#3F5F8C', '#D6D2C8'], glass: 'rgba(32,40,52,.72)', head: '#F3E6C4', tail: '#B8402A',
+  tram: '#C2432C', tramRoof: '#9A3424', lamp: '#7D828B', canopy: '#6E9A5C', canopyHi: '#8CB679', sign: '#1B2A44',
+  amber: '#F4B52A', paper: '#ECE6D9', ink: '#221F1B', white: '#FFFFFF', you: '#E8502F', core: '#FFF6D8', hair: '#2A2622',
+  ghostLine: 'rgba(34,31,27,.45)', ghostFill: 'rgba(34,31,27,.06)', ghostSoft: 'rgba(34,31,27,.32)',
 };
 const DELA = '"Dela","Hiragino Sans","Yu Gothic",sans-serif';
 const DOT = '"Dot","MS Gothic","Osaka-Mono",monospace';
@@ -446,7 +448,7 @@ function frame(perf) {
   if (night > 0) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = dim; ctx.fillRect(0, 0, cv.width, cv.height); applyCam(); }
   // heat view: the street recedes and the counts glow on top
   if (heatOn) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(4,6,12,.5)'; ctx.fillRect(0, 0, cv.width, cv.height); applyCam(); ctx.globalCompositeOperation = 'lighter'; drawHeat(); ctx.globalCompositeOperation = 'source-over'; }
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = LIGHT ? 'source-over' : 'lighter'; // by day, additive light would wash out to white
   if (night > 0) nightLights(night);
   drawLit(ms);
   ctx.globalCompositeOperation = 'source-over';
@@ -463,7 +465,7 @@ function frame(perf) {
   if (!SCREEN) { ctx.globalAlpha = 1 - me.walk; nameTag(me.x, me.y, me.name ? `${me.name}（あなた）` : 'あなた', true); ctx.globalAlpha = 1; }
   drawPops(ms);
   // the docked panel's glass sits on flat ground, not on the street
-  if (SB) { ctx.globalAlpha = 1; ctx.fillStyle = '#0B0E14'; ctx.fillRect(CW - SB, 0, SB, CH); }
+  if (SB) { ctx.globalAlpha = 1; ctx.fillStyle = '#ECE6D9'; ctx.fillRect(CW - SB, 0, SB, CH); }
   requestAnimationFrame(frame);
 }
 
@@ -495,8 +497,8 @@ function ground(pxm) {
   ctx.strokeStyle = C.edging; ctx.lineWidth = 0.08;
   for (const r of PATCHES) if (r.x < V.x1 + 1 && r.x + r.w > V.x0 - 1) ctx.strokeRect(r.x - 0.04, r.y - 0.04, r.w + 0.08, r.h + 0.08);
   ctx.fillStyle = C.tactile; ctx.fillRect(P.x, P.y + P.h - 0.32, P.w, 0.3);
-  ctx.fillStyle = 'rgba(236,230,217,.04)'; ctx.fillRect(116, P.y + 0.15, 7, 0.9);
-  ctx.strokeStyle = 'rgba(236,230,217,.18)'; ctx.lineWidth = 0.05; ctx.strokeRect(116, P.y + 0.15, 7, 0.9);
+  ctx.fillStyle = 'rgba(34,31,27,.05)'; ctx.fillRect(116, P.y + 0.15, 7, 0.9);
+  ctx.strokeStyle = 'rgba(34,31,27,.22)'; ctx.lineWidth = 0.05; ctx.strokeRect(116, P.y + 0.15, 7, 0.9);
 
   // tree pits sit on top: never tiled, never walked
   ctx.fillStyle = C.pit; ctx.strokeStyle = C.grate; ctx.lineWidth = 0.04; ctx.beginPath();
@@ -542,7 +544,7 @@ function drawMine(ms) {
     if (!vis(c.x, c.y, 1)) continue;
     ctx.globalAlpha = 0.9 * (1 - age / 2600); hexPath(ctx, c.x, c.y, HR9); ctx.fill();
   }
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = LIGHT ? 'source-over' : 'lighter';
   for (const c of mine.values()) if (vis(c.x, c.y, 1)) {
     const age = ms - c.t; glow(SPR.you, c.x, c.y, 1 - age / 2600);
     if (age < 120) glow(SPR.core, c.x, c.y, 1 - age / 120);
@@ -552,7 +554,7 @@ function drawMine(ms) {
     const g = rings[i], age = ms - g.t, life = g.shared ? 1100 : 450;
     if (age > life) { rings.splice(i, 1); continue; }
     const u = age / life;
-    ctx.globalAlpha = 1 - u; ctx.strokeStyle = g.shared ? C.paper : C.you; ctx.lineWidth = 0.035;
+    ctx.globalAlpha = 1 - u; ctx.strokeStyle = g.shared ? C.ink : C.you; ctx.lineWidth = 0.035;
     hexPath(ctx, g.x, g.y, S.HR * (g.shared ? 0.9 : 0.9 + 0.7 * u)); ctx.stroke();
   }
   ctx.globalAlpha = 1;
@@ -592,7 +594,7 @@ function person(x, y, hx, hy, kind, alpha, sw, size) {
   ctx.fill(); ctx.restore();
   ctx.beginPath(); ctx.ellipse(x, y, 0.15 * size, 0.26 * size, a, 0, TAU);
   if (kind === 0) { ctx.fillStyle = C.ghostFill; ctx.fill(); ctx.strokeStyle = C.ghostLine; ctx.lineWidth = 0.035; ctx.stroke(); }
-  else { ctx.fillStyle = kind === 2 ? C.you : C.white; ctx.fill(); if (kind === 2) { ctx.strokeStyle = C.white; ctx.lineWidth = 0.045; ctx.stroke(); } }
+  else { ctx.fillStyle = kind === 2 ? C.you : C.white; ctx.fill(); ctx.strokeStyle = kind === 2 ? C.white : 'rgba(34,31,27,.55)'; ctx.lineWidth = 0.045; ctx.stroke(); }
   ctx.fillStyle = kind ? C.hair : C.ghostSoft;
   ctx.beginPath(); ctx.arc(x + hx * 0.07 * size, y + hy * 0.07 * size, 0.105 * size, 0, TAU); ctx.fill();
   ctx.globalAlpha = 1;
@@ -736,7 +738,7 @@ function streetSign() {
   };
   if ((!SCREEN && under(me.x, me.y)) || [...others.values()].some(o => under(o.x, o.y))) ctx.globalAlpha = 0.18;
   ctx.fillStyle = C.lamp; ctx.beginPath(); ctx.arc(px, py, Math.max(2.5, 0.08 * cam.s), 0, TAU); ctx.fill();
-  ctx.strokeStyle = 'rgba(236,230,217,.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cam.rot ? sx + w : sx, sy); ctx.stroke();
+  ctx.strokeStyle = 'rgba(34,31,27,.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cam.rot ? sx + w : sx, sy); ctx.stroke();
   ctx.fillStyle = C.sign; ctx.fillRect(sx, sy, w, h);
   ctx.strokeStyle = 'rgba(236,230,217,.7)'; ctx.lineWidth = 1; ctx.strokeRect(sx + 2.5, sy + 2.5, w - 5, h - 5);
   ctx.fillStyle = 'rgba(236,230,217,.7)'; ctx.fillRect(sx + 3, sy + h / 2 - 0.5, w - 6, 1);
@@ -753,17 +755,17 @@ function nameTag(x, y, text, you) {
   if (sx < -80 || sx > CW + 80 || sy < -40 || sy > CH + 40) return;
   ctx.font = `500 13px ${GOTHIC}`;
   const w = Math.ceil(ctx.measureText(text).width) + 16, h = 22, bx = sx - Math.round(w / 2), by = sy - Math.round(0.45 * cam.s) - 12 - h;
-  ctx.fillStyle = 'rgba(236,230,217,.4)'; ctx.fillRect(sx, by + h, 1, Math.max(0, sy - Math.round(0.2 * cam.s) - by - h));
-  ctx.save(); ctx.beginPath(); ctx.roundRect(bx, by, w, h, 4); ctx.fillStyle = 'rgba(10,12,18,.88)'; ctx.fill(); ctx.clip();
-  ctx.fillStyle = you ? C.you : C.paper; ctx.fillRect(bx, by, w, 2); ctx.restore();
-  ctx.strokeStyle = 'rgba(236,230,217,.10)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(bx + 0.5, by + 0.5, w - 1, h - 1, 4); ctx.stroke();
-  ctx.fillStyle = C.paper; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, sx, by + h / 2 + 1);
+  ctx.fillStyle = 'rgba(34,31,27,.45)'; ctx.fillRect(sx, by + h, 1, Math.max(0, sy - Math.round(0.2 * cam.s) - by - h));
+  ctx.save(); ctx.beginPath(); ctx.roundRect(bx, by, w, h, 4); ctx.fillStyle = 'rgba(250,247,240,.95)'; ctx.fill(); ctx.clip();
+  ctx.fillStyle = you ? C.you : C.ink; ctx.fillRect(bx, by, w, 2); ctx.restore();
+  ctx.strokeStyle = 'rgba(34,31,27,.16)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(bx + 0.5, by + 0.5, w - 1, h - 1, 4); ctx.stroke();
+  ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, sx, by + h / 2 + 1);
 }
 // "+28 mJ" rising 26px over 900 ms from each of your steps
 function drawPops(ms) {
   if (!pops.length) return;
   ctx.font = `16px ${DOT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 6; // half of a stroke sits under the fill: a visible 3px outline
-  ctx.strokeStyle = 'rgba(11,14,20,.9)'; ctx.fillStyle = C.paper;
+  ctx.strokeStyle = 'rgba(250,247,240,.95)'; ctx.fillStyle = C.ink;
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i], u = (ms - p.t) / 900;
     if (u > 1) { pops.splice(i, 1); continue; }
@@ -849,7 +851,7 @@ if (HOST) {
   $('#b-reset').onclick = e => {
     if (Date.now() - armed > 3000) { armed = Date.now(); e.target.textContent = 'Press again'; setTimeout(() => (e.target.textContent = 'Reset day'), 3000); return; }
     armed = 0; e.target.textContent = 'Reset day';
-    if (online) send({ t: 'reset' }); else handle({ t: 'reset', clock: { simAnchor: 6 * 3600, realAnchor: nowMs(), speed: S.SPEED_DEFAULT } });
+    if (online) send({ t: 'reset' }); else handle({ t: 'reset', clock: { simAnchor: 11 * 3600, realAnchor: nowMs(), speed: S.SPEED_DEFAULT } });
   };
 }
 if (SCREEN) {
