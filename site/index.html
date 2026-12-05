@@ -48,10 +48,10 @@
       <div class="panel">
         <div class="copy">
           <p class="idx"><span>01</span>/06 <span lang="ja">床</span></p>
-          <h1 id="b0">The step pays for the sensor that counts the step.</h1>
-          <p class="lede">Nihon no Tairu is a 100&nbsp;mm hexagonal floor tile. A footstep pushes it down 18&nbsp;mm and turns a small generator: about 30&nbsp;millijoules. That is enough to count the person who made it. No wiring, no batteries.</p>
+          <h1 id="b0" class="title">Nihon no Tairu<span lang="ja">日本のタイル</span></h1>
+          <p class="tagline">The step pays for the sensor that counts the step.</p>
         </div>
-        <p class="cue">Scroll to step through</p>
+        <p class="cue">Scroll</p>
       </div>
     </section>
 
@@ -133,28 +133,31 @@
       </section>
 
       <section class="blk scale" aria-labelledby="scale-title">
-        <h3 id="scale-title">Scale it up <small>per day &middot; assumes 10,000 steps a tile under a busy doorway</small></h3>
-        <ol class="sc">
-          <li class="sc-i"><p class="sc-k">One doorway tile, today</p><p class="sc-v"><b data-count="300">300</b><small>J</small></p><p class="sc-r">Three 1&nbsp;mA wayfinding LEDs for 12&nbsp;h. About 700&nbsp;J with the next gear.</p></li>
-          <li class="sc-i tgt"><p class="sc-k">Same tile, proper generator</p><p class="sc-v"><b data-count="12">12</b><small>kJ</small></p><p class="sc-r">3.3&nbsp;Wh. A quarter of our ESP32-S3 with WiFi, which burns 43&nbsp;kJ a day.</p></li>
-          <li class="sc-i tgt"><p class="sc-k">100 tiles across a station gate line</p><p class="sc-v"><b data-count="1.2" data-dec="1">1.2</b><small>MJ</small></p><p class="sc-r">333&nbsp;Wh. About half of one 50&nbsp;W streetlight for 12&nbsp;h (2.16&nbsp;MJ).</p></li>
-        </ol>
-        <h3 id="world-title" class="world-h">Put it somewhere real <small>per day &middot; with a proper generator (1.2&nbsp;J a step) &middot; today&rsquo;s tile and the 12&nbsp;J ceiling alongside</small></h3>
-        <ol class="sc sc-world" aria-labelledby="world-title">
-          <!-- 218,093 pedestrians/day, 2024 average: Times Square Alliance 2025 annual report
-               https://cdn.prod.website-files.com/66164ec19113caaa1f66178a/6807eed019c52e15b196279d_TSA_Annual%20Report_2025_websize.pdf
-               218,093 x 20 steps = 4,361,860 steps; x1.2 J = 5.23 MJ = 1.45 kWh; x0.03 J = 36 Wh; x12 J = 14.5 kWh; 50 W x 12 h = 0.6 kWh -->
-          <li class="sc-i tgt"><p class="sc-k">Times Square, New York<span class="sc-a">218,093 people a day &times; 20 steps on a tiled crossing = 4.4 million steps</span></p><p class="sc-v"><b data-count="1.45" data-dec="2">1.45</b><small>kWh</small></p><p class="sc-r">Two and a half 50&nbsp;W streetlights for a night. Today&rsquo;s tile: 36&nbsp;Wh. Physics ceiling: 14.5&nbsp;kWh.</p></li>
-          <!-- 2,704,703 passengers/day (2022): Guinness World Records, busiest railway station, via https://www.thetravel.com/worlds-busiest-train-station-japan/
-               (pre-COVID ~3.5M: https://www.nippon.com/en/features/h00273/). x4 steps = 10,818,812; x1.2 J = 12.98 MJ = 3.6 kWh; x0.03 J = 90 Wh; x12 J = 36 kWh -->
-          <li class="sc-i tgt"><p class="sc-k">Shinjuku Station ticket gates, Tokyo<span class="sc-a">2.7 million passengers a day &times; 4 steps through a gate = 10.8 million steps</span></p><p class="sc-v"><b data-count="3.6" data-dec="1">3.6</b><small>kWh</small></p><p class="sc-r">Six streetlights for a night. Today&rsquo;s tile: 90&nbsp;Wh. Ceiling: 36&nbsp;kWh. Plus 10.8 million counted footsteps.</p></li>
-          <!-- 4.62 billion urban residents (2023): World Bank / UN WUP via https://www.macrotrends.net/global-metrics/countries/WLD/world/urban-population
-               4,961 steps/day: Althoff et al., Nature 547:336 (2017) https://nmbl.stanford.edu/wp-content/uploads/nature.Althoff.Hicks_.Delp_.pdf
-               world demand 30,856 TWh (2024): Ember Global Electricity Review 2025 https://ember-energy.org/app/uploads/2025/04/Report-Global-Electricity-Review-2025.pdf
-               4.62e9 x 4,961 x 1% = 2.29e11 steps; x1.2 J = 2.75e11 J = 76 MWh; / (30,856 TWh / 365 = 84.5 TWh) = 0.00009%;
-               every urban step at the 12 J ceiling: 2.29e13 x 12 J = 76 GWh = 0.09% -->
-          <li class="sc-i tgt"><p class="sc-k">Every city on Earth<span class="sc-a">4.62 billion city dwellers &times; 4,961 steps a day &times; 1% landing on tiles</span></p><p class="sc-v"><b data-count="76">76</b><small>MWh</small></p><p class="sc-r">0.00009% of the world&rsquo;s electricity. Every urban step on a perfect 12&nbsp;J tile would still be only 0.09%.</p></li>
-        </ol>
+        <h3 id="scale-title">Scale it up <small>energy per day &middot; today&rsquo;s tile, a proper generator, and the physics ceiling</small></h3>
+        <div class="st-wrap">
+        <table class="st">
+          <thead>
+            <tr><th scope="col">Where</th><th scope="col" class="n">Steps a day</th><th scope="col" class="n t-now">Today<small>30&nbsp;mJ a step</small></th><th scope="col" class="n t-tgt">Proper generator<small>1.2&nbsp;J a step</small></th><th scope="col" class="n t-cap">Ceiling<small>12&nbsp;J a step</small></th><th scope="col">The proper generator runs</th></tr>
+          </thead>
+          <tbody>
+            <tr class="st-row"><th scope="row">One doorway tile<span>a busy doorway</span></th><td class="n">10,000</td><td class="n t-now">300&nbsp;J</td><td class="n t-tgt">12&nbsp;kJ</td><td class="n t-cap">120&nbsp;kJ</td><td>A quarter of our ESP32-S3 with WiFi (43&nbsp;kJ a day). Today&rsquo;s tile: three wayfinding LEDs for 12&nbsp;h</td></tr>
+            <tr class="st-row"><th scope="row">A station gate line<span>100 tiles</span></th><td class="n">1,000,000</td><td class="n t-now">8.3&nbsp;Wh</td><td class="n t-tgt">333&nbsp;Wh</td><td class="n t-cap">3.3&nbsp;kWh</td><td>Half of one 50&nbsp;W streetlight for a night</td></tr>
+            <!-- 218,093 pedestrians/day, 2024 average: Times Square Alliance 2025 annual report
+                 https://cdn.prod.website-files.com/66164ec19113caaa1f66178a/6807eed019c52e15b196279d_TSA_Annual%20Report_2025_websize.pdf
+                 218,093 x 20 steps = 4,361,860; x0.03 J = 36 Wh; x1.2 J = 5.23 MJ = 1.45 kWh; x12 J = 14.5 kWh; streetlight 50 W x 12 h = 0.6 kWh -->
+            <tr class="st-row"><th scope="row">Times Square, New York<span>218,093 people &times; 20 steps on a tiled crossing</span></th><td class="n">4.4&nbsp;million</td><td class="n t-now">36&nbsp;Wh</td><td class="n t-tgt">1.45&nbsp;kWh</td><td class="n t-cap">14.5&nbsp;kWh</td><td>Two and a half streetlights for a night</td></tr>
+            <!-- 2,704,703 passengers/day (2022): Guinness World Records via https://www.thetravel.com/worlds-busiest-train-station-japan/
+                 (pre-COVID ~3.5M: https://www.nippon.com/en/features/h00273/). x4 steps = 10,818,812; x0.03 J = 90 Wh; x1.2 J = 3.6 kWh; x12 J = 36 kWh -->
+            <tr class="st-row"><th scope="row">Shinjuku Station gates, Tokyo<span>2.7 million passengers &times; 4 steps through a gate</span></th><td class="n">10.8&nbsp;million</td><td class="n t-now">90&nbsp;Wh</td><td class="n t-tgt">3.6&nbsp;kWh</td><td class="n t-cap">36&nbsp;kWh</td><td>Six streetlights for a night</td></tr>
+            <!-- 4.62 billion urban residents (2023): World Bank / UN WUP via https://www.macrotrends.net/global-metrics/countries/WLD/world/urban-population
+                 4,961 steps/day: Althoff et al., Nature 547:336 (2017) https://nmbl.stanford.edu/wp-content/uploads/nature.Althoff.Hicks_.Delp_.pdf
+                 world demand 30,856 TWh (2024): Ember Global Electricity Review 2025 https://ember-energy.org/app/uploads/2025/04/Report-Global-Electricity-Review-2025.pdf
+                 4.62e9 x 4,961 x 1% = 2.29e11 steps; x0.03 J = 1.9 MWh; x1.2 J = 76 MWh; x12 J = 764 MWh; 76 MWh / 84.5 TWh a day = 0.00009%;
+                 every urban step at 12 J: 2.29e13 x 12 J = 76 GWh = 0.09% -->
+            <tr class="st-row"><th scope="row">Every city on Earth<span>4.62 billion people &times; 4,961 steps, 1% of them on tiles</span></th><td class="n">229&nbsp;billion</td><td class="n t-now">1.9&nbsp;MWh</td><td class="n t-tgt">76&nbsp;MWh</td><td class="n t-cap">764&nbsp;MWh</td><td>0.00009% of the world&rsquo;s electricity. Every city step on a perfect tile: 0.09%</td></tr>
+          </tbody>
+        </table>
+        </div>
         <p class="world-note">The power is a rounding error at city scale. The footstep data isn&rsquo;t: one station&rsquo;s gates would count 10.8 million steps a day with no wiring and no batteries, the footfall a city needs to plan crossings, lighting and transit.</p>
         <p class="world-src">Sources: Times Square Alliance 2025 annual report (2024 daily average); Guinness World Records via TheTravel (Shinjuku, 2022); World Bank urban population 2023; Althoff et al., <i>Nature</i> 2017 (global steps a day); Ember Global Electricity Review 2025 (30,856&nbsp;TWh in 2024). Steps per person on tiles are our assumptions.</p>
         <p class="verdict">It can run its own counter. It can&rsquo;t light a street. We say both out loud.</p>

@@ -382,7 +382,7 @@ function setupSpecs () {
   const field = createHexField(document.getElementById('hexfield'), { reduced })
   const counters = [...document.querySelectorAll('[data-count]')]
   counters.forEach((el) => { el.dataset.final = el.textContent })
-  const targets = [...document.querySelectorAll('.specs .blk, .hn, .lad li, .sc-i, .verdict')]
+  const targets = [...document.querySelectorAll('.specs .blk, .hn, .lad li, .sc-i, .st-row, .verdict')]
   if (reduced || !('IntersectionObserver' in window)) {
     targets.forEach((r) => r.classList.add('in'))
     return
@@ -424,8 +424,8 @@ function setupSpecs () {
           countUp(r)
           // the numbers light the floor behind them: amber for today, green for the targets,
           // and the scale-up rows ripple wider as the scale grows
-          const tgt = r.classList.contains('tgt') || r.classList.contains('hn-ok')
-          const k = r.classList.contains('sc-i') ? 1 + [...r.parentNode.children].indexOf(r) * 0.8 : 0.8
+          const tgt = r.classList.contains('tgt') || r.classList.contains('hn-ok') || r.classList.contains('st-row')
+          const k = r.classList.contains('st-row') ? 0.8 + [...r.parentNode.children].indexOf(r) * 0.45 : r.classList.contains('sc-i') ? 1 + [...r.parentNode.children].indexOf(r) * 0.8 : 0.8
           if (!r.classList.contains('verdict')) field.pulse(b.left + Math.min(b.width, 300) * 0.4, b.top + Math.min(b.height, 200) * 0.5, tgt ? PULSE.ok : PULSE.signal, k)
         }
       }, delay)
