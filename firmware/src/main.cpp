@@ -8,7 +8,7 @@
 //   S,<countA>,<countB>,<energyA_mJ>,<energyB_mJ>,<uptime_s>   every 1 s
 //   V,<millis>,<voltsA>,<voltsB>                          50 Hz while streaming (max of each 20 ms)
 // Line commands: v1 / v0 stream on/off, simA / simB fake a step, reset,
-//   thr <volts>, lock <ms>, leds <n>, ? (settings).
+//   thr <volts>, lock <ms>, leds <n>, ? (settings), diag (tile wiring check).
 // Core 1 (loop): the e-paper. It redraws on each step with a partial fast
 // refresh; its refreshes block, but only this core. Every other line is the
 // e-paper bring-up/benchmark console (type h); none of its output starts with
@@ -34,12 +34,13 @@ class LinePrint : public Print {
   size_t write(uint8_t c) override {
     _buf[_n++] = c;
     if (c == '\n' || _n == sizeof(_buf)) {
-      Serial.write(_buf, _n);
+      if (!mute) Serial.write(_buf, _n);
       _n = 0;
     }
     return 1;
   }
   using Print::write;
+  bool mute = false;  // swallow output (quiet background e-paper retries)
 
  private:
   uint8_t _buf[200];
@@ -55,6 +56,9 @@ bool autoDemo = false;
 bool inkOneIsBlack = true;
 uint32_t lastAuto = 0;
 uint32_t shownTotal = UINT32_MAX;  // step total last drawn on the e-paper
+uint32_t lastRetry = 0;            // e-paper not found: retry quietly every RETRY_MS
+constexpr uint32_t RETRY_MS = 20000;
+uint8_t drawFailures = 0;          // consecutive failed tile redraws
 QueueHandle_t consoleLines;        // e-paper console lines, serial task -> loop
 constexpr size_t CMD_LEN = 48;
 
@@ -109,7 +113,7 @@ void help() {
       "  a        toggle auto demo (fake step every 2 s)\n"
       "  z / u    IT8951 sleep / wake\n"
       "Tiles: v1 / v0 stream volts, simA / simB fake a step, reset,\n"
-      "  thr <volts>, lock <ms>, leds <n>, ? settings\n");
+      "  thr <volts>, lock <ms>, leds <n>, ? settings, diag wiring check\n");
 }
 
 // Before any SPI traffic: does HRDY go high after a reset? If not, the problem
@@ -349,6 +353,7 @@ bool tileCommand(const String& line) {
     return true;
   }
   if (line == "?") { printSettings(); return true; }
+  if (line == "diag") { tiles::diag(Serial); return true; }
   if (line.startsWith("thr ")) {
     float v = line.substring(4).toFloat();
     if (v > 0.05f) tiles::setThreshold(v);
@@ -498,6 +503,7 @@ void setup() {
   randomSeed(esp_random());
   sign::seed(signData);
   ready = connect();
+  lastRetry = millis();
   if (ready) printInfo();
   help();
 }
@@ -513,9 +519,35 @@ void loop() {
   // Redraw on each step: only the changed digits refresh, with the fast mode.
   if (ready && tiles::snapshot().total() != shownTotal) {
     drawTiles();
-    if (epd.timedOut()) {
-      Con.println("Warning: HRDY timeout while drawing the tiles.");
+    bool failed = epd.timedOut() || !screen.lastStats().ok;
+    if (failed) {
+      Con.println("Warning: e-paper timeout while drawing the tiles.");
       epd.clearError();
+      if (++drawFailures >= 3) {  // controller gone (wire knocked out?): look for it again
+        Con.println("# e-paper stopped answering; will retry every 20 s");
+        ready = false;
+        lastRetry = millis();
+      }
+    } else {
+      drawFailures = 0;
+    }
+  }
+
+  // Display missing: retry quietly (a re-seated wire recovers without a reboot).
+  if (!ready && millis() - lastRetry >= RETRY_MS) {
+    lastRetry = millis();
+    Con.mute = true;
+    ready = connect();
+    Con.mute = false;
+    if (ready) {
+      Con.println("# e-paper found on retry");
+      printInfo();
+      shownTotal = UINT32_MAX;
+      drawFailures = 0;
+    } else {
+      const IT8951Info& i = epd.info();
+      Con.printf("# e-paper retry: not found (HRDY %s, size %u x %u); next try in 20 s, or type i for the full report\n",
+                 epd.useHrdy() ? "ok" : "not driven", i.width, i.height);
     }
   }
 }

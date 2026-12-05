@@ -49,6 +49,9 @@ bool streaming();
 void fakeStep(int tile);  // tile < 0: alternate
 void reset();             // zero counts and energy (also in NVS)
 void saveIfChanged();     // call every few seconds
+// Wiring check (serial `diag`): pauses sampling, tests each input for a
+// missing ground (floats high with the pull-up) and A/B shorted together.
+void diag(Print& out);
 
 float threshold();
 void setThreshold(float v);

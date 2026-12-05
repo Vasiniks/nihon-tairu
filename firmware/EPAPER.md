@@ -35,6 +35,9 @@ Serial contract (115200, newline-terminated), for the live dashboard:
 
 Commands (whole line): `v1` / `v0` stream on/off (default off), `simA` / `simB` fake a step, `reset` zero both tiles, `thr <volts>`, `lock <ms>`, `leds <n>`, `?` settings. Any other line goes to the e-paper console below (`h` for help; `d` redraws the tile screen, `e` the old demo sign, `+` fakes a step). Lines starting with `#` are human info.
 
+- `diag` checks the tile wiring: with sampling paused it tests each input with the internal pull-up/pull-down (a pin that reads HIGH with only the pull-up has no path to GND: the divider's 2k resistor or the ground wire is missing) and drives GPIO1 to see whether GPIO2 follows (the two inputs shorted together). GPIO2 also has the board's IO2 LED on it, which can blur its pull-up reading.
+- If the e-paper isn't found at boot, or stops answering (3 failed redraws), the firmware retries it quietly every 20 s and prints one `# e-paper retry: ...` line each time, so re-seating a wire recovers without a reboot. `i` gives the full report.
+
 ## Build and flash
 
 PlatformIO is installed through the VS Code extension. The CLI is at `~/.platformio/penv/bin/pio`.

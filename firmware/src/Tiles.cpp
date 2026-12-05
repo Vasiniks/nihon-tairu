@@ -39,6 +39,7 @@ struct State {
 } st;
 
 volatile bool streamOn = false;
+volatile bool paused = false;
 int simNext = 0;
 uint32_t savedTotal = 0;
 float savedEnergy = 0;
@@ -79,6 +80,7 @@ void sampler(void*) {
   uint32_t lastUs = micros();
   for (;;) {
     vTaskDelayUntil(&wake, pdMS_TO_TICKS(1));
+    if (paused) continue;
     uint32_t now = millis(), us = micros();
     float dt = (us - lastUs) * 1e-6f;
     lastUs = us;
@@ -221,6 +223,54 @@ void saveIfChanged() {
   // Energy creeps up with any voltage; only save it with a count change or a
   // real difference, to spare the flash.
   if (s.total() != savedTotal || s.totalEnergyMJ() - savedEnergy > 50.0f) saveCounts(s);
+}
+
+void diag(Print& out) {
+  paused = true;
+  delay(5);
+  char buf[160];
+  bool floatHi[N], loadedLow[N];
+  for (int i = 0; i < N; i++) {
+    pinMode(PIN[i], INPUT_PULLUP);
+    delay(3);
+    floatHi[i] = digitalRead(PIN[i]);
+    pinMode(PIN[i], INPUT_PULLDOWN);
+    delay(3);
+    loadedLow[i] = !digitalRead(PIN[i]);
+    pinMode(PIN[i], INPUT);
+  }
+  bool shorted = false;
+  {
+    // Drive A high, watch B against its pull-down; then low against its pull-up.
+    pinMode(PIN[1], INPUT_PULLDOWN);
+    pinMode(PIN[0], OUTPUT);
+    digitalWrite(PIN[0], HIGH);
+    delay(3);
+    bool hi = digitalRead(PIN[1]);
+    pinMode(PIN[1], INPUT_PULLUP);
+    digitalWrite(PIN[0], LOW);
+    delay(3);
+    bool lo = digitalRead(PIN[1]);
+    shorted = hi && !lo;
+    snprintf(buf, sizeof buf, "# diag: GPIO%d driven high -> GPIO%d reads %d; driven low -> reads %d (pull-up on)\n", PIN[0],
+             PIN[1], hi, lo);
+    out.print(buf);
+    pinMode(PIN[0], INPUT);
+    pinMode(PIN[1], INPUT);
+  }
+  for (int i = 0; i < N; i++) {
+    snprintf(buf, sizeof buf, "# diag: tile %s GPIO%d with pull-up reads %d, pull-down %d -> %s\n", ID[i], PIN[i],
+             floatHi[i], !loadedLow[i],
+             floatHi[i] ? "FLOATING: no path to GND (2k divider resistor or ground wire missing)"
+                        : (loadedLow[i] ? "ok, pulled to GND through the divider" : "held HIGH by something"));
+    out.print(buf);
+  }
+  snprintf(buf, sizeof buf, "# diag: GPIO%d and GPIO%d %s\n", PIN[0], PIN[1],
+           shorted ? "are SHORTED together (same breadboard row or a bridging wire)" : "are separate");
+  out.print(buf);
+  for (int i = 0; i < N; i++) pinMode(PIN[i], ANALOG);
+  for (int i = 0; i < N; i++) analogReadMilliVolts(PIN[i]);
+  paused = false;
 }
 
 float threshold() { return thresholdV; }
