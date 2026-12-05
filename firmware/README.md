@@ -14,6 +14,8 @@ Hardware facts come from `../epaper-display/EPAPER_HARDWARE_REFERENCE.md`. The I
 
 In 1bpp mode, areas must be 32-pixel aligned, so the usable width is 1440. The last 8 columns stay white.
 
+Wiring: see [WIRING.md](WIRING.md).
+
 ## Build and flash
 
 PlatformIO is installed through the VS Code extension. The CLI is at `~/.platformio/penv/bin/pio`.
