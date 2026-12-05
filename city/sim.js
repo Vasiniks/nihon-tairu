@@ -319,9 +319,10 @@ export class Bots {
 
 // What an amount of energy runs, and for how long (docs/energy-budget.md where we have numbers).
 export const LOADS = [
-  { name: 'Pedestrian counter', ja: '計数器', note: 'µA sleep, reports every 15 min', watts: 2.4 / 86400 },
-  { name: 'Wayfinding LED', ja: '誘導灯', note: '1 mA marker light', watts: 86 / 43200 },
-  { name: 'Our ESP32 + WiFi', ja: '試作機', note: 'the prototype brain', watts: 43000 / 86400 },
-  { name: 'Phone charge', ja: '携帯', note: '15 Wh battery', joules: 54000 },
-  { name: 'LED streetlight', ja: '街灯', note: '50 W: why we don\'t claim streetlights', watts: 50, contrast: true },
+  // everyday things; `note` is the assumption, shown on hover
+  { name: 'LED light bulb', note: 'a 9 W bulb (as bright as an old 60 W one)', watts: 9 },
+  { name: 'Phone charge', note: 'a 15 Wh phone battery, empty to full', joules: 54000, of: 'of a full charge', many: 'full charges' },
+  { name: 'Laptop', note: 'a laptop in use, about 30 W', watts: 30 },
+  { name: 'Cup of tea', note: '250 ml boiled in a kettle, about 95 kJ', joules: 95000, of: 'of a cup', many: 'cups' },
+  { name: 'Streetlight', note: 'one 50 W LED streetlight, for scale', watts: 50, contrast: true },
 ];

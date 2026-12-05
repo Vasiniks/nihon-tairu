@@ -760,7 +760,7 @@ function syncMe() { if (el.myname && document.activeElement !== el.myname) el.my
 el.myname?.addEventListener('change', e => { me.name = e.target.value.trim().slice(0, 18); localStorage.setItem('nt-city-name', me.name); send({ t: 'name', name: me.name }); });
 el.myname?.addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 const loadsEl = $('#loads');
-if (loadsEl) loadsEl.innerHTML = S.LOADS.map(l => `<div class="load${l.contrast || l.scale ? ' scale' : ''}"><div class="row"><span class="name">${esc(l.name)}</span><b class="val">–</b></div><div class="meter"><b style="width:0"></b></div></div>`).join('');
+if (loadsEl) loadsEl.innerHTML = S.LOADS.map(l => `<div class="load${l.contrast || l.scale ? ' scale' : ''}" title="${esc(l.note || '')}"><div class="row"><span class="name">${esc(l.name)}</span><b class="val">–</b></div><div class="meter"><b style="width:0"></b></div></div>`).join('');
 const loadVals = loadsEl ? [...loadsEl.querySelectorAll('.val')] : [], loadBars = loadsEl ? [...loadsEl.querySelectorAll('.meter b')] : [];
 
 function panel() {
@@ -777,7 +777,11 @@ function panel() {
   const J = (T.bot.mj + T.people.mj) / 1000;
   S.LOADS.forEach((l, k) => {
     let txt, frac;
-    if (l.joules) { const p = J / l.joules * 100; txt = `${p < 1 ? p.toFixed(2) : p.toFixed(1)}% of a charge`; frac = Math.min(1, J / l.joules); }
+    if (l.joules) {
+      const n = J / l.joules, p = n * 100;
+      txt = n >= 1 ? `${n.toFixed(n < 10 ? 1 : 0)} ${l.many || 'times'}` : `${p < 1 ? p.toFixed(2) : p.toFixed(1)}% ${l.of || 'of a charge'}`;
+      frac = Math.min(1, n);
+    }
     else { const sec = J / l.watts; txt = fmtDur(sec); frac = Math.min(1, Math.log10(1 + sec) / Math.log10(1 + 3.15e7)); }
     put(loadVals[k], txt); put(loadBars[k], (frac * 100).toFixed(1) + '%', 'width');
   });
