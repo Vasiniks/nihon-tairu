@@ -228,6 +228,8 @@ Keep these console hooks working; they're how the data paths are tested without 
 
 ## Open on the data side
 
+- The board now runs the PlatformIO build (2.2.0, e-paper), which is USB only: same `HELLO` and `STEP,…,<A|B>` lines, plus `S,` status lines and `V,<ms>,<A>,<B>`, which the parser ignores. The WiFi sources need the Arduino sketch (2.0.1).
+- The city simulator in `city/` serves no `/api/city` yet (it uses a WebSocket at `/ws`), so `?city=` has nothing to read until that endpoint is added.
 - Firmware 2.x has not been checked against the dashboard on real hardware here. Flash it and check `?tile=192.168.4.1` and `?cluster=192.168.4.1`.
 - Our two-tile ESP serves `/api/cluster` for its own two tiles. There's no gateway collecting several ESPs; that still means `?tiles=` with each ESP reachable on one network.
   - Each tile opens its own `StepTile` network at the same `192.168.4.1` address, so several tiles need firmware that joins a shared network instead. That is not done.

@@ -38,6 +38,9 @@ The hardware source is picked as before. A source in the URL opens the 現在地
 | `?view=tile` / `?view=cluster` | Opens 現在地 with that kind of source |
 | `?view=city` | Opens nothing; just the map |
 
+Which firmware: the board's current build (PlatformIO, 2.2.0, with the e-paper) speaks USB only, so use the default USB source with it.
+The WiFi sources (`?tile=`, `?cluster=192.168.4.1`) need the older Arduino sketch, `firmware/steptile/steptile.ino` (2.0.1). Both send the same `STEP` lines.
+
 The last host of each kind is kept in localStorage (`steptile.tile`, `.cluster`, `.tiles`, `.city`); "Use WiFi" reconnects to the last tile.
 
 ## Tile: `GET /api/state` (firmware 2.x: both tiles summed)
@@ -80,6 +83,7 @@ For a gateway that collects a street of tiles, our two-tile ESP, or the simulato
 ## City: `GET /api/city`
 
 The Spadina clusters on the map. Until the simulator is connected the dashboard simulates exactly this feed.
+The city simulator in `city/` doesn't serve it yet (it talks to its players over a WebSocket at `/ws`); adding this endpoint to `city/server.mjs` connects the two.
 
 ```json
 {

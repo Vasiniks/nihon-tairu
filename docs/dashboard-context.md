@@ -102,7 +102,8 @@ In the browser console:
 ## Open
 
 - **Re-flash the tile with firmware 2.0.0** (two tiles) and check `?tile=192.168.4.1` (both tiles summed) and `?cluster=192.168.4.1` (tiles A and B side by side) from the laptop. The firmware change was never compiled here (no arduino-cli on this machine), so watch for build errors.
-- **City feed:** the map and the simulated Spadina clusters are built; connect the external simulator with `?city=<host>` when it exists.
+- **City feed:** the map and the simulated Spadina clusters are built. The simulator in `city/` doesn't serve `/api/city` yet (WebSocket `/ws` only); add the endpoint there, then open `?city=<host>`.
+- **Firmware 2.2.0** (the board's PlatformIO build) is USB only; it works with the default USB source. WiFi sources need the Arduino 2.0.1 sketch.
 - **Cluster gateway:** real multi-tile use today means `?tiles=` with each ESP on one network. A gateway serving `/api/cluster` is not built.
 - **Tapping a single tile** in the 3D street to see its own numbers is not built (the old cluster view had it).
 

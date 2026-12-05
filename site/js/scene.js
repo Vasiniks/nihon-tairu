@@ -181,6 +181,7 @@ export async function createScene ({ canvas, small, reduced }) {
   // grout ribbons along every cell edge (including the centre cell)
   {
     const pos = []
+    const cel = []
     const w = 0.0032
     const y = 0.0688
     const all = cells.concat([[0, 0]])
@@ -191,12 +192,16 @@ export async function createScene ({ canvas, small, reduced }) {
         const bx = cx + Math.cos(a1) * CORNER; const bz = cz + Math.sin(a1) * CORNER
         const dx = bx - ax; const dz = bz - az; const l = Math.hypot(dx, dz)
         const nx = -dz / l * w; const nz = dx / l * w
-        pos.push(ax + nx, y, az + nz, bx + nx, y, bz + nz, bx - nx, y, bz - nz)
-        pos.push(ax + nx, y, az + nz, bx - nx, y, bz - nz, ax - nx, y, az - nz)
+        // each cell owns the inner half of the grout around it (n points inward), so its outline
+        // can light with its own press without fighting the neighbour's ribbon
+        pos.push(ax + nx, y, az + nz, bx + nx, y, bz + nz, bx, y, bz)
+        pos.push(ax + nx, y, az + nz, bx, y, bz, ax, y, az)
+        for (let v = 0; v < 6; v++) cel.push(cx, cz)
       }
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('aCell', new THREE.Float32BufferAttribute(cel, 2))
     g.computeVertexNormals()
     const grout = new THREE.Mesh(g, groutMaterial(U))
     grout.frustumCulled = false
@@ -302,6 +307,9 @@ export async function createScene ({ canvas, small, reduced }) {
     U.uWave.value = 0.55 + 0.45 * ramp(t, 0.5, 1.0) - ramp(t, 1.55, 2.1)
     U.uSeam.value = (0.4 + 0.6 * ramp(t, 0.55, 1.0)) * (1 - ramp(t, 1.5, 1.95))
     U.uIndiv.value = ramp(t, 1.7, 2.2)
+    // the footstep waves sink the plates 4x deeper, back to the real 18 mm before the single-tile beats
+    const depth = 1 + 3 * (1 - ramp(t, 1.5, 2.0))
+    U.uDepth.value = depth
     U.uSplit.value = ramp(t, 1.8, 2.35) * (1 - ramp(t, 2.55, 2.9))
     U.uFocus.value = ramp(t, 2.45, 3.1)
 
@@ -321,10 +329,10 @@ export async function createScene ({ canvas, small, reduced }) {
     // then the pinion slides off along its axle (+X) and the motor the other way, so no teeth cross
     const lift = (a) => ease(clamp01((e - a) / 0.55))
     const slide = ease(clamp01((e - 0.45) / 0.55))
-    node.Plate.position.set(rest.Plate.x, rest.Plate.y - 0.018 * p + lift(0) * 0.095, rest.Plate.z)
+    node.Plate.position.set(rest.Plate.x, rest.Plate.y - 0.018 * p * depth + lift(0) * 0.095, rest.Plate.z)
     node.LED_Red.position.copy(node.Plate.position)
     node.LED_Yellow.position.copy(node.Plate.position)
-    node.Rack.position.set(rest.Rack.x, rest.Rack.y - 0.018 * p + lift(0.12) * 0.055, rest.Rack.z)
+    node.Rack.position.set(rest.Rack.x, rest.Rack.y - 0.018 * p * depth + lift(0.12) * 0.055, rest.Rack.z)
     node.Pinion.position.set(rest.Pinion.x + slide * 0.038, rest.Pinion.y + lift(0.2) * 0.048, rest.Pinion.z)
     node.Pinion.quaternion.setFromAxisAngle(xAxis, -2.0 * p)
     node.Motor.position.set(rest.Motor.x - slide * 0.045, rest.Motor.y + lift(0.2) * 0.048, rest.Motor.z)
