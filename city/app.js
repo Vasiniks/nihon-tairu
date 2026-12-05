@@ -64,9 +64,22 @@ function advance(ms) {
 }
 
 // ---- me --------------------------------------------------------------------------------------
-const me = { id: localStorage.getItem('nt-city-pid'), name: localStorage.getItem('nt-city-name') || '',
+// One player per tab. A reload keeps this tab's player (sessionStorage); the browser's saved player
+// (localStorage) goes to one tab at a time, so a second tab, e.g. to test, is a new player instead of
+// sharing the id and hiding itself on the other tab. The booth never takes a player id.
+const TAB = Math.random().toString(36).slice(2);
+const savedPid = localStorage.getItem('nt-city-pid');
+const heldElsewhere = () => { try { const c = JSON.parse(localStorage.getItem('nt-city-claim') || 'null'); return !!c && c.pid === savedPid && c.tab !== TAB && Date.now() - c.t < 4000; } catch { return false; } };
+const sessPid = sessionStorage.getItem('nt-city-pid');
+const SECOND = !SCREEN && !sessPid && !!savedPid && heldElsewhere();
+// PRIMARY: this tab plays the browser's saved player, so it alone saves the id and name and holds the claim
+const PRIMARY = !SCREEN && !SECOND && (!sessPid || sessPid === savedPid);
+const me = { id: SCREEN ? null : sessPid || (SECOND ? null : savedPid), name: PRIMARY ? localStorage.getItem('nt-city-name') || '' : '',
   x: 67.5 + Math.random() * 2.5, y: 1.5 + Math.random() * 2.8, hx: 1, hy: 0, route: [], acc: 0, foot: 0, walk: 0,
   keys: new Set(), moved: false, sent: 0, tapped: false };
+// the primary tab says "I hold this player" every 1.5 s; a tab opened meanwhile sees it and becomes a new player
+function claimTab() { if (PRIMARY && me.id) try { localStorage.setItem('nt-city-claim', JSON.stringify({ pid: me.id, tab: TAB, t: Date.now() })); } catch {} }
+if (PRIMARY) { claimTab(); setInterval(claimTab, 1500); }
 const WALK = 2.2; // m/s, a brisk walk
 const WALKABLE = [...CONCRETE, W.zebraDundas, W.zebraSpadina, W.platform, { x: 98.6, y: 16.2, w: 7, h: 2.4 }];
 const inPit = (x, y) => PITS.some(r => S.inRect(r, x, y));
@@ -168,7 +181,11 @@ function handle(m) {
   const ms = nowMs();
   if (m.t === 'welcome') {
     online = true;
-    if (!SCREEN && m.id) { me.id = m.id; localStorage.setItem('nt-city-pid', m.id); me.name = m.name ?? me.name; syncMe(); }
+    if (!SCREEN && m.id) {
+      me.id = m.id; sessionStorage.setItem('nt-city-pid', m.id); if (PRIMARY) { localStorage.setItem('nt-city-pid', m.id); claimTab(); }
+      me.name = m.name ?? me.name; syncMe();
+      me.moved = true; // send where we stand now, so others see us before our first step (else we sit at 0,0)
+    }
     if (m.seed !== seed) { seed = m.seed; bots = new S.Bots(W, seed, simAt); }
     offset = m.now - Date.now(); setClock(m.clock);
     if (!SCREEN && typeof m.steps === 'number') { T.me.steps = m.steps; T.me.mj = m.mj || 0; }
@@ -802,7 +819,7 @@ function put(el, v, prop = 'textContent') { if (!el || shown.get(el) === v) retu
 const el = {};
 for (const id of ['clock', 'daypart', 'live', 'v-all', 'v-bot', 'v-ppl', 'v-me', 'v-now', 'my-steps', 'my-j', 'my-shared', 'lb', 'sign', 'myname']) el[id] = document.getElementById(id);
 function syncMe() { if (el.myname && document.activeElement !== el.myname) el.myname.value = me.name; }
-el.myname?.addEventListener('change', e => { me.name = e.target.value.trim().slice(0, 18); localStorage.setItem('nt-city-name', me.name); send({ t: 'name', name: me.name }); });
+el.myname?.addEventListener('change', e => { me.name = e.target.value.trim().slice(0, 18); if (PRIMARY) localStorage.setItem('nt-city-name', me.name); send({ t: 'name', name: me.name }); });
 el.myname?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) e.target.blur(); });
 const loadsEl = $('#loads');
 if (loadsEl) loadsEl.innerHTML = S.LOADS.map(l => `<div class="load${l.contrast || l.scale ? ' scale' : ''}" title="${esc(l.note || '')}"><div class="row"><span class="name">${esc(l.name)}</span><b class="val">–</b></div><div class="meter"><b style="width:0"></b></div></div>`).join('');
