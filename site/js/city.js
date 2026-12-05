@@ -595,22 +595,24 @@ export function createCity ({ canvas, mode = 'hero', onStep = null, stepMJ = 30 
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 }
   let scrollP = 0
   let aspect = 1
+  let intro = mode === 'hero' && !reduceMotion.matches ? 0 : 1
 
   function cameraGoal (t) {
     if (mode === 'hero') {
       const drift = reduceMotion.matches ? 0 : Math.sin(t * 0.06) * 0.12
       const fit = aspect < 1 ? 0.95 / Math.max(0.5, aspect) : (aspect < 1.4 ? 1.12 : 1)
+      const k = 1 - intro // 1 at load, eases to 0
       return {
-        az: 0.5 + drift + pointer.sx * 0.06 - scrollP * 0.2,
-        el: 0.66 + pointer.sy * 0.04 + scrollP * 0.1,
-        r: 178 * fit * (1 - scrollP * 0.45),
+        az: 0.5 + drift + pointer.sx * 0.06 - scrollP * 0.2 - k * 0.5,
+        el: 0.74 + pointer.sy * 0.04 + scrollP * 0.08 + k * 0.45,
+        r: 178 * fit * (1 - scrollP * 0.45) * (1 + k * 0.35),
         tx: (aspect < 1 ? 0 : -16) + scrollP * 16,
         tz: (aspect < 1 ? 0 : -4) - scrollP * 18
       }
     }
-    const drift = reduceMotion.matches ? 0 : Math.sin(t * 0.05) * 0.04
+    // the map holds still so its pins are steady click targets
     const r = aspect < 1.2 ? 176 / Math.max(0.6, aspect) : 235
-    return { az: 0.12 + drift, el: 1.0, r, tx: 2, tz: 1 }
+    return { az: 0.12, el: 1.0, r, tx: 2, tz: aspect < 1.2 ? -1 : -7 }
   }
 
   function placeCamera (g) {
@@ -655,6 +657,7 @@ export function createCity ({ canvas, mode = 'hero', onStep = null, stepMJ = 30 
       }
       if (reduceMotion.matches) return false
       simTime += dt
+      if (intro < 1) intro = Math.min(1, intro + dt / 3.2)
       stepWalkers(dt)
       stepTiles(dt)
       stepMotes(dt)
@@ -662,9 +665,10 @@ export function createCity ({ canvas, mode = 'hero', onStep = null, stepMJ = 30 
       pointer.sx = damp(pointer.sx, pointer.x, 3, dt)
       pointer.sy = damp(pointer.sy, pointer.y, 3, dt)
       const g = cameraGoal(simTime)
-      camState.az = damp(camState.az, g.az, 4, dt)
-      camState.el = damp(camState.el, g.el, 4, dt)
-      camState.r = damp(camState.r, g.r, 4, dt)
+      const lam = intro < 1 ? 1.6 : 4
+      camState.az = damp(camState.az, g.az, lam, dt)
+      camState.el = damp(camState.el, g.el, lam, dt)
+      camState.r = damp(camState.r, g.r, lam, dt)
       camState.tx = damp(camState.tx, g.tx, 4, dt)
       camState.tz = damp(camState.tz, g.tz, 4, dt)
       applyCamera()

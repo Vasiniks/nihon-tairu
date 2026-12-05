@@ -71,7 +71,8 @@ export function fmtSteps (n) {
 export function fmtJ (j) {
   if (j < 1) return { v: fmtInt(j * 1000), u: 'mJ' }
   if (j < 10) return { v: (Math.round(j * 100) / 100).toString(), u: 'J' }
-  if (j < 1000) return { v: fmt1(j), u: 'J' }
+  if (j < 100) return { v: fmt1(j), u: 'J' }
+  if (j < 1000) return { v: fmtInt(j), u: 'J' }
   if (j < 1e6) return { v: fmt1(j / 1000), u: 'kJ' }
   return { v: fmt1(j / 1e6), u: 'MJ' }
 }

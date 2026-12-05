@@ -58,6 +58,7 @@ setInterval(() => {
 if (reduceMotion.matches) {
   // A still frame: show what a minute of the district would give, without animating.
   hero.steps = 1200; hero.joules = 36; hero.dirty = true
+  document.querySelector('.board-title').textContent = 'This model district, after about a minute'
 }
 
 /* ================= 01 step on it ================= */

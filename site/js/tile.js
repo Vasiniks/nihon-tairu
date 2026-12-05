@@ -115,7 +115,7 @@ export function buildTile (geos, { materials = {}, led = false } = {}) {
     plate: { part: 'plate', p: new THREE.Vector3(-44, -40, 70) },
     rack: { part: 'rack', p: new THREE.Vector3(0, 4.8, 44) },
     pinion: { part: 'pinion', p: new THREE.Vector3(5, -13, 36) },
-    motor: { part: 'motor', p: new THREE.Vector3(-30, -34, 40) },
+    motor: { part: 'motor', p: new THREE.Vector3(-24, -16, 47.7) },
     tubes: { part: 'base', p: new THREE.Vector3(TUBES[2][0], TUBES[2][1], 40) },
     screw: { part: 'screw', p: new THREE.Vector3(7.3, 1, 33) }
   }
