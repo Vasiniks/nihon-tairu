@@ -1,5 +1,20 @@
 # Nihon no Tairu firmware
 
+## Which firmware is on the board
+**The board runs the PlatformIO build in `firmware/` (src/, lib/, platformio.ini), version 2.2.0.** It drives the Waveshare 6" e-paper HAT
+(IT8951, pins 8-13, see EPAPER.md / WIRING.md) and counts steps: one combined channel, v = max(GPIO1, GPIO2), a step above 7 V
+(re-armed below 3.5 V, 250 ms apart). The screen shows the voltage, the step count and a 10 s graph, redrawn about once a second.
+USB serial at 115200 speaks the bench dashboard's protocol (`dashboard/live/`): `HELLO,nihon-no-tairu,<ver>`, `S,...` every second,
+`STEP,...` per step, `V,<ms>,<A>,<B>` at 50 Hz after `v1`; commands `v1 v0 simA simB reset diag thr <V>`, plus the e-paper bench commands (`h`).
+
+    cd firmware && ~/.platformio/penv/bin/pio run -e main -t upload --upload-port /dev/cu.usbmodem5A4E1299721
+    ~/.platformio/penv/bin/python dashboard/live/server.py        # then open http://127.0.0.1:8430
+
+Stop the dashboard server before uploading (it holds the port). The older Arduino sketch below (`steptile/steptile.ino`, 2.0.1:
+two tiles, WiFi JSON API for `dashboard/index.html`, no e-paper) still works if you flash it instead.
+
+## Arduino sketch (older, WiFi + two tiles, no e-paper)
+
 Board: **Freenove ESP32-S3-WROOM**. Arduino IDE with **esp32 by Espressif Systems** (core 3.x or 4.x).
 
 ## Upload
