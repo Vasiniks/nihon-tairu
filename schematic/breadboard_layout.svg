@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1250" viewBox="0 0 1900 1250">
-<title>StepTile - breadboard layout (2 tiles) - Hack the Ridge 2026</title>
-<rect x="0" y="0" width="1900" height="1250" fill="#f3f4f6"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1300" viewBox="0 0 1900 1300">
+<title>StepTile - breadboard layout (2 tiles + e-paper) - Hack the Ridge 2026</title>
+<rect x="0" y="0" width="1900" height="1300" fill="#f3f4f6"/>
 <text x="30" y="44" font-size="28" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">StepTile — breadboard layout (2 tiles)</text>
-<text x="30" y="70" font-size="14.5" text-anchor="start" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">830-point board, top view. Tile A = rows 3–23, tile B = rows 27–47, LEDs = rows 51–60. Every part sits on real holes. The ESP32-S3 stays OFF the board.</text>
+<text x="30" y="68" font-size="14" text-anchor="start" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">830-point board, top view. Tile A = rows 3–23,</text>
+<text x="30" y="86" font-size="14" text-anchor="start" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">tile B = rows 27–47, LEDs = rows 51–60.</text>
+<text x="30" y="104" font-size="14" text-anchor="start" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Every part sits on real holes. The ESP32-S3</text>
+<text x="30" y="122" font-size="14" text-anchor="start" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">and the e-paper stay OFF the board.</text>
 <rect x="256" y="290" width="1328" height="414" rx="10" fill="#fbfbf7" stroke="#c3c3ba" stroke-width="2"/>
 <rect x="264" y="486" width="1312" height="24" rx="3" fill="#e7e7e0"/>
 <line x1="320" y1="300" x2="1520" y2="300" stroke="#d32f2f" stroke-width="2.6" stroke-linecap="round"/>
@@ -871,16 +874,16 @@
 <text x="340" y="502" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#212121" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">DC−</text>
 <text x="420" y="502" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">AC1</text>
 <text x="500" y="502" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">AC2</text>
-<text x="612" y="502" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VGEN</text>
+<text x="612" y="502" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#ef6c00" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VGEN</text>
 <text x="660" y="496" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#9a7000" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC</text>
-<text x="660" y="510" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VLED</text>
+<text x="660" y="510" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#ef6c00" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VLED</text>
 <text x="740" y="496" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#212121" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
 <text x="820" y="502" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#212121" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">DC−</text>
 <text x="900" y="502" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">AC1</text>
 <text x="980" y="502" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">AC2</text>
-<text x="1092" y="502" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VGEN</text>
-<text x="1140" y="496" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VLED</text>
-<text x="1140" y="510" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#2e7d32" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC</text>
+<text x="1092" y="502" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#ef6c00" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VGEN</text>
+<text x="1140" y="496" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#ef6c00" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VLED</text>
+<text x="1140" y="510" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#00838f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC</text>
 <text x="1220" y="510" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#212121" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
 <line x1="420" y1="428" x2="580" y2="428" stroke="#9a9a9a" stroke-width="2.4" stroke-linecap="round"/>
 <g transform="translate(500,428) rotate(0)">
@@ -1080,14 +1083,14 @@
 <circle cx="780" cy="678" r="3.3" fill="#5f5f5f" stroke="#ffffff" stroke-width="1.1"/>
 <text x="801" y="662" font-size="14" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">−</text>
 <text x="801" y="683" font-size="14" text-anchor="middle" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">+</text>
-<text x="780" y="722" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">CA (opt.)</text>
+<text x="780" y="722" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">CA 100µF</text>
 <circle cx="780" cy="324" r="16.5" fill="#22307a" stroke="#0d1440" stroke-width="1.5"/>
 <path d="M 763.99 328 A 16.5 16.5 0 0 0 796.01 328 Z" fill="#cfd5ee" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="780" cy="334" r="3.3" fill="#5f5f5f" stroke="#ffffff" stroke-width="1.1"/>
 <circle cx="780" cy="314" r="3.3" fill="#5f5f5f" stroke="#ffffff" stroke-width="1.1"/>
 <text x="801" y="338" font-size="14" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">−</text>
 <text x="801" y="319" font-size="14" text-anchor="middle" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">+</text>
-<text x="780" y="282" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">CB (opt.)</text>
+<text x="780" y="282" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">CB 100µF</text>
 <line x1="1300" y1="678" x2="1300" y2="608" stroke="#9a9a9a" stroke-width="2.4" stroke-linecap="round"/>
 <g transform="translate(1300,643) rotate(-90)">
 <rect x="-22" y="-7.5" width="44" height="15" rx="6" fill="#dcc495" stroke="#9c8250" stroke-width="1"/>
@@ -1165,60 +1168,60 @@
 <text x="1420" y="282" font-size="11" text-anchor="middle" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">220Ω</text>
 <text x="1462" y="282" font-size="11" text-anchor="middle" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LED_B2</text>
 <path d="M 340 388 L 340 334" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 340 388 L 340 334" fill="none" stroke="#000000" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 340 388 L 340 334" fill="none" stroke="#212121" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="340" cy="388" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
-<circle cx="340" cy="334" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
+<path d="M 340 388 L 340 334" fill="none" stroke="#2e3c43" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 340 388 L 340 334" fill="none" stroke="#546e7a" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="340" cy="388" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
+<circle cx="340" cy="334" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
 <path d="M 340 608 L 340 658" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 340 608 L 340 658" fill="none" stroke="#000000" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 340 608 L 340 658" fill="none" stroke="#212121" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="340" cy="608" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
-<circle cx="340" cy="658" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
+<path d="M 340 608 L 340 658" fill="none" stroke="#2e3c43" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 340 608 L 340 658" fill="none" stroke="#546e7a" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="340" cy="608" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
+<circle cx="340" cy="658" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
 <path d="M 580 468 L 580 528" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 580 468 L 580 528" fill="none" stroke="#741919" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 580 468 L 580 528" fill="none" stroke="#d32f2f" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="580" cy="468" r="4.8" fill="#d32f2f" stroke="#111111" stroke-width="1.6"/>
-<circle cx="580" cy="528" r="4.8" fill="#d32f2f" stroke="#111111" stroke-width="1.6"/>
+<path d="M 580 468 L 580 528" fill="none" stroke="#833b00" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 580 468 L 580 528" fill="none" stroke="#ef6c00" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="580" cy="468" r="4.8" fill="#ef6c00" stroke="#111111" stroke-width="1.6"/>
+<circle cx="580" cy="528" r="4.8" fill="#ef6c00" stroke="#111111" stroke-width="1.6"/>
 <path d="M 740 388 L 740 334" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 740 388 L 740 334" fill="none" stroke="#000000" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 740 388 L 740 334" fill="none" stroke="#212121" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="740" cy="388" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
-<circle cx="740" cy="334" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
+<path d="M 740 388 L 740 334" fill="none" stroke="#2e3c43" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 740 388 L 740 334" fill="none" stroke="#546e7a" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="740" cy="388" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
+<circle cx="740" cy="334" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
 <path d="M 660 608 Q 692.6 635.8 700 678" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 660 608 Q 692.6 635.8 700 678" fill="none" stroke="#741919" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 660 608 Q 692.6 635.8 700 678" fill="none" stroke="#d32f2f" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="660" cy="608" r="4.8" fill="#d32f2f" stroke="#111111" stroke-width="1.6"/>
-<circle cx="700" cy="678" r="4.8" fill="#d32f2f" stroke="#111111" stroke-width="1.6"/>
+<path d="M 660 608 Q 692.6 635.8 700 678" fill="none" stroke="#833b00" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 660 608 Q 692.6 635.8 700 678" fill="none" stroke="#ef6c00" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="660" cy="608" r="4.8" fill="#ef6c00" stroke="#111111" stroke-width="1.6"/>
+<circle cx="700" cy="678" r="4.8" fill="#ef6c00" stroke="#111111" stroke-width="1.6"/>
 <path d="M 820 388 L 820 334" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 820 388 L 820 334" fill="none" stroke="#000000" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 820 388 L 820 334" fill="none" stroke="#212121" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="820" cy="388" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
-<circle cx="820" cy="334" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
+<path d="M 820 388 L 820 334" fill="none" stroke="#2e3c43" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 820 388 L 820 334" fill="none" stroke="#546e7a" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="820" cy="388" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
+<circle cx="820" cy="334" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
 <path d="M 820 608 L 820 658" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 820 608 L 820 658" fill="none" stroke="#000000" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 820 608 L 820 658" fill="none" stroke="#212121" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="820" cy="608" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
-<circle cx="820" cy="658" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
+<path d="M 820 608 L 820 658" fill="none" stroke="#2e3c43" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 820 608 L 820 658" fill="none" stroke="#546e7a" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="820" cy="608" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
+<circle cx="820" cy="658" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
 <path d="M 1060 468 L 1060 528" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 1060 468 L 1060 528" fill="none" stroke="#741919" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1060 468 L 1060 528" fill="none" stroke="#d32f2f" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1060" cy="468" r="4.8" fill="#d32f2f" stroke="#111111" stroke-width="1.6"/>
-<circle cx="1060" cy="528" r="4.8" fill="#d32f2f" stroke="#111111" stroke-width="1.6"/>
+<path d="M 1060 468 L 1060 528" fill="none" stroke="#833b00" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1060 468 L 1060 528" fill="none" stroke="#ef6c00" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1060" cy="468" r="4.8" fill="#ef6c00" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1060" cy="528" r="4.8" fill="#ef6c00" stroke="#111111" stroke-width="1.6"/>
 <path d="M 1140 388 Q 1106.68 358.2 1100 314" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 1140 388 Q 1106.68 358.2 1100 314" fill="none" stroke="#741919" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1140 388 Q 1106.68 358.2 1100 314" fill="none" stroke="#d32f2f" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1140" cy="388" r="4.8" fill="#d32f2f" stroke="#111111" stroke-width="1.6"/>
-<circle cx="1100" cy="314" r="4.8" fill="#d32f2f" stroke="#111111" stroke-width="1.6"/>
+<path d="M 1140 388 Q 1106.68 358.2 1100 314" fill="none" stroke="#833b00" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1140 388 Q 1106.68 358.2 1100 314" fill="none" stroke="#ef6c00" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1140" cy="388" r="4.8" fill="#ef6c00" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1100" cy="314" r="4.8" fill="#ef6c00" stroke="#111111" stroke-width="1.6"/>
 <path d="M 1220 608 L 1220 658" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 1220 608 L 1220 658" fill="none" stroke="#000000" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1220 608 L 1220 658" fill="none" stroke="#212121" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1220" cy="608" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
-<circle cx="1220" cy="658" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
+<path d="M 1220 608 L 1220 658" fill="none" stroke="#2e3c43" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1220 608 L 1220 658" fill="none" stroke="#546e7a" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1220" cy="608" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1220" cy="658" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
 <path d="M 1500 334 Q 1480.56 496 1500 658" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 1500 334 Q 1480.56 496 1500 658" fill="none" stroke="#000000" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1500 334 Q 1480.56 496 1500 658" fill="none" stroke="#212121" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1500" cy="334" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
-<circle cx="1500" cy="658" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
+<path d="M 1500 334 Q 1480.56 496 1500 658" fill="none" stroke="#2e3c43" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1500 334 Q 1480.56 496 1500 658" fill="none" stroke="#546e7a" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1500" cy="334" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1500" cy="658" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
 <rect x="1510" y="489" width="74" height="16" rx="4" fill="#ffffff" opacity="0.95"/>
 <text x="1514" y="501" font-size="11" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND bridge</text>
 <rect x="50" y="437" width="120" height="120" rx="10" fill="#b4b8bc" stroke="#6b7075" stroke-width="2"/>
@@ -1231,37 +1234,36 @@
 <text x="110" y="577" font-size="13" text-anchor="middle" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">MOTOR A · tile A</text>
 <text x="110" y="593" font-size="12" text-anchor="middle" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">NEMA17 17HS3401</text>
 <text x="110" y="608" font-size="12" text-anchor="middle" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">(used as generator)</text>
-<text x="28" y="633" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Wire colours vary by</text>
-<text x="28" y="648" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">vendor. Find the pairs:</text>
-<text x="28" y="663" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">short two wires and turn</text>
-<text x="28" y="678" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">the shaft; pair = it gets</text>
-<text x="28" y="693" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">hard to turn. Either wire</text>
-<text x="28" y="708" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">of a pair can go in either</text>
-<text x="28" y="723" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">of its two holes.</text>
+<text x="28" y="631" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Wires leave the motor</text>
+<text x="28" y="646" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">green, black, blue, red.</text>
+<text x="28" y="661" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">green + black = coil 1,</text>
+<text x="28" y="676" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">blue + red = coil 2.</text>
+<text x="28" y="703" font-size="11.5" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Red &amp; black are COIL</text>
+<text x="28" y="718" font-size="11.5" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">wires, NOT power / ground!</text>
 <path d="M 170 462 L 196 462 L 196 244 L 500 244 L 500 388" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 170 462 L 196 462 L 196 244 L 500 244 L 500 388" fill="none" stroke="#0b3769" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 170 462 L 196 462 L 196 244 L 500 244 L 500 388" fill="none" stroke="#1565c0" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="170" cy="462" r="4.8" fill="#1565c0" stroke="#111111" stroke-width="1.6"/>
-<circle cx="500" cy="388" r="4.8" fill="#1565c0" stroke="#111111" stroke-width="1.6"/>
-<text x="173" y="457" font-size="10.5" text-anchor="start" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">A1</text>
+<path d="M 170 462 L 196 462 L 196 244 L 500 244 L 500 388" fill="none" stroke="#19441b" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 170 462 L 196 462 L 196 244 L 500 244 L 500 388" fill="none" stroke="#2e7d32" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="170" cy="462" r="4.8" fill="#2e7d32" stroke="#111111" stroke-width="1.6"/>
+<circle cx="500" cy="388" r="4.8" fill="#2e7d32" stroke="#111111" stroke-width="1.6"/>
+<text x="506" y="282" font-size="10.5" text-anchor="start" font-weight="bold" fill="#2e7d32" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">green A1</text>
 <path d="M 170 482 L 212 482 L 212 264 L 420 264 L 420 388" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 170 482 L 212 482 L 212 264 L 420 264 L 420 388" fill="none" stroke="#0b3769" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 170 482 L 212 482 L 212 264 L 420 264 L 420 388" fill="none" stroke="#1565c0" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="170" cy="482" r="4.8" fill="#1565c0" stroke="#111111" stroke-width="1.6"/>
-<circle cx="420" cy="388" r="4.8" fill="#1565c0" stroke="#111111" stroke-width="1.6"/>
-<text x="173" y="477" font-size="10.5" text-anchor="start" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">A1</text>
+<path d="M 170 482 L 212 482 L 212 264 L 420 264 L 420 388" fill="none" stroke="#000000" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 170 482 L 212 482 L 212 264 L 420 264 L 420 388" fill="none" stroke="#212121" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="170" cy="482" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
+<circle cx="420" cy="388" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
+<text x="426" y="282" font-size="10.5" text-anchor="start" font-weight="bold" fill="#212121" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">black A1</text>
 <path d="M 170 512 L 212 512 L 212 734 L 420 734 L 420 608" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
 <path d="M 170 512 L 212 512 L 212 734 L 420 734 L 420 608" fill="none" stroke="#0b3769" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 170 512 L 212 512 L 212 734 L 420 734 L 420 608" fill="none" stroke="#1565c0" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="170" cy="512" r="4.8" fill="#1565c0" stroke="#111111" stroke-width="1.6"/>
 <circle cx="420" cy="608" r="4.8" fill="#1565c0" stroke="#111111" stroke-width="1.6"/>
-<text x="173" y="507" font-size="10.5" text-anchor="start" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">A2</text>
+<text x="426" y="722" font-size="10.5" text-anchor="start" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">blue A2</text>
 <path d="M 170 532 L 196 532 L 196 754 L 500 754 L 500 608" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 170 532 L 196 532 L 196 754 L 500 754 L 500 608" fill="none" stroke="#0b3769" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 170 532 L 196 532 L 196 754 L 500 754 L 500 608" fill="none" stroke="#1565c0" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="170" cy="532" r="4.8" fill="#1565c0" stroke="#111111" stroke-width="1.6"/>
-<circle cx="500" cy="608" r="4.8" fill="#1565c0" stroke="#111111" stroke-width="1.6"/>
-<text x="173" y="527" font-size="10.5" text-anchor="start" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">A2</text>
+<path d="M 170 532 L 196 532 L 196 754 L 500 754 L 500 608" fill="none" stroke="#741919" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 170 532 L 196 532 L 196 754 L 500 754 L 500 608" fill="none" stroke="#d32f2f" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="170" cy="532" r="4.8" fill="#d32f2f" stroke="#111111" stroke-width="1.6"/>
+<circle cx="500" cy="608" r="4.8" fill="#d32f2f" stroke="#111111" stroke-width="1.6"/>
+<text x="506" y="722" font-size="10.5" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">red A2</text>
 <rect x="1730" y="437" width="120" height="120" rx="10" fill="#b4b8bc" stroke="#6b7075" stroke-width="2"/>
 <circle cx="1746" cy="453" r="5" fill="#7d8287"/>
 <circle cx="1834" cy="453" r="5" fill="#7d8287"/>
@@ -1272,46 +1274,46 @@
 <text x="1790" y="577" font-size="13" text-anchor="middle" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">MOTOR B · tile B</text>
 <text x="1790" y="593" font-size="12" text-anchor="middle" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">NEMA17 17HS3401</text>
 <text x="1790" y="608" font-size="12" text-anchor="middle" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">(used as generator)</text>
-<text x="1716" y="633" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Find its pairs the same</text>
-<text x="1716" y="648" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">way. Label the motors A</text>
-<text x="1716" y="663" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">and B.</text>
+<text x="1716" y="631" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Same wire colours and</text>
+<text x="1716" y="646" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">order as motor A. Label</text>
+<text x="1716" y="661" font-size="11.5" text-anchor="start" font-weight="normal" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">the motors A and B.</text>
 <path d="M 1730 462 L 1616 462 L 1616 244 L 900 244 L 900 388" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 1730 462 L 1616 462 L 1616 244 L 900 244 L 900 388" fill="none" stroke="#431159" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1730 462 L 1616 462 L 1616 244 L 900 244 L 900 388" fill="none" stroke="#7b1fa2" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1730" cy="462" r="4.8" fill="#7b1fa2" stroke="#111111" stroke-width="1.6"/>
-<circle cx="900" cy="388" r="4.8" fill="#7b1fa2" stroke="#111111" stroke-width="1.6"/>
-<text x="1727" y="457" font-size="10.5" text-anchor="end" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">B1</text>
+<path d="M 1730 462 L 1616 462 L 1616 244 L 900 244 L 900 388" fill="none" stroke="#19441b" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1730 462 L 1616 462 L 1616 244 L 900 244 L 900 388" fill="none" stroke="#2e7d32" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1730" cy="462" r="4.8" fill="#2e7d32" stroke="#111111" stroke-width="1.6"/>
+<circle cx="900" cy="388" r="4.8" fill="#2e7d32" stroke="#111111" stroke-width="1.6"/>
+<text x="906" y="282" font-size="10.5" text-anchor="start" font-weight="bold" fill="#2e7d32" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">green B1</text>
 <path d="M 1730 482 L 1600 482 L 1600 264 L 980 264 L 980 388" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 1730 482 L 1600 482 L 1600 264 L 980 264 L 980 388" fill="none" stroke="#431159" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1730 482 L 1600 482 L 1600 264 L 980 264 L 980 388" fill="none" stroke="#7b1fa2" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1730" cy="482" r="4.8" fill="#7b1fa2" stroke="#111111" stroke-width="1.6"/>
-<circle cx="980" cy="388" r="4.8" fill="#7b1fa2" stroke="#111111" stroke-width="1.6"/>
-<text x="1727" y="477" font-size="10.5" text-anchor="end" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">B1</text>
+<path d="M 1730 482 L 1600 482 L 1600 264 L 980 264 L 980 388" fill="none" stroke="#000000" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1730 482 L 1600 482 L 1600 264 L 980 264 L 980 388" fill="none" stroke="#212121" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1730" cy="482" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
+<circle cx="980" cy="388" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
+<text x="986" y="282" font-size="10.5" text-anchor="start" font-weight="bold" fill="#212121" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">black B1</text>
 <path d="M 1730 512 L 1600 512 L 1600 734 L 980 734 L 980 608" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 1730 512 L 1600 512 L 1600 734 L 980 734 L 980 608" fill="none" stroke="#431159" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1730 512 L 1600 512 L 1600 734 L 980 734 L 980 608" fill="none" stroke="#7b1fa2" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1730" cy="512" r="4.8" fill="#7b1fa2" stroke="#111111" stroke-width="1.6"/>
-<circle cx="980" cy="608" r="4.8" fill="#7b1fa2" stroke="#111111" stroke-width="1.6"/>
-<text x="1727" y="507" font-size="10.5" text-anchor="end" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">B2</text>
+<path d="M 1730 512 L 1600 512 L 1600 734 L 980 734 L 980 608" fill="none" stroke="#0b3769" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1730 512 L 1600 512 L 1600 734 L 980 734 L 980 608" fill="none" stroke="#1565c0" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1730" cy="512" r="4.8" fill="#1565c0" stroke="#111111" stroke-width="1.6"/>
+<circle cx="980" cy="608" r="4.8" fill="#1565c0" stroke="#111111" stroke-width="1.6"/>
+<text x="986" y="722" font-size="10.5" text-anchor="start" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">blue B2</text>
 <path d="M 1730 532 L 1616 532 L 1616 754 L 900 754 L 900 608" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 1730 532 L 1616 532 L 1616 754 L 900 754 L 900 608" fill="none" stroke="#431159" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1730 532 L 1616 532 L 1616 754 L 900 754 L 900 608" fill="none" stroke="#7b1fa2" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1730" cy="532" r="4.8" fill="#7b1fa2" stroke="#111111" stroke-width="1.6"/>
-<circle cx="900" cy="608" r="4.8" fill="#7b1fa2" stroke="#111111" stroke-width="1.6"/>
-<text x="1727" y="527" font-size="10.5" text-anchor="end" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">B2</text>
+<path d="M 1730 532 L 1616 532 L 1616 754 L 900 754 L 900 608" fill="none" stroke="#741919" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1730 532 L 1616 532 L 1616 754 L 900 754 L 900 608" fill="none" stroke="#d32f2f" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1730" cy="532" r="4.8" fill="#d32f2f" stroke="#111111" stroke-width="1.6"/>
+<circle cx="900" cy="608" r="4.8" fill="#d32f2f" stroke="#111111" stroke-width="1.6"/>
+<text x="906" y="722" font-size="10.5" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">red B2</text>
 <text x="300" y="230" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">TILE A · bridge 1 · D1–D4 (coil A1)</text>
 <text x="880" y="230" font-size="12.5" text-anchor="start" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">TILE B · bridge 3 · D11–D14 (coil B1)</text>
 <text x="300" y="782" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">TILE A · bridge 2 · D5–D8 (coil A2) · rows 3–15</text>
 <text x="820" y="782" font-size="12.5" text-anchor="start" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">TILE B · bridge 4 · D15–D18 (coil B2) · rows 27–39</text>
-<rect x="620" y="92" width="616" height="118" rx="8" fill="#1f2d3d" stroke="#0e1620" stroke-width="2"/>
-<rect x="1100" y="102" width="104" height="62" rx="3" fill="#c9ccd1" stroke="#8a8f96" stroke-width="1.2"/>
-<text x="1152" y="130" font-size="11" text-anchor="middle" font-weight="bold" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ESP32-S3</text>
-<text x="1152" y="144" font-size="11" text-anchor="middle" font-weight="bold" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">WROOM</text>
-<text x="634" y="112" font-size="14" text-anchor="start" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ESP32-S3 dev board</text>
-<text x="634" y="128" font-size="11.5" text-anchor="start" font-weight="normal" fill="#dfe7ef" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Freenove ESP32-S3-WROOM · sits OFF the breadboard</text>
-<text x="634" y="143" font-size="11.5" text-anchor="start" font-weight="normal" fill="#dfe7ef" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">powered ONLY by USB-C (COM / UART) from the laptop</text>
-<text x="634" y="162" font-size="11" text-anchor="start" font-weight="normal" fill="#ffd54f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">pin order NOT to scale: use the silkscreen</text>
-<text x="634" y="176" font-size="11" text-anchor="start" font-weight="normal" fill="#ffd54f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">labels GND / 1 / 2</text>
+<rect x="620" y="36" width="616" height="174" rx="8" fill="#1f2d3d" stroke="#0e1620" stroke-width="2"/>
+<rect x="1000" y="50" width="104" height="62" rx="3" fill="#c9ccd1" stroke="#8a8f96" stroke-width="1.2"/>
+<text x="1052" y="78" font-size="11" text-anchor="middle" font-weight="bold" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ESP32-S3</text>
+<text x="1052" y="92" font-size="11" text-anchor="middle" font-weight="bold" fill="#333" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">WROOM</text>
+<text x="634" y="58" font-size="14" text-anchor="start" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ESP32-S3 dev board</text>
+<text x="634" y="75" font-size="11.5" text-anchor="start" font-weight="normal" fill="#dfe7ef" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Freenove ESP32-S3-WROOM · sits OFF the breadboard</text>
+<text x="634" y="90" font-size="11.5" text-anchor="start" font-weight="normal" fill="#dfe7ef" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">powered ONLY by USB-C (COM / UART) from the laptop</text>
+<text x="634" y="112" font-size="11" text-anchor="start" font-weight="normal" fill="#ffd54f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">pin order NOT to scale: use the silkscreen labels</text>
+<text x="634" y="126" font-size="11" text-anchor="start" font-weight="normal" fill="#ffd54f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND / 1 / 2 / 3V3 / 21 / 47 / 41 / 42 / 14 / 3</text>
 <rect x="637" y="200" width="6" height="6" fill="#7c7c7c"/>
 <rect x="657" y="200" width="6" height="6" fill="#7c7c7c"/>
 <rect x="677" y="200" width="6" height="6" fill="#7c7c7c"/>
@@ -1346,16 +1348,93 @@
 <text x="660" y="193" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO1</text>
 <rect x="853" y="198" width="14" height="12" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
 <text x="860" y="193" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
-<rect x="993" y="198" width="14" height="12" fill="#7c7c7c" stroke="#7a5d0c" stroke-width="1"/>
-<text x="1000" y="193" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3V3</text>
 <rect x="1163" y="198" width="14" height="12" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
 <text x="1170" y="193" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO2</text>
-<text x="1000" y="178" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#ff8a80" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3V3: NOT connected</text>
 <rect x="606" y="138" width="16" height="26" rx="4" fill="#9e9e9e" stroke="#555" stroke-width="1"/>
 <line x1="606" y1="151" x2="568" y2="151" stroke="#555" stroke-width="4" stroke-linecap="round"/>
-<text x="560" y="140" font-size="12" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">USB-C cable → laptop</text>
-<text x="560" y="156" font-size="12" text-anchor="end" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">(COM / UART port)</text>
-<text x="560" y="172" font-size="12" text-anchor="end" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">= the ESP's ONLY power</text>
+<text x="560" y="148" font-size="12" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">USB-C cable → laptop</text>
+<text x="560" y="164" font-size="12" text-anchor="end" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">(COM / UART port)</text>
+<text x="560" y="180" font-size="12" text-anchor="end" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">= the ESP's ONLY power</text>
+<rect x="1330" y="36" width="330" height="186" rx="8" fill="#37474f" stroke="#1c262b" stroke-width="2"/>
+<rect x="1468" y="48" width="180" height="128" rx="3" fill="#ecebe4" stroke="#9e9c90" stroke-width="1.2"/>
+<text x="1558" y="90" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">E-paper display</text>
+<text x="1558" y="108" font-size="12" text-anchor="middle" font-weight="normal" fill="#222" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">(SPI, 8-pin)</text>
+<text x="1558" y="126" font-size="12" text-anchor="middle" font-weight="normal" fill="#222" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3.3 V supply</text>
+<text x="1558" y="144" font-size="11" text-anchor="middle" font-weight="normal" fill="#222" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">size / driver: any</text>
+<text x="1342" y="196" font-size="10.5" text-anchor="start" font-weight="normal" fill="#dfe7ef" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">OFF the board: 8 female-female leads to the</text>
+<text x="1342" y="210" font-size="10.5" text-anchor="start" font-weight="normal" fill="#ffd54f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ESP header. Read the module's own pin labels.</text>
+<path d="M 1236 54 L 1330 54" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+<path d="M 1236 54 L 1330 54" fill="none" stroke="#6a0d32" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1236 54 L 1330 54" fill="none" stroke="#c2185b" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1236" cy="54" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1330" cy="54" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<rect x="1223" y="49" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1219" y="58" font-size="10" text-anchor="end" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">3V3</text>
+<rect x="1333" y="49" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1347" y="58" font-size="10" text-anchor="start" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">VCC</text>
+<path d="M 1236 70 L 1330 70" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+<path d="M 1236 70 L 1330 70" fill="none" stroke="#6a0d32" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1236 70 L 1330 70" fill="none" stroke="#c2185b" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1236" cy="70" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1330" cy="70" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<rect x="1223" y="65" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1219" y="74" font-size="10" text-anchor="end" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
+<rect x="1333" y="65" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1347" y="74" font-size="10" text-anchor="start" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
+<path d="M 1236 86 L 1330 86" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+<path d="M 1236 86 L 1330 86" fill="none" stroke="#6a0d32" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1236 86 L 1330 86" fill="none" stroke="#c2185b" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1236" cy="86" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1330" cy="86" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<rect x="1223" y="81" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1219" y="90" font-size="10" text-anchor="end" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO21</text>
+<rect x="1333" y="81" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1347" y="90" font-size="10" text-anchor="start" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">DIN (SDA/MOSI)</text>
+<path d="M 1236 102 L 1330 102" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+<path d="M 1236 102 L 1330 102" fill="none" stroke="#6a0d32" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1236 102 L 1330 102" fill="none" stroke="#c2185b" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1236" cy="102" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1330" cy="102" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<rect x="1223" y="97" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1219" y="106" font-size="10" text-anchor="end" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO47</text>
+<rect x="1333" y="97" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1347" y="106" font-size="10" text-anchor="start" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">CLK (SCL/SCK)</text>
+<path d="M 1236 118 L 1330 118" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+<path d="M 1236 118 L 1330 118" fill="none" stroke="#6a0d32" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1236 118 L 1330 118" fill="none" stroke="#c2185b" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1236" cy="118" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1330" cy="118" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<rect x="1223" y="113" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1219" y="122" font-size="10" text-anchor="end" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO41</text>
+<rect x="1333" y="113" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1347" y="122" font-size="10" text-anchor="start" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">CS</text>
+<path d="M 1236 134 L 1330 134" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+<path d="M 1236 134 L 1330 134" fill="none" stroke="#6a0d32" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1236 134 L 1330 134" fill="none" stroke="#c2185b" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1236" cy="134" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1330" cy="134" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<rect x="1223" y="129" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1219" y="138" font-size="10" text-anchor="end" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO42</text>
+<rect x="1333" y="129" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1347" y="138" font-size="10" text-anchor="start" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">DC (D/C)</text>
+<path d="M 1236 150 L 1330 150" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+<path d="M 1236 150 L 1330 150" fill="none" stroke="#6a0d32" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1236 150 L 1330 150" fill="none" stroke="#c2185b" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1236" cy="150" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1330" cy="150" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<rect x="1223" y="145" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1219" y="154" font-size="10" text-anchor="end" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO14</text>
+<rect x="1333" y="145" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1347" y="154" font-size="10" text-anchor="start" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">RST (RES)</text>
+<path d="M 1236 166 L 1330 166" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+<path d="M 1236 166 L 1330 166" fill="none" stroke="#6a0d32" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1236 166 L 1330 166" fill="none" stroke="#c2185b" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1236" cy="166" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1330" cy="166" r="4.8" fill="#c2185b" stroke="#111111" stroke-width="1.6"/>
+<rect x="1223" y="161" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1219" y="170" font-size="10" text-anchor="end" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GPIO3</text>
+<rect x="1333" y="161" width="10" height="10" fill="#d4a72c" stroke="#7a5d0c" stroke-width="1"/>
+<text x="1347" y="170" font-size="10" text-anchor="start" font-weight="bold" fill="#fff" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">BUSY</text>
 <path d="M 660 210 L 660 388" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
 <path d="M 660 210 L 660 388" fill="none" stroke="#8a6918" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 660 210 L 660 388" fill="none" stroke="#fbc02d" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
@@ -1363,17 +1442,17 @@
 <circle cx="660" cy="388" r="4.8" fill="#fbc02d" stroke="#111111" stroke-width="1.6"/>
 <text x="668" y="230" font-size="11" text-anchor="start" font-weight="bold" fill="#8a6500" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC_A → GPIO1</text>
 <path d="M 860 210 L 860 334" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 860 210 L 860 334" fill="none" stroke="#000000" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 860 210 L 860 334" fill="none" stroke="#212121" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="860" cy="210" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
-<circle cx="860" cy="334" r="4.8" fill="#212121" stroke="#111111" stroke-width="1.6"/>
+<path d="M 860 210 L 860 334" fill="none" stroke="#2e3c43" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 860 210 L 860 334" fill="none" stroke="#546e7a" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="860" cy="210" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
+<circle cx="860" cy="334" r="4.8" fill="#546e7a" stroke="#111111" stroke-width="1.6"/>
 <text x="852" y="230" font-size="11" text-anchor="end" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">GND</text>
 <path d="M 1170 210 L 1170 510 L 1140 528" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 1170 210 L 1170 510 L 1140 528" fill="none" stroke="#19441b" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1170 210 L 1170 510 L 1140 528" fill="none" stroke="#2e7d32" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="1170" cy="210" r="4.8" fill="#2e7d32" stroke="#111111" stroke-width="1.6"/>
-<circle cx="1140" cy="528" r="4.8" fill="#2e7d32" stroke="#111111" stroke-width="1.6"/>
-<text x="1178" y="230" font-size="11" text-anchor="start" font-weight="bold" fill="#2e7d32" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC_B → GPIO2</text>
+<path d="M 1170 210 L 1170 510 L 1140 528" fill="none" stroke="#005e6a" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1170 210 L 1170 510 L 1140 528" fill="none" stroke="#00acc1" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1170" cy="210" r="4.8" fill="#00acc1" stroke="#111111" stroke-width="1.6"/>
+<circle cx="1140" cy="528" r="4.8" fill="#00acc1" stroke="#111111" stroke-width="1.6"/>
+<text x="1178" y="230" font-size="11" text-anchor="start" font-weight="bold" fill="#00838f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">ADC_B → GPIO2</text>
 <text x="300" y="369" font-size="9" text-anchor="middle" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" stroke="#fbfbf7" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">1</text>
 <text x="300" y="631" font-size="9" text-anchor="middle" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" stroke="#fbfbf7" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">1</text>
 <text x="320" y="369" font-size="9" text-anchor="middle" font-weight="normal" fill="#555" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" stroke="#fbfbf7" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">2</text>
@@ -1492,32 +1571,41 @@
 <text x="1634" y="339" font-size="13" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">−  GND</text>
 <text x="1634" y="663" font-size="13" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">−  GND</text>
 <text x="1634" y="683" font-size="13" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">+  VLED_A (tile A)</text>
-<rect x="28" y="818" width="600" height="412" rx="8" fill="#ffffff" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="28" y="818" width="600" height="462" rx="8" fill="#ffffff" stroke="#d0d0d0" stroke-width="1"/>
 <text x="44" y="846" font-size="16" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Legend</text>
 <path d="M 48 872 L 98 872" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 48 872 L 98 872" fill="none" stroke="#741919" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 48 872 L 98 872" fill="none" stroke="#d32f2f" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="112" y="876.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">red: VGEN / VLED (motor side +)</text>
+<path d="M 48 872 L 98 872" fill="none" stroke="#833b00" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 48 872 L 98 872" fill="none" stroke="#ef6c00" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="112" y="876.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">orange: VGEN / VLED jumpers (motor side +)</text>
 <path d="M 48 894 L 98 894" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 48 894 L 98 894" fill="none" stroke="#000000" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 48 894 L 98 894" fill="none" stroke="#212121" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="112" y="898.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">black: GND</text>
+<path d="M 48 894 L 98 894" fill="none" stroke="#2e3c43" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 48 894 L 98 894" fill="none" stroke="#546e7a" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="112" y="898.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">grey: GND jumpers</text>
 <path d="M 48 916 L 98 916" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
 <path d="M 48 916 L 98 916" fill="none" stroke="#8a6918" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 48 916 L 98 916" fill="none" stroke="#fbc02d" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="112" y="920.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">yellow: ADC_A (tile A) → ESP GPIO1</text>
 <path d="M 48 938 L 98 938" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 48 938 L 98 938" fill="none" stroke="#19441b" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 48 938 L 98 938" fill="none" stroke="#2e7d32" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="112" y="942.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">green: ADC_B (tile B) → ESP GPIO2</text>
-<path d="M 48 960 L 98 960" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 48 960 L 98 960" fill="none" stroke="#0b3769" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 48 960 L 98 960" fill="none" stroke="#1565c0" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="112" y="964.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">blue: motor A wires (coils A1, A2)</text>
+<path d="M 48 938 L 98 938" fill="none" stroke="#005e6a" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 48 938 L 98 938" fill="none" stroke="#00acc1" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="112" y="942.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">cyan: ADC_B (tile B) → ESP GPIO2</text>
+<path d="M 48 960 L 59 960" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+<path d="M 48 960 L 59 960" fill="none" stroke="#19441b" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 48 960 L 59 960" fill="none" stroke="#2e7d32" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 61 960 L 72 960" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+<path d="M 61 960 L 72 960" fill="none" stroke="#000000" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 61 960 L 72 960" fill="none" stroke="#212121" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 74 960 L 85 960" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+<path d="M 74 960 L 85 960" fill="none" stroke="#0b3769" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 74 960 L 85 960" fill="none" stroke="#1565c0" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 87 960 L 98 960" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+<path d="M 87 960 L 98 960" fill="none" stroke="#741919" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 87 960 L 98 960" fill="none" stroke="#d32f2f" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="112" y="964.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">green, black, blue, red: the motor's own wires (red &amp; black = COIL, not power!)</text>
 <path d="M 48 982 L 98 982" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
-<path d="M 48 982 L 98 982" fill="none" stroke="#431159" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 48 982 L 98 982" fill="none" stroke="#7b1fa2" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="112" y="986.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">purple: motor B wires (coils B1, B2)</text>
+<path d="M 48 982 L 98 982" fill="none" stroke="#6a0d32" stroke-width="6.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 48 982 L 98 982" fill="none" stroke="#c2185b" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="112" y="986.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">pink: e-paper leads, ESP header ↔ e-paper only (off the board)</text>
 <line x1="44" y1="1014" x2="104" y2="1014" stroke="#9a9a9a" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="50" y="1006" width="48" height="16" rx="4" fill="#262626"/>
 <rect x="86" y="1006" width="7" height="16" fill="#e4e4e4"/>
@@ -1527,60 +1615,60 @@
 <text x="112" y="1048.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LED: long leg (+) into the row, short leg / flat side into the − rail</text>
 <circle cx="74" cy="1074" r="12" fill="#22307a"/>
 <path d="M 62.7 1070 A 12 12 0 0 1 85.3 1070 Z" fill="#cfd5ee" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="112" y="1078.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">cap (optional): stripe = − leg → − rail, other leg → that tile's + rail</text>
+<text x="112" y="1078.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">cap 100 µF ≥ 25 V: stripe = − leg → − rail, other leg → that tile's + rail</text>
 <line x1="44" y1="1104" x2="104" y2="1104" stroke="#9a9a9a" stroke-width="2.4" stroke-linecap="round"/>
 <rect x="52" y="1096.5" width="44" height="15" rx="6" fill="#dcc495"/>
 <text x="112" y="1108.5" font-size="12.5" text-anchor="start" font-weight="normal" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">resistor (either way round): 10k brn-blk-org, 2k red-blk-red, 220 red-red-brn</text>
 <text x="44" y="1136" font-size="12" text-anchor="start" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Hole names = row number + letter, e.g. 15c. a–e and f–j are separate;</text>
-<text x="44" y="1152" font-size="12" text-anchor="start" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">only the red VGEN jumpers (15e ↔ 15f, 39e ↔ 39f) cross the gap.</text>
+<text x="44" y="1152" font-size="12" text-anchor="start" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">only the orange VGEN jumpers (15e ↔ 15f, 39e ↔ 39f) cross the gap.</text>
 <text x="44" y="1168" font-size="12" text-anchor="start" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Rail order varies between boards: follow the red (+) / blue (−) lines.</text>
 <text x="44" y="1184" font-size="12" text-anchor="start" font-weight="normal" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">A break in a rail line mid-board = split rail: jumper across it (all 4).</text>
-<rect x="644" y="818" width="1228" height="412" rx="8" fill="#ffffff" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="644" y="818" width="1228" height="462" rx="8" fill="#ffffff" stroke="#d0d0d0" stroke-width="1"/>
 <text x="660" y="846" font-size="16" text-anchor="start" font-weight="bold" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Where everything goes (hole = row + letter)</text>
 <text x="662" y="874" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">TILE A · BRIDGE 1 · top half</text>
 <text x="662" y="895" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D1 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 7c → band 15c</tspan></text>
 <text x="662" y="916" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D2 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 11b → band 15b</tspan></text>
 <text x="662" y="937" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D3 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 3d → band 7d</tspan></text>
 <text x="662" y="958" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D4 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 3e → band 11e</tspan></text>
-<text x="662" y="979" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">black </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">3a → top − rail</tspan></text>
-<text x="662" y="1000" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#1565c0">coil A1 pair </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">7a + 11a</tspan> (either way)</text>
+<text x="662" y="979" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">grey </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">3a → top − rail</tspan></text>
+<text x="662" y="1000" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#1565c0">green+black </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">7a + 11a</tspan> = coil A1</text>
 <text x="662" y="1021" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">TILE A · BRIDGE 2 · bottom half</text>
 <text x="662" y="1042" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D5 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 7h → band 15h</tspan></text>
 <text x="662" y="1063" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D6 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 11i → band 15i</tspan></text>
 <text x="662" y="1084" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D7 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 3g → band 7g</tspan></text>
 <text x="662" y="1105" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D8 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 3f → band 11f</tspan></text>
-<text x="662" y="1126" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">black </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">3j → bottom − rail</tspan></text>
-<text x="662" y="1147" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#1565c0">coil A2 pair </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">7j + 11j</tspan> (either way)</text>
+<text x="662" y="1126" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">grey </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">3j → bottom − rail</tspan></text>
+<text x="662" y="1147" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#1565c0">blue+red </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">7j + 11j</tspan> = coil A2</text>
 <text x="962" y="874" font-size="12.5" text-anchor="start" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">TILE B · BRIDGE 3 · top half</text>
 <text x="962" y="895" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D11 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 31c → band 39c</tspan></text>
 <text x="962" y="916" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D12 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 35b → band 39b</tspan></text>
 <text x="962" y="937" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D13 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 27d → band 31d</tspan></text>
 <text x="962" y="958" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D14 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 27e → band 35e</tspan></text>
-<text x="962" y="979" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">black </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">27a → top − rail</tspan></text>
-<text x="962" y="1000" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#7b1fa2">coil B1 pair </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">31a + 35a</tspan> (either way)</text>
+<text x="962" y="979" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">grey </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">27a → top − rail</tspan></text>
+<text x="962" y="1000" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#7b1fa2">green+black </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">31a + 35a</tspan> = coil B1</text>
 <text x="962" y="1021" font-size="12.5" text-anchor="start" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">TILE B · BRIDGE 4 · bottom half</text>
 <text x="962" y="1042" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D15 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 31h → band 39h</tspan></text>
 <text x="962" y="1063" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D16 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 35i → band 39i</tspan></text>
 <text x="962" y="1084" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D17 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 27g → band 31g</tspan></text>
 <text x="962" y="1105" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D18 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 27f → band 35f</tspan></text>
-<text x="962" y="1126" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">black </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">27j → bottom − rail</tspan></text>
-<text x="962" y="1147" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#7b1fa2">coil B2 pair </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">31j + 35j</tspan> (either way)</text>
+<text x="962" y="1126" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">grey </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">27j → bottom − rail</tspan></text>
+<text x="962" y="1147" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#7b1fa2">blue+red </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">31j + 35j</tspan> = coil B2</text>
 <text x="1262" y="874" font-size="12.5" text-anchor="start" font-weight="bold" fill="#1565c0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">TILE A · VGEN_A · DIVIDER · D9</text>
-<text x="1262" y="895" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#d32f2f">red </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">15e ↔ 15f</tspan> (VGEN_A)</text>
+<text x="1262" y="895" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#ef6c00">orange </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">15e ↔ 15f</tspan> (VGEN_A)</text>
 <text x="1262" y="916" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">R1 10k </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">15d – 19d</tspan></text>
 <text x="1262" y="937" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">R2 2k </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">19c – 23c</tspan></text>
-<text x="1262" y="958" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">black </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">23a → top − rail</tspan></text>
+<text x="1262" y="958" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">grey </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">23a → top − rail</tspan></text>
 <text x="1262" y="979" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#9a7000">yellow </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">19a → ESP GPIO1</tspan></text>
 <text x="1262" y="1000" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D9 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 15g → band 19g</tspan></text>
-<text x="1262" y="1021" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#d32f2f">red </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">19j → bottom + (VLED_A)</tspan></text>
+<text x="1262" y="1021" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#ef6c00">orange </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">19j → bottom + (VLED_A)</tspan></text>
 <text x="1262" y="1042" font-size="12.5" text-anchor="start" font-weight="bold" fill="#7b1fa2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">TILE B · VGEN_B · D19 · DIVIDER</text>
-<text x="1262" y="1063" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#d32f2f">red </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">39e ↔ 39f</tspan> (VGEN_B)</text>
+<text x="1262" y="1063" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#ef6c00">orange </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">39e ↔ 39f</tspan> (VGEN_B)</text>
 <text x="1262" y="1084" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">D19 </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">anode 39d → band 43d</tspan></text>
-<text x="1262" y="1105" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#d32f2f">red </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">43a → top + (VLED_B)</tspan></text>
+<text x="1262" y="1105" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#ef6c00">orange </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">43a → top + (VLED_B)</tspan></text>
 <text x="1262" y="1126" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">R3 10k </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">39g – 43g</tspan></text>
 <text x="1262" y="1147" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">R4 2k </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">43h – 47h</tspan></text>
-<text x="1262" y="1168" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">black </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">47j → bottom − rail</tspan></text>
-<text x="1262" y="1189" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#2e7d32">green </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">43f → ESP GPIO2</tspan></text>
+<text x="1262" y="1168" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">grey </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">47j → bottom − rail</tspan></text>
+<text x="1262" y="1189" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#00838f">cyan </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">43f → ESP GPIO2</tspan></text>
 <text x="1562" y="874" font-size="12.5" text-anchor="start" font-weight="bold" fill="#d32f2f" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LEDs · 220 Ω from + rail, LED to − rail</text>
 <text x="1562" y="895" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#1565c0">Tile A </tspan>(bottom rails = VLED_A):</text>
 <text x="1562" y="916" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">  220 Ω </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">bottom + → 51j, 57j</tspan></text>
@@ -1591,10 +1679,19 @@
 <text x="1562" y="1021" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">  LED </tspan>long leg <tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">51b, 57b</tspan>,</text>
 <text x="1562" y="1042" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">  short leg → top − rail 54, 60</text>
 <text x="1562" y="1063" font-size="12.5" text-anchor="start" font-weight="bold" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">COMMON · ESP · OPTIONAL</text>
-<text x="1562" y="1084" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">black </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">top − ↔ bottom − at 61</tspan></text>
+<text x="1562" y="1084" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">grey </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">top − ↔ bottom − at 61</tspan></text>
 <text x="1562" y="1105" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">ESP GND </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">→ top − rail (row 29)</tspan></text>
-<text x="1562" y="1126" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#d32f2f">ESP 3V3 </tspan>→ NOTHING (leave free)</text>
-<text x="1562" y="1147" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">caps </tspan>(opt.) row 25: CA bottom +/−, CB top +/−</text>
+<text x="1562" y="1126" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#c2185b">ESP 3V3 </tspan>→ e-paper VCC only</text>
+<text x="1562" y="1147" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold">caps 100µF </tspan>row 25: CA bottom +/−, CB top +/−</text>
 <text x="1562" y="1168" font-size="12.5" text-anchor="start" font-weight="bold" fill="#444" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">LEAVE EMPTY (under part bodies)</text>
 <text x="1562" y="1189" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">11c 7e 11h 7f 35c 31e 35h 31f</tspan></text>
+<text x="662" y="1176" font-size="12.5" text-anchor="start" font-weight="bold" fill="#c2185b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">E-PAPER · OFF the board: 8 female-female leads, ESP header ↔ e-paper (never the rails)</text>
+<text x="662" y="1197" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#c2185b">VCC </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">← ESP 3V3</tspan></text>
+<text x="962" y="1197" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#c2185b">GND </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">← ESP GND (2nd pin)</tspan></text>
+<text x="662" y="1218" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#c2185b">DIN </tspan>(SDA/MOSI) <tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">← ESP GPIO21</tspan></text>
+<text x="962" y="1218" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#c2185b">CLK </tspan>(SCL/SCK) <tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">← ESP GPIO47</tspan></text>
+<text x="662" y="1239" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#c2185b">CS </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">← ESP GPIO41</tspan></text>
+<text x="962" y="1239" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#c2185b">DC </tspan>(D/C) <tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">← ESP GPIO42</tspan></text>
+<text x="662" y="1260" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#c2185b">RST </tspan>(RES) <tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">← ESP GPIO14</tspan></text>
+<text x="962" y="1260" font-size="12.5" text-anchor="start" fill="#1b1b1b" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><tspan font-weight="bold" fill="#c2185b">BUSY </tspan><tspan font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace">← ESP GPIO3</tspan></text>
 </svg>

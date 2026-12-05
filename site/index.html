@@ -110,64 +110,60 @@
   <section class="specs" id="specs" aria-labelledby="specs-title">
     <canvas class="hexfield" id="hexfield" aria-hidden="true"></canvas>
     <div class="specs-inner">
-      <header class="specs-head">
-        <p class="idx"><span lang="ja">仕様</span></p>
-        <h2 id="specs-title">Specifications</h2>
-        <p class="lede">The numbers we designed to, and the honest ones about energy. Energy figures are estimates from the motor's listed specs and our gearing; we will replace them with measurements.</p>
+      <header class="specs-head blk">
+        <p class="idx"><span lang="ja">仕様</span> Impact</p>
+        <h2 id="specs-title">What one step is&nbsp;worth.</h2>
+        <p class="lede">Estimates from the motor&rsquo;s listed specs and our gearing. We&rsquo;ll replace them with measurements.</p>
       </header>
 
-      <div class="sheet">
-        <div class="sheet-col">
-          <section class="group" aria-labelledby="g-mech">
-            <h3 id="g-mech"><span class="gn">A</span>Mechanical</h3>
-            <dl>
-              <div><dt>Shape</dt><dd>Hexagon, <b data-count="100">100</b> mm across flats, <b data-count="115.5" data-dec="1">115.5</b> mm across corners</dd></div>
-              <div><dt>Height</dt><dd><b data-count="70">70</b> mm</dd></div>
-              <div><dt>Travel</dt><dd><b data-count="18">18</b> mm, onto a hard stop</dd></div>
-              <div><dt>Gearing</dt><dd>Rack and pinion, module 1.5, 12 teeth, 25° pressure angle</dd></div>
-              <div><dt>Rotation per press</dt><dd><b data-count="115">115</b>°, 2.0 rad</dd></div>
-              <div><dt>Return</dt><dd>3 springs in printed tubes, 7.2 mm bore</dd></div>
-              <div><dt>Build</dt><dd>PLA, 0.28 mm layers. Two tiles: 3 h 52 min, 138 g</dd></div>
-            </dl>
-          </section>
-          <section class="group" aria-labelledby="g-elec">
-            <h3 id="g-elec"><span class="gn">B</span>Electrical</h3>
-            <dl>
-              <div><dt>Generator</dt><dd>NEMA17 stepper, 17HS3401, run backwards</dd></div>
-              <div><dt>Peak voltage</dt><dd>~2.3 V gentle, ~4.6 V walking, ~9 V stomp</dd></div>
-              <div><dt>Indicator</dt><dd>Proof-of-power LED, lit by the step itself</dd></div>
-              <div><dt>Counter</dt><dd>ESP32-S3 counts each pulse; live WiFi dashboard</dd></div>
-              <div><dt>Prototype power</dt><dd>USB. WiFi costs ~43 kJ a day, about 1.4 million steps</dd></div>
-            </dl>
-          </section>
-        </div>
+      <ul class="hero-nums" aria-label="Headline numbers">
+        <li class="hn"><p class="hn-v"><b data-count="12">12</b><small>J</small></p><p class="hn-l">go in with every step: 70&nbsp;kg pressing the plate 18&nbsp;mm.</p></li>
+        <li class="hn"><p class="hn-v"><b data-count="30">30</b><small>mJ</small></p><p class="hn-l">come out today at walking pace. That&rsquo;s 0.25%.</p></li>
+        <li class="hn hn-ok"><p class="hn-v"><b data-count="80">80</b><small>steps</small></p><p class="hn-l">a day run its own counter and radio. It already pays for itself.</p></li>
+      </ul>
 
-        <div class="sheet-col">
-          <section class="group" aria-labelledby="g-energy">
-            <h3 id="g-energy"><span class="gn">C</span>Energy per step</h3>
-            <ul class="ebars" id="ebars">
-              <li><span class="el">Gentle, 0.2&nbsp;s press</span><span class="et"><i style="--v:.043"></i></span><b data-count="3">3</b><small>mJ</small></li>
-              <li><span class="el">Walking, 0.1&nbsp;s</span><span class="et"><i style="--v:.43"></i></span><b data-count="30">30</b><small>mJ</small></li>
-              <li><span class="el">Stomp, 0.05&nbsp;s</span><span class="et"><i style="--v:1"></i></span><b data-count="70">70</b><small>mJ</small></li>
-            </ul>
-            <figure class="ratio" id="ratio">
-              <div class="ratio-box"><div class="ratio-sq"></div><span class="ratio-in">12 J in</span><span class="ratio-out">30 mJ out</span></div>
-              <figcaption>A 70&nbsp;kg person pressing the plate 18&nbsp;mm puts in about 12&nbsp;J. A walking step gets about 30&nbsp;mJ out, 0.25%. The square shrinks to scale by area. The springs and the hard stop take the rest.</figcaption>
-            </figure>
-          </section>
-          <section class="group" aria-labelledby="g-steps">
-            <h3 id="g-steps"><span class="gn">D</span>Steps a day to run it <small>at 30 mJ a step, log scale</small></h3>
-            <ul class="lbars" id="lbars">
-              <li class="ok"><span class="ll">Its own counter + radio, 24&nbsp;h</span><span class="lt"><i style="--v:.129"></i></span><b data-count="80">80</b></li>
-              <li><span class="ll">One 1&nbsp;mA wayfinding LED, 12&nbsp;h</span><span class="lt"><i style="--v:.352"></i></span><b data-count="2900">2,900</b></li>
-              <li class="no"><span class="ll">Our ESP32-S3 + WiFi, 24&nbsp;h</span><span class="lt"><i style="--v:.735"></i></span><b data-count="1.4" data-dec="1" data-suffix="M">1.4M</b></li>
-              <li class="no"><span class="ll">One 50&nbsp;W streetlight, 12&nbsp;h</span><span class="lt"><i style="--v:.98"></i></span><b data-count="72" data-suffix="M">72M</b></li>
-            </ul>
-            <p class="axis" aria-hidden="true"><span></span><span class="ax"><span style="--p:0">10</span><span style="--p:.2857">1k</span><span style="--p:.5714">100k</span><span style="--p:.8571">10M</span></span><span></span></p>
-            <p class="verdict">It can run its own counter. It cannot light a street. We say both out loud.</p>
-          </section>
+      <section class="blk ladder" aria-labelledby="lad-title">
+        <h3 id="lad-title">From today to the physics ceiling <small>per walking step &middot; log scale</small></h3>
+        <ol class="lad" id="lad">
+          <li><p class="lad-k">Today<span>NEMA17 run backwards, 115&deg; a press</span></p><span class="lad-t"><i style="--v:.155"></i></span><p class="lad-v"><b data-count="30">30</b><small>mJ</small><em>0.25%</em></p></li>
+          <li class="exp"><p class="lad-k">Next gear<span>Module 1.0 teeth, 172&deg; a press. Printing today, untested. 1.5&times; the speed, about 2&times; the energy</span></p><span class="lad-t"><i style="--v:.274"></i></span><p class="lad-v"><b data-count="70" data-prefix="~">~70</b><small>mJ</small><em>expected</em></p></li>
+          <li class="tgt"><p class="lad-k">Proper generator<span>Geared-up brushless + flywheel, built for the job. 10% of the 12&nbsp;J</span></p><span class="lad-t"><i style="--v:.675"></i></span><p class="lad-v"><b data-count="1.2" data-dec="1">1.2</b><small>J</small><em>design target</em></p></li>
+          <li class="cap"><p class="lad-k">Physics ceiling<span>70&nbsp;kg &times; 9.81&nbsp;m/s&sup2; &times; 0.018&nbsp;m</span></p><span class="lad-t"><i style="--v:1"></i></span><p class="lad-v"><b data-count="12">12</b><small>J</small><em>100%</em></p></li>
+        </ol>
+      </section>
+
+      <section class="blk scale" aria-labelledby="scale-title">
+        <h3 id="scale-title">Scale it up <small>per day &middot; assumes 10,000 steps a tile under a busy doorway</small></h3>
+        <ol class="sc">
+          <li class="sc-i"><p class="sc-k">One doorway tile, today</p><p class="sc-v"><b data-count="300">300</b><small>J</small></p><p class="sc-r">Three 1&nbsp;mA wayfinding LEDs for 12&nbsp;h. About 700&nbsp;J with the next gear.</p></li>
+          <li class="sc-i tgt"><p class="sc-k">Same tile, proper generator</p><p class="sc-v"><b data-count="12">12</b><small>kJ</small></p><p class="sc-r">3.3&nbsp;Wh. A quarter of our ESP32-S3 with WiFi, which burns 43&nbsp;kJ a day.</p></li>
+          <li class="sc-i tgt"><p class="sc-k">100 tiles across a station gate line</p><p class="sc-v"><b data-count="1.2" data-dec="1">1.2</b><small>MJ</small></p><p class="sc-r">333&nbsp;Wh. About half of one 50&nbsp;W streetlight for 12&nbsp;h (2.16&nbsp;MJ).</p></li>
+        </ol>
+        <p class="verdict">It can run its own counter. It can&rsquo;t light a street. We say both out loud.</p>
+      </section>
+
+      <details class="detail">
+        <summary>Full specification <span>mechanical &middot; electrical &middot; build</span></summary>
+        <div class="detail-cols">
+          <dl aria-label="Mechanical">
+            <div><dt>Shape</dt><dd>Hexagon, 100 mm across flats, 115.5 mm across corners</dd></div>
+            <div><dt>Height</dt><dd>70 mm</dd></div>
+            <div><dt>Travel</dt><dd>18 mm, onto a hard stop</dd></div>
+            <div><dt>Gearing</dt><dd>Rack and pinion, module 1.5, 12 teeth, 25&deg; pressure angle; 115&deg; (2.0 rad) a press</dd></div>
+            <div><dt>Next gear</dt><dd>Module 1.0, 172&deg; a press. Printing now, untested</dd></div>
+            <div><dt>Return</dt><dd>3 springs in printed tubes, 7.2 mm bore</dd></div>
+            <div><dt>Build</dt><dd>PLA, 0.28 mm layers. Two tiles: 3 h 52 min, 138 g</dd></div>
+          </dl>
+          <dl aria-label="Electrical">
+            <div><dt>Generator</dt><dd>NEMA17 stepper, 17HS3401, run backwards</dd></div>
+            <div><dt>Energy a step</dt><dd>~3 mJ gentle, ~30 mJ walking, ~70 mJ stomp</dd></div>
+            <div><dt>Peak voltage</dt><dd>~2.3 V gentle, ~4.6 V walking, ~9 V stomp</dd></div>
+            <div><dt>Indicator</dt><dd>Proof-of-power LED, lit by the step itself</dd></div>
+            <div><dt>Counter</dt><dd>One ESP32-S3 counts both tiles: tile A on GPIO1, tile B on GPIO2. Live WiFi dashboard</dd></div>
+            <div><dt>Prototype power</dt><dd>USB. WiFi costs ~43 kJ a day, about 1.4 million steps</dd></div>
+          </dl>
         </div>
-      </div>
+      </details>
     </div>
   </section>
 </main>

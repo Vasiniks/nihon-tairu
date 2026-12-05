@@ -11,6 +11,7 @@ export function createHexField (canvas, { reduced }) {
     if (k === 0) hexPath.moveTo(x, y); else hexPath.lineTo(x, y)
   }
   hexPath.closePath()
+  const AMBER = [255, 194, 26]
   let w = 0; let h = 0; let cells = []; let dpr = 1
   const ripples = []
   let nextRipple = 0
@@ -33,16 +34,17 @@ export function createHexField (canvas, { reduced }) {
     ctx.clearRect(0, 0, w, h)
     if (time > nextRipple) {
       nextRipple = time + 0.9 + rand() * 1.2
-      ripples.push({ x: w * (0.35 + rand() * 0.65), y: h * rand(), t0: time })
-      if (ripples.length > 6) ripples.shift()
+      ripples.push({ x: w * (0.35 + rand() * 0.65), y: h * rand(), t0: time, c: AMBER, k: 1 })
+      if (ripples.length > 8) ripples.shift()
     }
     for (const [x, y, s] of cells) {
-      let v = 0
+      let v = 0; let cr = 0; let cg = 0; let cb = 0
       for (const r of ripples) {
         const dt = time - r.t0
         const d = Math.hypot(x - r.x, y - r.y)
-        const ring = (d - dt * 240) / 34
-        v += Math.exp(-ring * ring) * Math.exp(-dt * 0.9)
+        const ring = (d - dt * 240 * r.k) / (34 * r.k)
+        const e = Math.exp(-ring * ring) * Math.exp(-dt * 0.9 / r.k)
+        v += e; cr += e * r.c[0]; cg += e * r.c[1]; cb += e * r.c[2]
       }
       const drift = 0.5 + 0.5 * Math.sin(x * 0.011 + y * 0.007 + time * 0.35 + s * 6.28)
       ctx.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr)
@@ -53,7 +55,9 @@ export function createHexField (canvas, { reduced }) {
       const own = s > 0.985 ? Math.max(0, Math.sin(time * (0.6 + s) + s * 40)) ** 12 : 0
       const lit = Math.min(1, v * 0.9 + own)
       if (lit > 0.04) {
-        ctx.fillStyle = `rgba(255,194,26,${(lit * 0.24).toFixed(3)})`
+        const tot = v + own
+        const r = Math.round((cr + own * 255) / tot); const g = Math.round((cg + own * 194) / tot); const b = Math.round((cb + own * 26) / tot)
+        ctx.fillStyle = `rgba(${r},${g},${b},${(lit * 0.26).toFixed(3)})`
         ctx.fill(hexPath)
       }
     }
@@ -78,10 +82,10 @@ export function createHexField (canvas, { reduced }) {
   layout()
   return {
     // a spec row arriving sends a ripple from where it sits on screen
-    pulse (x, y) {
+    pulse (x, y, c = AMBER, k = 1) {
       if (reduced) return
-      ripples.push({ x, y, t0: clock })
-      if (ripples.length > 6) ripples.shift()
+      ripples.push({ x, y, t0: clock, c, k })
+      if (ripples.length > 8) ripples.shift()
     }
   }
 }

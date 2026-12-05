@@ -1,4 +1,4 @@
-# StepTile firmware
+# Nihon no Tairu firmware
 
 Board: **Freenove ESP32-S3-WROOM**. Arduino IDE with **esp32 by Espressif Systems** (core 3.x or 4.x).
 
@@ -7,12 +7,12 @@ Board: **Freenove ESP32-S3-WROOM**. Arduino IDE with **esp32 by Espressif System
 2. Open `firmware/steptile/steptile.ino`.
 3. Tools > Board > **ESP32S3 Dev Module**. Plug into the board's **COM** (UART) USB-C port, pick that port, Upload.
    - If you use the other USB-C port (native USB) instead, set Tools > USB CDC On Boot > **Enabled**, or you won't see serial output.
-4. Serial Monitor at **115200**: you should see `HELLO,steptile,2.0.0`, then `tile A on GPIO1, tile B on GPIO2` and the WiFi line.
+4. Serial Monitor at **115200**: you should see `HELLO,nihon-no-tairu,2.0.1`, then `tile A on GPIO1, tile B on GPIO2` and the WiFi line.
 
 ## Use
 The ESP does not host the dashboard; it only counts steps and serves the data. Open `dashboard/index.html` in Chrome or Edge on the laptop:
 - **USB** (default): plug the tile in and press **Connect USB**. Reads the `STEP,...` lines.
-- **WiFi**: join WiFi **StepTile** (no password) and open `dashboard/index.html?tile=192.168.4.1` (or press **Use WiFi**). The dashboard polls `http://192.168.4.1/api/state` (JSON, CORS enabled). Chrome may ask to allow access to devices on the local network: allow it.
+- **WiFi**: join WiFi **NihonNoTairu** (no password) and open `dashboard/index.html?tile=192.168.4.1` (or press **Use WiFi**). The dashboard polls `http://192.168.4.1/api/state` (JSON, CORS enabled). Chrome may ask to allow access to devices on the local network: allow it.
 - Practice without hardware: `dashboard/index.html?demo=1`.
 - Serial commands: `s` fake step, `r` reset, `t 1.0` threshold volts, `l 800` lockout ms, `n 6` LED count, `v` stream live volts, `?` settings. Settings and the count survive reboots.
 

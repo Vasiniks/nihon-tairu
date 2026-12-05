@@ -1,4 +1,4 @@
-"""Mock StepTile: serves the dashboard folder and a fake /api/state that behaves like the ESP32.
+"""Mock Nihon no Tairu tile: serves the dashboard folder and a fake /api/state that behaves like the ESP32.
 
 python tools/mock_tile.py dashboard [port] [start_count]
 Steps arrive at random, walker-like intervals; POST /api/sim adds one now, POST /api/reset zeroes the count.

@@ -1,4 +1,4 @@
-# StepTile dashboard
+# Nihon no Tairu dashboard
 
 One file, `index.html`, opened on the laptop. No server, no install, no internet: system fonts only.
 The tiles send data; the dashboard only reads it.

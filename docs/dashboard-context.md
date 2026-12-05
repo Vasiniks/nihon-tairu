@@ -26,7 +26,7 @@ For the URL options and the JSON feeds, see `dashboard/README.md`.
   - `?demo=1` simulates steps for practice.
 - **Offline, single file.** System fonts only, no web fonts and no libraries, so it works on the venue network with no internet.
 - **Visual direction: a Japanese street, a little silly.** The project name comes from a meme, so the page leans into it:
-  - Header: a station name board (駅名標) for 日本タイル, with the line running from あるく (walk) to でんき (electricity).
+  - Header: a station name board (駅名標) for 日本のタイル (Nihon no Tairu), with the line running from あるく (walk) to でんき (electricity).
   - Readings: an amber LED departure board (電光掲示板) with a ticker of station-announcement puns.
   - Each step pops a manga sound effect sized to the step: ドン! for a stomp, ピカッ / ビリッ / ポン for a normal step, トン for a light one.
   - Every 100 steps a vermilion hanko seal stamps the count in kanji numerals (千三百歩 = 1,300 steps).

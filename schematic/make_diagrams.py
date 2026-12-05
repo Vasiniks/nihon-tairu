@@ -4,7 +4,8 @@ make_diagrams.py - StepTile (Hack the Ridge 2026) circuit diagrams, two tiles.
 
 Two footstep tiles (A and B), each with its own NEMA17 used as a generator,
 both read by ONE ESP32-S3: tile A -> GPIO1, tile B -> GPIO2 (each via a /6
-divider). Writes, next to this file:
+divider). An 8-pin SPI e-paper screen hangs off the ESP header (off the
+breadboard, powered from the ESP's 3V3). Writes, next to this file:
     steptile_schematic.svg / .png   circuit schematic (Devpost-friendly, light background)
     breadboard_layout.svg / .png    top-down breadboard wiring layout (830-point board)
 
@@ -44,7 +45,13 @@ RED = "#d32f2f"          # VGEN / VLED
 BLK = "#212121"          # GND
 YEL = "#fbc02d"          # ADC_A signal -> GPIO1 (breadboard wire)
 ADC_SCH = "#a87900"      # ADC_A net on the schematic (darker, readable on white)
-GRN = "#2e7d32"          # ADC_B signal -> GPIO2 (wire + schematic net)
+ADCB = "#00838f"         # ADC_B net / labels (dark cyan)
+CYN = "#00acc1"          # ADC_B breadboard wire -> GPIO2
+VG = "#ef6c00"           # breadboard VGEN / VLED jumpers (orange: never a motor-wire colour)
+GNDW = "#546e7a"         # breadboard GND jumpers (dark grey)
+EPDC = "#c2185b"         # e-paper leads (pink)
+# the motor's own 4 wires, in the order they leave the motor: coil 1 = green+black, coil 2 = blue+red
+MOTOR_WIRES = [("green", "#2e7d32"), ("black", "#212121"), ("blue", "#1565c0"), ("red", "#d32f2f")]
 BLU = "#1565c0"          # tile A / motor A wires
 PUR = "#7b1fa2"          # tile B / motor B wires
 RAIL_BLUE = "#1e63c6"
@@ -253,7 +260,7 @@ TILES = [
          leds=("LED_A1", "LED_A2"), cap="CA"),
     dict(t="B", col=PUR, tint="#f6effa", coils=("B1", "B2"),
          bridges=(("3", ("D11", "D12", "D13", "D14")), ("4", ("D15", "D16", "D17", "D18"))),
-         iso="D19", r=("R3", "R4"), adc_col=GRN, gpio="GPIO2",
+         iso="D19", r=("R3", "R4"), adc_col=ADCB, gpio="GPIO2",
          leds=("LED_B1", "LED_B2"), cap="CB"),
 ]
 SCH_PIN_X = 1300          # where both ADC wires meet the ESP pin stubs
@@ -291,7 +298,8 @@ def s_channel(s, YT, c):
         s_wire(s, [(xr - 40, YAC), (xr, YAC)], col, 2.8)
         s_dot(s, xl, YAC)
         s_dot(s, xr, YAC)
-        s.text((xl + xr) / 2, YAC - 24, "coil " + coil, size=14, anchor="middle", weight="bold", fill=col)
+        wires = "green / black" if coil.endswith("1") else "blue / red"
+        s.text((xl + xr) / 2, YAC - 24, f"coil {coil}: {wires}", size=14, anchor="middle", weight="bold", fill=col)
         s.text((xl + xr) / 2, YAC + 24, f"motor {t}", size=12.5, anchor="middle", style="italic", fill=col)
         s.text((xl + xr) / 2, YT - 22, f"Bridge {n}: {d1}–{d4}", size=14, anchor="middle", weight="bold")
 
@@ -332,8 +340,7 @@ def s_channel(s, YT, c):
     s_wire(s, [(860, YT), (1190, YT)], RED, 3)
     s_tag(s, 922, YT - 22, f"VLED_{t}", RED)
 
-    # ---------------- capacitor (optional) ----------------
-    s.rect(878, YT + 14, 124, 148, rx=8, stroke="#8a8a8a", width=1.5, dash="7 6")
+    # ---------------- capacitor (fitted, 100 µF) ----------------
     x = 940
     s_dot(s, x, YT, RED)
     s_wire(s, [(x, YT), (x, YT + 44)], RED)
@@ -341,9 +348,10 @@ def s_channel(s, YT, c):
     s_wire(s, [(x, YT + 100), (x, YT + 116)])
     s_gnd(s, x, YT + 116)
     s.text(x - 15, YT + 63, "+", size=16, anchor="middle", weight="bold")
-    s.text(x + 18, YT + 79, c["cap"], size=14, weight="bold")
-    s.text(x, YT + 182, "OPTIONAL", size=12.5, anchor="middle", weight="bold")
-    s.text(x, YT + 199, "≥ 25 V, stripe to GND", size=12, anchor="middle")
+    s.text(x + 18, YT + 72, c["cap"], size=14, weight="bold")
+    s.text(x + 18, YT + 89, "100 µF", size=13)
+    s.text(x, YT + 182, "≥ 25 V,", size=12, anchor="middle")
+    s.text(x, YT + 198, "stripe (−) to GND", size=12, anchor="middle")
 
     # ---------------- 2 LED branches ----------------
     for i, x in enumerate((1080, 1190)):
@@ -360,8 +368,8 @@ def s_channel(s, YT, c):
 
 
 def draw_schematic(path):
-    W, H = 1800, 1400
-    s = Svg(W, H, "#fcfcf9", "StepTile - circuit schematic (2 tiles) - Hack the Ridge 2026")
+    W, H = 2000, 1400
+    s = Svg(W, H, "#fcfcf9", "StepTile - circuit schematic (2 tiles + e-paper) - Hack the Ridge 2026")
     s.rect(14, 14, W - 28, H - 28, stroke="#cfcfc6", width=1.5, rx=8)
 
     s.text(40, 60, "StepTile — circuit schematic (2 tiles)", size=30, weight="bold")
@@ -369,40 +377,52 @@ def draw_schematic(path):
                    "and ONE ESP32-S3 counts every step on each tile from the voltage spike.", size=15, fill="#555")
     s.rich(40, 120, [("Each motor: NEMA17 17HS3401", {"weight": "bold"}),
                      " (bipolar, 4 wires = 2 separate coils). Each coil gets its own bridge rectifier. "
-                     "Tile A and tile B are identical channels; they share only GND."], size=14)
+                     "Tile A and tile B are identical channels; they share only GND. "
+                     "An SPI e-paper screen hangs off the ESP."], size=14)
 
     y_adc = [s_channel(s, 236, TILES[0]), s_channel(s, 676, TILES[1])]
 
     # ---------------- ESP32-S3 ----------------
-    ex0, ey0, ex1, ey1 = 1330, y_adc[0] - 36, 1590, y_adc[1] + 34
+    ex0, ey0, ex1, ey1 = 1330, y_adc[0] - 36, 1650, y_adc[1] + 34
     s.rect(ex0, ey0, ex1 - ex0, ey1 - ey0, rx=8, fill="#eef3fb", stroke="#33475b", width=2.2)
     ym = (y_adc[0] + y_adc[1]) / 2
-    s.text((ex0 + ex1) / 2, ym - 90, "ESP32-S3", size=22, anchor="middle", weight="bold")
-    s.text((ex0 + ex1) / 2, ym - 69, "Freenove ESP32-S3-WROOM", size=13, anchor="middle", fill="#444")
+    s.text(1460, ym - 90, "ESP32-S3", size=22, anchor="middle", weight="bold")
+    s.text(1460, ym - 69, "Freenove ESP32-S3-WROOM", size=13, anchor="middle", fill="#444")
     for y, name, sub, col in ((y_adc[0], "GPIO1 (ADC1)", "← tile A (ADC_A)", ADC_SCH), (ym, "GND", None, INK),
-                              (y_adc[1], "GPIO2 (ADC1)", "← tile B (ADC_B)", GRN)):
+                              (y_adc[1], "GPIO2 (ADC1)", "← tile B (ADC_B)", ADCB)):
         s.line(SCH_PIN_X, y, ex0, y, width=2.4)
         s.text(ex0 + 10, y + 5, name, size=14, weight="bold")
         if sub:
             s.text(ex0 + 10, y + 23, sub, size=12.5, weight="bold", fill=col)
-    s.text((ex0 + ex1) / 2, ym + 52, "GPIO1 + GPIO2 are both ADC1:", size=12.5, anchor="middle")
-    s.text((ex0 + ex1) / 2, ym + 69, "they keep working with WiFi on.", size=12.5, anchor="middle")
-    # 3V3: drawn, deliberately unconnected
-    y3 = ym - 140
-    s.line(ex1, y3, ex1 + 24, y3, width=2.4)
-    s.text(ex1 - 10, y3 + 5, "3V3", size=14, weight="bold", anchor="end")
-    s.line(ex1 + 18, y3 - 6, ex1 + 30, y3 + 6, stroke=RED, width=2.4)
-    s.line(ex1 + 18, y3 + 6, ex1 + 30, y3 - 6, stroke=RED, width=2.4)
-    s.text(ex1 + 38, y3 - 4, "NOT", size=12.5, weight="bold", fill=RED)
-    s.text(ex1 + 38, y3 + 12, "connected", size=12.5, weight="bold", fill=RED)
+    s.text(ex0 + 14, ym + 52, "GPIO1 + GPIO2 are both ADC1:", size=12.5)
+    s.text(ex0 + 14, ym + 69, "they keep working with WiFi on.", size=12.5)
+
+    # ---------------- e-paper (SPI, 8-pin), wired straight to the ESP header ----------------
+    px0, px1 = 1790, 1964
+    pys = [ey0 + 100 + 36 * i for i in range(len(EPD_WIRES))]
+    s.rect(px0, ey0 + 40, px1 - px0, pys[-1] - ey0 + 30, rx=8, fill="#f4f3ee", stroke="#33475b", width=2.2)
+    s.text((px0 + px1) / 2, ey0 + 66, "E-paper display", size=15, anchor="middle", weight="bold")
+    s.text((px0 + px1) / 2, ey0 + 84, "(SPI, 8-pin)", size=12.5, anchor="middle", fill="#444")
+    for y, (epd, alt, esp, col, role) in zip(pys, EPD_WIRES):
+        s.line(ex1, y, ex1 + 24, y, width=2.4)
+        s.text(ex1 - 10, y + 5, esp, size=13, weight="bold", anchor="end")
+        s_wire(s, [(ex1 + 24, y), (px0 - 24, y)], col if col != BLK else INK, 2.6)
+        s.text((ex1 + px0) / 2, y - 6, role, size=11.5, anchor="middle", weight="bold",
+               fill=col if col != BLK else INK)
+        s.line(px0 - 24, y, px0, y, width=2.4)
+        s.rich(px0 + 10, y + 5, [(epd, {"weight": "bold"})] + ([(f" ({alt})", {"size": 11.5})] if alt else []),
+               size=13)
+    yb = pys[-1] + 30
+    s.text(px0 + 10, yb - 2, "3.3 V; SPI (any pins via", size=12)
+    s.text(px0 + 10, yb + 13, "the GPIO matrix)", size=12)
+    s.text(ex1 + 4, pys[0] - 22, "8 female-female leads", size=11.5, weight="bold", fill="#444")
     # USB
-    yu = ym + 130
+    yu = ey1 - 40
     s.rect(ex1 - 8, yu - 15, 16, 30, rx=4, fill="#8d8d8d", stroke="#555")
     s.line(ex1 + 8, yu, ex1 + 40, yu, stroke="#555", width=3)
-    for i, (txt, w) in enumerate((("USB-C port labelled", "bold"), ("COM / UART → laptop:", "bold"),
-                                  ("the ESP's ONLY power", "normal"), ("(+ serial). Nothing", "normal"),
-                                  ("else powers it.", "normal"))):
-        s.text(ex1 + 48, yu - 22 + i * 17, txt, size=12.5, weight=w)
+    for i, (txt, w) in enumerate((("USB-C port labelled COM / UART", "bold"), ("→ laptop: the ESP's ONLY power", "bold"),
+                                  ("(+ serial). Nothing else powers it.", "normal"))):
+        s.text(ex1 + 48, yu - 13 + i * 17, txt, size=12.5, weight=w)
     # shared GND
     s_wire(s, [(SCH_PIN_X, ym), (1272, ym)])
     s_gnd(s, 1272, ym)
@@ -430,43 +450,45 @@ def draw_schematic(path):
 
     # ---------------- notes ----------------
     ny = 1050
-    s.rect(36, ny, 1360, 322, rx=8, fill="#ffffff", stroke="#d6d6cf")
+    s.rect(36, ny, 1560, 322, rx=8, fill="#ffffff", stroke="#d6d6cf")
     s.text(56, ny + 30, "Notes", size=17, weight="bold")
     notes = [
-        "Each motor has 4 wires = 2 coils (motor A: coils A1, A2; motor B: coils B1, B2). Colours vary "
-        "by vendor. Find the pairs by shorting two wires and turning the shaft (pair = it gets hard to "
-        "turn). Either wire of a pair can go to either side of its bridge.",
+        "Each motor's 4 wires arrive green, black, blue, red: green + black = coil 1 (A1 / B1), "
+        "blue + red = coil 2 (A2 / B2). The motor's red and black are COIL wires, NOT power / ground. "
+        "Twist green + black together: the shaft gets hard to turn. Either wire of a pair can go to either side of its bridge.",
         "÷6 divider per tile: R1/R3 10 kΩ over R2/R4 2 kΩ, so a 12 V spike → 2 V at GPIO1 / GPIO2. "
         "Never connect a motor directly to the ESP (its pins take max 3.3 V).",
-        "D9 / D19 (isolation diodes): each tile's cap and LEDs sit after its own isolation diode, so they "
-        "can't smooth that tile's ADC node. The ESP sees one sharp spike per step whatever caps are "
-        "fitted, and the divider drains it.",
+        "D9 / D19 (isolation diodes): each tile's 100 µF cap (CA / CB, ≥ 25 V) and LEDs sit after its own "
+        "isolation diode, so they can't smooth that tile's ADC node. The ESP sees one sharp spike per step, "
+        "and the divider drains it.",
         "Shared ground: ESP32-S3 GND = circuit GND of both tiles. Every ground symbol is the same node. "
         "Nothing else is shared between the tiles.",
         "The ESP32-S3 is powered ONLY by USB-C (the port labelled COM / UART) from the laptop. "
-        "Its 3V3 pin is NOT connected to anything.",
+        "Its 3V3 pin feeds ONLY the e-paper's VCC, never the breadboard (the + rails are VLED_A / VLED_B).",
         "D1–D9 and D11–D19: 1N4001 or 1N4007 (band = cathode). GPIO1 and GPIO2 are on ADC1, which "
         "keeps working with WiFi on (avoid GPIO11–20 = ADC2).",
         "Red/yellow LEDs light at ~2 V, white/blue need ~3 V, so red/yellow light more easily from "
         "a weak step.",
         "Test before connecting the ESP: flick each motor by hand. Only that tile's LEDs should blink, "
-        "and its ADC node must stay below 3 V on a multimeter. Discharge caps through a 220 Ω before swapping.",
+        "and its ADC node must stay below 3 V on a multimeter. Discharge a cap through a 220 Ω before pulling it.",
+        "E-paper (SPI, 8-pin, 3.3 V, own regulator): 8 female-female leads straight to the ESP header, "
+        "never to the breadboard. DIN→GPIO21, CLK→GPIO47, CS→GPIO41, DC→GPIO42, RST→GPIO14, BUSY→GPIO3. "
+        "Pin order differs between brands: read the module's labels.",
     ]
-    for col in range(2):
+    for col, ks in enumerate((range(0, 5), range(5, 9))):
         y = ny + 58
-        for i in range(4):
-            k = col * 4 + i
-            x = 58 + col * 672
+        for k in ks:
+            x = 58 + col * 772
             s.text(x, y, f"{k + 1}.", size=13.5, weight="bold")
-            y = s.para(x + 22, y, notes[k], 630, size=13.5, lh=19) + 8
+            y = s.para(x + 22, y, notes[k], 730, size=13.5, lh=19) + 8
 
     # ---------------- title block ----------------
-    tx, ty = 1428, 1240
+    tx, ty = 1628, 1240
     s.rect(tx, ty, 336, 132, rx=6, fill="#ffffff", stroke="#33475b", width=1.8)
     s.text(tx + 14, ty + 28, "StepTile — Hack the Ridge 2026", size=17, weight="bold")
     s.line(tx, ty + 40, tx + 336, ty + 40, stroke="#33475b", width=1)
-    s.text(tx + 14, ty + 60, "Two footstep tiles, one ESP32-S3: schematic", size=13)
-    s.text(tx + 14, ty + 79, "Rev B · 2026-12-05 · sheet 1 of 1", size=13)
+    s.text(tx + 14, ty + 60, "2 footstep tiles, 1 ESP32-S3, e-paper: schematic", size=13)
+    s.text(tx + 14, ty + 79, "Rev C · 2026-12-05 · sheet 1 of 1", size=13)
     s.text(tx + 14, ty + 98, "Build guide: WIRING.md + breadboard_layout.svg", size=12, fill="#444")
     s.text(tx + 14, ty + 117, "Generated by schematic/make_diagrams.py", size=12, fill="#777")
 
@@ -539,17 +561,17 @@ BB_RES = [               # name, value, hole 1, hole 2, colour bands
     ("R4", "2 kΩ", "43h", "47h", ("red", "black", "red", "gold")),
 ]
 BB_JUMPERS = [           # from, to, colour, dashed
-    ("3a", ("T-", 3), BLK, False),     # bridge 1 DC- -> GND
-    ("3j", ("B-", 3), BLK, False),     # bridge 2 DC- -> GND
-    ("15e", "15f", RED, False),        # VGEN_A: joins both DC+ rows across the gap
-    ("23a", ("T-", 23), BLK, False),   # R2 -> GND
-    ("19j", ("B+", 21), RED, False),   # VLED_A strip -> bottom + rail
-    ("27a", ("T-", 27), BLK, False),   # bridge 3 DC- -> GND
-    ("27j", ("B-", 27), BLK, False),   # bridge 4 DC- -> GND
-    ("39e", "39f", RED, False),        # VGEN_B: joins both DC+ rows across the gap
-    ("43a", ("T+", 41), RED, False),   # VLED_B strip -> top + rail
-    ("47j", ("B-", 47), BLK, False),   # R4 -> GND
-    (("T-", 61), ("B-", 61), BLK, False),  # GND rails bridge
+    ("3a", ("T-", 3), GNDW, False),     # bridge 1 DC- -> GND
+    ("3j", ("B-", 3), GNDW, False),     # bridge 2 DC- -> GND
+    ("15e", "15f", VG, False),        # VGEN_A: joins both DC+ rows across the gap
+    ("23a", ("T-", 23), GNDW, False),   # R2 -> GND
+    ("19j", ("B+", 21), VG, False),   # VLED_A strip -> bottom + rail
+    ("27a", ("T-", 27), GNDW, False),   # bridge 3 DC- -> GND
+    ("27j", ("B-", 27), GNDW, False),   # bridge 4 DC- -> GND
+    ("39e", "39f", VG, False),        # VGEN_B: joins both DC+ rows across the gap
+    ("43a", ("T+", 41), VG, False),   # VLED_B strip -> top + rail
+    ("47j", ("B-", 47), GNDW, False),   # R4 -> GND
+    (("T-", 61), ("B-", 61), GNDW, False),  # GND rails bridge
 ]
 BB_CAPS = [("CA", "B", 25), ("CB", "T", 25)]   # optional: name, rail pair (B/T), row
 BB_LEDS = [              # name, rail pair, row N, colour: 220R +rail -> N(j|a), LED N(i|b) -> -rail at N+3
@@ -561,7 +583,22 @@ OFFBOARD = [             # off-board wire, endpoint on the board
     ("MOTB.B1a", "31a"), ("MOTB.B1b", "35a"), ("MOTB.B2a", "31j"), ("MOTB.B2b", "35j"),
     ("ESP.GPIO1", "19a"), ("ESP.GPIO2", "43f"), ("ESP.GND", ("T-", 29)),
 ]
-OFFBOARD_PREFIX = ("MOTA", "MOTB", "ESP")
+OFFBOARD_PREFIX = ("MOTA", "MOTB", "ESP", "EPD")
+
+# E-paper (SPI, 8-pin): OFF the breadboard, 8 female-female leads straight to the ESP header.
+EPD_WIRES = [            # e-paper pin, other label set, ESP pin, lead colour, SPI role
+    ("VCC", "", "3V3", EPDC, "3.3 V"),
+    ("GND", "", "GND2", EPDC, "GND"),
+    ("DIN", "SDA/MOSI", "GPIO21", EPDC, "MOSI"),
+    ("CLK", "SCL/SCK", "GPIO47", EPDC, "SCK"),
+    ("CS", "", "GPIO41", EPDC, "CS"),
+    ("DC", "D/C", "GPIO42", EPDC, "DC"),
+    ("RST", "RES", "GPIO14", EPDC, "RST"),
+    ("BUSY", "", "GPIO3", EPDC, "BUSY"),
+]
+# the pins the firmware uses (decided; the check fails if the wiring above differs)
+EPD_SIGNALS = {"DIN": "GPIO21", "CLK": "GPIO47", "CS": "GPIO41", "DC": "GPIO42", "RST": "GPIO14", "BUSY": "GPIO3"}
+ESP_SAME_NODE = [("ESP.GND", "ESP.GND2")]          # the ESP's GND pins are joined on the ESP board
 
 
 def led_res(name):
@@ -591,7 +628,11 @@ EXPECTED_NETS = {
     "B1_AC2": ["MOTB.B1b", "D12.A", "D14.K"],
     "B2_AC1": ["MOTB.B2a", "D15.A", "D17.K"],
     "B2_AC2": ["MOTB.B2b", "D16.A", "D18.K"],
+    "3V3": ["ESP.3V3", "EPD.VCC"],
 }
+EXPECTED_NETS["GND"] += ["ESP.GND2", "EPD.GND"]
+for _sig, _gpio in EPD_SIGNALS.items():
+    EXPECTED_NETS["EPD_" + _sig] = ["EPD." + _sig, "ESP." + _gpio]
 for _name, _pair, _n, _c in BB_LEDS:
     EXPECTED_NETS[_name + "_MID"] = [led_res(_name) + ".2", _name + ".A"]
 
@@ -677,10 +718,12 @@ def check_netlist():
         occupy(b, f"jumper {a}-{b}")
         union(node_of(a), node_of(b))
     for a, b in OFFBOARD:
-        if a == "ESP.3V3":
-            errors.append("ESP 3V3 must stay unconnected")
         occupy(b, f"wire {a}")
         union(node_of(a), node_of(b))
+    for epd, _alt, esp, _c, _r in EPD_WIRES:
+        union("EPD." + epd, "ESP." + esp)
+    for a, b in ESP_SAME_NODE:
+        union(a, b)
 
     def net_of(pin):
         if pin in pins:
@@ -702,6 +745,32 @@ def check_netlist():
     for pin in pins:
         if pin not in listed:
             errors.append(f"pin {pin} is not in EXPECTED_NETS")
+    # 3V3 may feed ONLY the e-paper's VCC; the e-paper's signals go to exactly the decided GPIOs
+    members = {}
+    for n in list(parent):
+        members.setdefault(find(n), []).append(n)
+
+    def on_board(ns):
+        return sorted(n for n in ns if n.startswith(("strip:", "rail:")))
+
+    v33 = members.get(find("ESP.3V3"), [])
+    if on_board(v33):
+        errors.append(f"ESP 3V3 reaches the breadboard ({', '.join(on_board(v33))}): it may only feed e-paper VCC")
+    extra = sorted(set(v33) - {"ESP.3V3", "EPD.VCC"} - set(on_board(v33)))
+    if extra:
+        errors.append(f"ESP 3V3 is connected to {', '.join(extra)}: it may only feed e-paper VCC")
+    wired = {epd: esp for epd, _a, esp, _c, _r in EPD_WIRES}
+    for sig, gpio in EPD_SIGNALS.items():
+        if gpio in ("GPIO1", "GPIO2"):
+            errors.append(f"e-paper {sig} on {gpio}: GPIO1/GPIO2 are the tile ADC inputs")
+        if wired.get(sig) != gpio:
+            errors.append(f"e-paper {sig} is wired to {wired.get(sig)}, the firmware expects {gpio}")
+        net = members.get(find("EPD." + sig), [])
+        if on_board(net):
+            errors.append(f"e-paper {sig} touches the breadboard / motor side: {', '.join(on_board(net))}")
+        others = sorted(set(net) - {"EPD." + sig, "ESP." + gpio} - set(on_board(net)))
+        if others:
+            errors.append(f"e-paper {sig} shares a net with {', '.join(others)}")
     names = {p.split(".")[0] for p in pins}
     for part in REQUIRED_PARTS:
         if part not in names:
@@ -815,7 +884,7 @@ def bb_cap(s, pair, row, label, label_y):
     s.circle(xp, yp, 3.3, fill="#5f5f5f", stroke="#ffffff", width=1.1)
     s.text(cx + 21, ym + 4, "−", size=14, weight="bold", anchor="middle")
     s.text(cx + 21, yp + 5, "+", size=14, weight="bold", anchor="middle", fill=RED)
-    s.text(cx, label_y, label + " (opt.)", size=11.5, anchor="middle", weight="bold")
+    s.text(cx, label_y, label + " 100µF", size=11.5, anchor="middle", weight="bold")
 
 
 def bb_motor(s, x0, y0, tile, col):
@@ -830,11 +899,12 @@ def bb_motor(s, x0, y0, tile, col):
 
 
 def draw_breadboard(path, leave_empty):
-    W, H = 1900, 1250
-    s = Svg(W, H, "#f3f4f6", "StepTile - breadboard layout (2 tiles) - Hack the Ridge 2026")
+    W, H = 1900, 1300
+    s = Svg(W, H, "#f3f4f6", "StepTile - breadboard layout (2 tiles + e-paper) - Hack the Ridge 2026")
     s.text(30, 44, "StepTile — breadboard layout (2 tiles)", size=28, weight="bold")
-    s.text(30, 70, "830-point board, top view. Tile A = rows 3–23, tile B = rows 27–47, LEDs = rows 51–60. "
-                   "Every part sits on real holes. The ESP32-S3 stays OFF the board.", size=14.5, fill="#555")
+    for i, ln in enumerate(("830-point board, top view. Tile A = rows 3–23,", "tile B = rows 27–47, LEDs = rows 51–60.",
+                            "Every part sits on real holes. The ESP32-S3", "and the e-paper stay OFF the board.")):
+        s.text(30, 68 + i * 18, ln, size=14, fill="#555")
 
     bx0, bx1 = BX - 2.2 * P, BX + 64.2 * P
     by1 = BY + 20.7 * P
@@ -863,10 +933,10 @@ def draw_breadboard(path, leave_empty):
     # node names in the centre gap (tile B: VLED is in the TOP half, ADC in the bottom half)
     gy = BY + 10.4 * P + 4
     gap = [(3, "DC−", BLK, 0, 0), (7, "AC1", "#444", 0, 0), (11, "AC2", "#444", 0, 0),
-           (15, "VGEN", RED, 0, 32), (19, "ADC", "#9a7000", -6, 0), (19, "VLED", RED, 8, 0),
+           (15, "VGEN", VG, 0, 32), (19, "ADC", "#9a7000", -6, 0), (19, "VLED", VG, 8, 0),
            (23, "GND", BLK, -6, 0)]
     gap += [(r + 24, t, c, dy, dx) for r, t, c, dy, dx in gap[:4]]
-    gap += [(43, "VLED", RED, -6, 0), (43, "ADC", GRN, 8, 0), (47, "GND", BLK, 8, 0)]
+    gap += [(43, "VLED", VG, -6, 0), (43, "ADC", ADCB, 8, 0), (47, "GND", BLK, 8, 0)]
     for r, txt, col, dy, dx in gap:
         s.text(rx(r) + dx, gy + dy, txt, size=10.5, anchor="middle", weight="bold", fill=col)
 
@@ -912,24 +982,26 @@ def draw_breadboard(path, leave_empty):
     # ---- motor A (off board, left) ----
     mx0, my0 = 50, 437
     bb_motor(s, mx0, my0, "A", BLU)
-    s.para(28, my0 + 196, "Wire colours vary by vendor. Find the pairs: short two wires and turn the shaft; "
-                          "pair = it gets hard to turn. Either wire of a pair can go in either of its "
-                          "two holes.", 160, size=11.5, lh=15, fill="#333")
+    s.para(28, my0 + 194, "Wires leave the motor green, black, blue, red. green + black = coil 1, "
+                          "blue + red = coil 2.", 160, size=11.5, lh=15, fill="#333")
+    s.para(28, my0 + 266, "Red & black are COIL wires, NOT power / ground!", 160, size=11.5, lh=15,
+           fill=RED, weight="bold")
     lanes = [  # coil, exit y, vertical lane x, horizontal lane y, hole
         ("A1", 462, 196, BY - 46, "11a"),
         ("A1", 482, 212, BY - 26, "7a"),
         ("A2", 512, 212, by1 + 30, "7j"),
         ("A2", 532, 196, by1 + 50, "11j"),
     ]
-    for name, ey, lx, ly, hole in lanes:
+    for (name, ey, lx, ly, hole), (wname, wcol) in zip(lanes, MOTOR_WIRES):
         hx, hy = loc(hole)
-        bb_wire(s, [(170, ey), (lx, ey), (lx, ly), (hx, ly), (hx, hy)], BLU)
-        s.text(173, ey - 5, name, size=10.5, weight="bold", fill=BLU)
+        bb_wire(s, [(170, ey), (lx, ey), (lx, ly), (hx, ly), (hx, hy)], wcol)
+        s.text(hx + 6, BY - 8 if hole.endswith("a") else by1 + 18, f"{wname} {name}", size=10.5, weight="bold",
+               fill=wcol)
 
     # ---- motor B (off board, right) ----
     mbx = 1730
     bb_motor(s, mbx, my0, "B", PUR)
-    s.para(mbx - 14, my0 + 196, "Find its pairs the same way. Label the motors A and B.", 160,
+    s.para(mbx - 14, my0 + 194, "Same wire colours and order as motor A. Label the motors A and B.", 160,
            size=11.5, lh=15, fill="#333")
     lanes = [
         ("B1", 462, 1616, BY - 46, "31a"),
@@ -937,10 +1009,11 @@ def draw_breadboard(path, leave_empty):
         ("B2", 512, 1600, by1 + 30, "35j"),
         ("B2", 532, 1616, by1 + 50, "31j"),
     ]
-    for name, ey, lx, ly, hole in lanes:
+    for (name, ey, lx, ly, hole), (wname, wcol) in zip(lanes, MOTOR_WIRES):
         hx, hy = loc(hole)
-        bb_wire(s, [(mbx, ey), (lx, ey), (lx, ly), (hx, ly), (hx, hy)], PUR)
-        s.text(mbx - 3, ey - 5, name, size=10.5, weight="bold", fill=PUR, anchor="end")
+        bb_wire(s, [(mbx, ey), (lx, ey), (lx, ly), (hx, ly), (hx, hy)], wcol)
+        s.text(hx + 6, BY - 8 if hole.endswith("a") else by1 + 18, f"{wname} {name}", size=10.5, weight="bold",
+               fill=wcol)
 
     # ---- section labels ----
     s.text(BX, BY - 60, "TILE A · bridge 1 · D1–D4 (coil A1)", size=12.5, weight="bold", fill=BLU)
@@ -950,30 +1023,44 @@ def draw_breadboard(path, leave_empty):
            fill=PUR)
 
     # ---- ESP32-S3 (off board, top) ----
-    ex0, ey0, ex1, ey1 = 620, 92, 1236, 210
+    ex0, ey0, ex1, ey1 = 620, 36, 1236, 210
     s.rect(ex0, ey0, ex1 - ex0, ey1 - ey0, rx=8, fill="#1f2d3d", stroke="#0e1620", width=2)
-    s.rect(1100, 102, 104, 62, rx=3, fill="#c9ccd1", stroke="#8a8f96", width=1.2)
-    s.text(1152, 130, "ESP32-S3", size=11, anchor="middle", weight="bold", fill="#333")
-    s.text(1152, 144, "WROOM", size=11, anchor="middle", weight="bold", fill="#333")
-    s.text(634, 112, "ESP32-S3 dev board", size=14, weight="bold", fill="#fff")
-    s.text(634, 128, "Freenove ESP32-S3-WROOM · sits OFF the breadboard", size=11.5, fill="#dfe7ef")
-    s.text(634, 143, "powered ONLY by USB-C (COM / UART) from the laptop", size=11.5, fill="#dfe7ef")
-    s.text(634, 162, "pin order NOT to scale: use the silkscreen", size=11, fill="#ffd54f")
-    s.text(634, 176, "labels GND / 1 / 2", size=11, fill="#ffd54f")
+    s.rect(1000, 50, 104, 62, rx=3, fill="#c9ccd1", stroke="#8a8f96", width=1.2)
+    s.text(1052, 78, "ESP32-S3", size=11, anchor="middle", weight="bold", fill="#333")
+    s.text(1052, 92, "WROOM", size=11, anchor="middle", weight="bold", fill="#333")
+    s.text(634, 58, "ESP32-S3 dev board", size=14, weight="bold", fill="#fff")
+    s.text(634, 75, "Freenove ESP32-S3-WROOM · sits OFF the breadboard", size=11.5, fill="#dfe7ef")
+    s.text(634, 90, "powered ONLY by USB-C (COM / UART) from the laptop", size=11.5, fill="#dfe7ef")
+    s.text(634, 112, "pin order NOT to scale: use the silkscreen labels", size=11, fill="#ffd54f")
+    s.text(634, 126, "GND / 1 / 2 / 3V3 / 21 / 47 / 41 / 42 / 14 / 3", size=11, fill="#ffd54f")
     for x in range(640, 1230, 20):
         s.rect(x - 3, ey1 - 10, 6, 6, fill="#7c7c7c")
-    pins = {"GPIO1": 660, "GND": 860, "3V3": 1000, "GPIO2": rx(44.5)}
+    pins = {"GPIO1": 660, "GND": 860, "GPIO2": rx(44.5)}
     for name, x in pins.items():
-        s.rect(x - 7, ey1 - 12, 14, 12, fill="#d4a72c" if name != "3V3" else "#7c7c7c",
-               stroke="#7a5d0c", width=1)
+        s.rect(x - 7, ey1 - 12, 14, 12, fill="#d4a72c", stroke="#7a5d0c", width=1)
         s.text(x, ey1 - 17, name, size=10.5, anchor="middle", weight="bold", fill="#fff")
-    s.text(pins["3V3"], ey1 - 32, "3V3: NOT connected", size=10.5, anchor="middle", weight="bold",
-           fill="#ff8a80")
     s.rect(ex0 - 14, 138, 16, 26, rx=4, fill="#9e9e9e", stroke="#555")
     s.line(ex0 - 14, 151, 568, 151, stroke="#555", width=4)
-    s.text(560, 140, "USB-C cable → laptop", size=12, anchor="end", weight="bold")
-    s.text(560, 156, "(COM / UART port)", size=12, anchor="end")
-    s.text(560, 172, "= the ESP's ONLY power", size=12, anchor="end", fill=RED, weight="bold")
+    s.text(560, 148, "USB-C cable → laptop", size=12, anchor="end", weight="bold")
+    s.text(560, 164, "(COM / UART port)", size=12, anchor="end")
+    s.text(560, 180, "= the ESP's ONLY power", size=12, anchor="end", fill=RED, weight="bold")
+
+    # ---- e-paper (off board, right of the ESP): 8 female-female leads to the ESP header ----
+    qx0, qx1 = 1330, 1660
+    eys = [ey0 + 18 + 16 * i for i in range(len(EPD_WIRES))]
+    s.rect(qx0, ey0, qx1 - qx0, 186, rx=8, fill="#37474f", stroke="#1c262b", width=2)
+    s.rect(1468, ey0 + 12, 180, 128, rx=3, fill="#ecebe4", stroke="#9e9c90", width=1.2)
+    for i, (txt, sz, w) in enumerate((("E-paper display", 14, "bold"), ("(SPI, 8-pin)", 12, "normal"),
+                                      ("3.3 V supply", 12, "normal"), ("size / driver: any", 11, "normal"))):
+        s.text(1558, ey0 + 54 + i * 18, txt, size=sz, anchor="middle", weight=w, fill="#222")
+    s.text(qx0 + 12, ey0 + 160, "OFF the board: 8 female-female leads to the", size=10.5, fill="#dfe7ef")
+    s.text(qx0 + 12, ey0 + 174, "ESP header. Read the module's own pin labels.", size=10.5, fill="#ffd54f")
+    for y, (epd, alt, esp, col, _role) in zip(eys, EPD_WIRES):
+        bb_wire(s, [(ex1, y), (qx0, y)], col)
+        s.rect(ex1 - 13, y - 5, 10, 10, fill="#d4a72c", stroke="#7a5d0c", width=1)
+        s.text(ex1 - 17, y + 4, esp.replace("GND2", "GND"), size=10, anchor="end", weight="bold", fill="#fff")
+        s.rect(qx0 + 3, y - 5, 10, 10, fill="#d4a72c", stroke="#7a5d0c", width=1)
+        s.text(qx0 + 17, y + 4, epd + (f" ({alt})" if alt else ""), size=10, weight="bold", fill="#fff")
 
     # ESP wires
     wy = ey1 + 20
@@ -981,12 +1068,12 @@ def draw_breadboard(path, leave_empty):
     bb_wire(s, [(pins["GPIO1"], ey1), (hx, hy)], YEL)
     s.text(pins["GPIO1"] + 8, wy, "ADC_A → GPIO1", size=11, weight="bold", fill="#8a6500")
     gx, gy = loc(("T-", 29))
-    bb_wire(s, [(pins["GND"], ey1), (gx, gy)], BLK)
+    bb_wire(s, [(pins["GND"], ey1), (gx, gy)], GNDW)
     s.text(pins["GND"] - 8, wy, "GND", size=11, weight="bold", anchor="end")
     hx, hy = loc("43f")
     gx2 = pins["GPIO2"]
-    bb_wire(s, [(gx2, ey1), (gx2, BY + 11.0 * P), (hx, hy)], GRN)
-    s.text(gx2 + 8, wy, "ADC_B → GPIO2", size=11, weight="bold", fill=GRN)
+    bb_wire(s, [(gx2, ey1), (gx2, BY + 11.0 * P), (hx, hy)], CYN)
+    s.text(gx2 + 8, wy, "ADC_B → GPIO2", size=11, weight="bold", fill=ADCB)
 
     # ---- row numbers (halo keeps them readable where a wire passes) ----
     hidden = {n + d for _nm, _p, n, _c in BB_LEDS for d in (0, 1, 2)}   # under LED branch parts
@@ -1005,15 +1092,20 @@ def draw_breadboard(path, leave_empty):
     s.text(lx, BY + RAILY["B+"] * P + 5, "+  VLED_A (tile A)", size=13, weight="bold", fill=RED)
 
     # ---- legend ----
-    ly, lh = 818, 412
+    ly, lh = 818, 462
     s.rect(28, ly, 600, lh, rx=8, fill="#ffffff", stroke="#d0d0d0")
     s.text(44, ly + 28, "Legend", size=16, weight="bold")
-    items = [(RED, "red: VGEN / VLED (motor side +)"), (BLK, "black: GND"),
-             (YEL, "yellow: ADC_A (tile A) → ESP GPIO1"), (GRN, "green: ADC_B (tile B) → ESP GPIO2"),
-             (BLU, "blue: motor A wires (coils A1, A2)"), (PUR, "purple: motor B wires (coils B1, B2)")]
+    items = [(VG, "orange: VGEN / VLED jumpers (motor side +)"), (GNDW, "grey: GND jumpers"),
+             (YEL, "yellow: ADC_A (tile A) → ESP GPIO1"), (CYN, "cyan: ADC_B (tile B) → ESP GPIO2"),
+             (None, "green, black, blue, red: the motor's own wires (red & black = COIL, not power!)"),
+             (EPDC, "pink: e-paper leads, ESP header ↔ e-paper only (off the board)")]
     for i, (col, txt) in enumerate(items):
         y = ly + 54 + i * 22
-        bb_wire(s, [(48, y), (98, y)], col, ends=False)
+        if col:
+            bb_wire(s, [(48, y), (98, y)], col, ends=False)
+        else:
+            for k, (_n, c) in enumerate(MOTOR_WIRES):
+                bb_wire(s, [(48 + k * 13, y), (59 + k * 13, y)], c, ends=False)
         s.text(112, y + 4.5, txt, size=12.5)
     y0 = ly + 54 + len(items) * 22 + 10
     # diode sample
@@ -1032,7 +1124,7 @@ def draw_breadboard(path, leave_empty):
     y2 = y1 + 30
     s.circle(74, y2, 12, fill="#22307a")
     s.path(f"M {fmt(74 - 11.3)} {fmt(y2 - 4.0)} A 12 12 0 0 1 {fmt(74 + 11.3)} {fmt(y2 - 4.0)} Z", fill="#cfd5ee", stroke=None)
-    s.text(112, y2 + 4.5, "cap (optional): stripe = − leg → − rail, other leg → that tile's + rail", size=12.5)
+    s.text(112, y2 + 4.5, "cap 100 µF ≥ 25 V: stripe = − leg → − rail, other leg → that tile's + rail", size=12.5)
     # resistor sample
     y3 = y2 + 30
     s.line(44, y3, 104, y3, stroke="#9a9a9a", width=2.4)
@@ -1040,7 +1132,7 @@ def draw_breadboard(path, leave_empty):
     s.text(112, y3 + 4.5, "resistor (either way round): 10k brn-blk-org, 2k red-blk-red, 220 red-red-brn",
            size=12.5)
     for i, ln in enumerate(("Hole names = row number + letter, e.g. 15c. a–e and f–j are separate;",
-                            "only the red VGEN jumpers (15e ↔ 15f, 39e ↔ 39f) cross the gap.",
+                            "only the orange VGEN jumpers (15e ↔ 15f, 39e ↔ 39f) cross the gap.",
                             "Rail order varies between boards: follow the red (+) / blue (−) lines.",
                             "A break in a rail line mid-board = split rail: jumper across it (all 4).")):
         s.text(44, y3 + 32 + i * 16, ln, size=12, fill="#444")
@@ -1056,8 +1148,9 @@ def draw_breadboard(path, leave_empty):
         rows = [(title, col)]
         for name, a, k in diodes:
             rows.append([(name + " ", B), (f"anode {a} → band {k}", M)])
-        rows.append([("black ", B), (black, M)])
-        rows.append([(coil + " pair ", {"weight": "bold", "fill": col}), (holes, M), " (either way)"])
+        rows.append([("grey ", B), (black, M)])
+        wires = "green+black " if coil.endswith("1") else "blue+red "
+        rows.append([(wires, {"weight": "bold", "fill": col}), (holes, M), " = " + coil])
         return rows
 
     dd = {n: (n, a, k) for n, a, k in BB_DIODES}
@@ -1069,24 +1162,24 @@ def draw_breadboard(path, leave_empty):
                         "27a → top − rail", "coil B1", "31a + 35a")
             + bridge_rows("TILE B · BRIDGE 4 · bottom half", PUR, [dd[f"D{i}"] for i in (15, 16, 17, 18)],
                           "27j → bottom − rail", "coil B2", "31j + 35j"))
-    R = {"weight": "bold", "fill": RED}
+    R = {"weight": "bold", "fill": VG}
     col3 = [
         ("TILE A · VGEN_A · DIVIDER · D9", BLU),
-        [("red ", R), ("15e ↔ 15f", M), " (VGEN_A)"],
+        [("orange ", R), ("15e ↔ 15f", M), " (VGEN_A)"],
         [("R1 10k ", B), ("15d – 19d", M)],
         [("R2 2k ", B), ("19c – 23c", M)],
-        [("black ", B), ("23a → top − rail", M)],
+        [("grey ", B), ("23a → top − rail", M)],
         [("yellow ", {"weight": "bold", "fill": "#9a7000"}), ("19a → ESP GPIO1", M)],
         [("D9 ", B), ("anode 15g → band 19g", M)],
-        [("red ", R), ("19j → bottom + (VLED_A)", M)],
+        [("orange ", R), ("19j → bottom + (VLED_A)", M)],
         ("TILE B · VGEN_B · D19 · DIVIDER", PUR),
-        [("red ", R), ("39e ↔ 39f", M), " (VGEN_B)"],
+        [("orange ", R), ("39e ↔ 39f", M), " (VGEN_B)"],
         [("D19 ", B), ("anode 39d → band 43d", M)],
-        [("red ", R), ("43a → top + (VLED_B)", M)],
+        [("orange ", R), ("43a → top + (VLED_B)", M)],
         [("R3 10k ", B), ("39g – 43g", M)],
         [("R4 2k ", B), ("43h – 47h", M)],
-        [("black ", B), ("47j → bottom − rail", M)],
-        [("green ", {"weight": "bold", "fill": GRN}), ("43f → ESP GPIO2", M)],
+        [("grey ", B), ("47j → bottom − rail", M)],
+        [("cyan ", {"weight": "bold", "fill": ADCB}), ("43f → ESP GPIO2", M)],
     ]
     col4 = [
         ("LEDs · 220 Ω from + rail, LED to − rail", RED),
@@ -1099,10 +1192,10 @@ def draw_breadboard(path, leave_empty):
         [("  LED ", B), "long leg ", ("51b, 57b", M), ","],
         ["  short leg → top − rail 54, 60"],
         ("COMMON · ESP · OPTIONAL", "#444"),
-        [("black ", B), ("top − ↔ bottom − at 61", M)],
+        [("grey ", B), ("top − ↔ bottom − at 61", M)],
         [("ESP GND ", B), ("→ top − rail (row 29)", M)],
-        [("ESP 3V3 ", {"weight": "bold", "fill": RED}), "→ NOTHING (leave free)"],
-        [("caps ", B), "(opt.) row 25: CA bottom +/−, CB top +/−"],
+        [("ESP 3V3 ", {"weight": "bold", "fill": EPDC}), "→ e-paper VCC only"],
+        [("caps 100µF ", B), "row 25: CA bottom +/−, CB top +/−"],
         ("LEAVE EMPTY (under part bodies)", "#444"),
         [(" ".join(leave_empty), M)],
     ]
@@ -1115,6 +1208,17 @@ def draw_breadboard(path, leave_empty):
             else:
                 s.rich(x, y, item, size=12.5)
             y += 21
+    # e-paper block under the bridge columns
+    y = ty + 56 + 14 * 21 + 8
+    s.text(tx + 18, y, "E-PAPER · OFF the board: 8 female-female leads, ESP header ↔ e-paper (never the rails)",
+           size=12.5, weight="bold", fill=EPDC)
+    for i, (epd, alt, esp, col, _r) in enumerate(EPD_WIRES):
+        x = tx + 18 + (i % 2) * 300
+        yy = y + 21 * (1 + i // 2)
+        c = col
+        segs = [(epd + " ", {"weight": "bold", "fill": c})] + ([f"({alt}) "] if alt else [])
+        segs.append(("← ESP " + esp.replace("GND2", "GND (2nd pin)"), M))
+        s.rich(x, yy, segs, size=12.5)
 
     s.save(path)
     return W, H
