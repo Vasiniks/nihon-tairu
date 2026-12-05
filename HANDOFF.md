@@ -1,4 +1,4 @@
-# nihonnotairu: Handoff
+# nihon-tairu (日本タイル): Handoff
 
 Hack the Ridge, Saturday Dec 5, 2026. Theme: **City Sustainability**. Submission deadline: **5:30 PM** (aim to submit by 5:00).
 
@@ -152,7 +152,7 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
 
 ## 12. Decisions made on the day (Dec 5)
 
-- **Repo:** https://github.com/Vasiniks/nihonnotairu (public). Collaborators: Cave5775, waterprisem.
+- **Repo:** https://github.com/Vasiniks/nihon-tairu (public). Project name **nihon-tairu (日本タイル)**; the device/WiFi is still "StepTile". Collaborators: Cave5775, waterprisem.
 - **Power:** ESP32 on USB from a laptop. Breadboard sits **outside** the tile, next to it, so caps can be swapped and judges can see the circuit.
 - **Capacitors:** optional. A few hundred µF at most is fine: the LEDs flash straight from the motor; caps only add afterglow.
 - **Tile (cad/steptile_cad.py, Fusion):** open printed base frame (not a solid tray) to save print time. 4 corner tubes hold springs or foam; the plate's 4 pins slide in them. The plate lands on the tube tops and the bracket top (hard stop), so body weight never goes through the gear teeth. An **M3 screw through the guide wall runs in a slot in the rack** and sets the exact rest height. Tile is about 15 cm square and 7 cm tall (the motor lying on its side sets the height).

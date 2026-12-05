@@ -40,8 +40,8 @@ button{font:inherit}
 @keyframes blink{to{visibility:hidden}}
 
 /* banner */
-.banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--plate);border:1px solid var(--line);border-left:6px solid var(--ink);border-radius:10px;padding:12px 14px 12px 16px;margin:0 0 16px;font-size:15px;line-height:1.45}
-.banner[data-kind=alert]{border-left-color:var(--alert)}
+.banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--plate);border:1.5px solid var(--ink);border-radius:10px;padding:12px 16px;margin:0 0 16px;font-size:15px;line-height:1.45}
+.banner[data-kind=alert]{border-color:var(--alert);background:color-mix(in srgb,var(--alert) 8%,var(--plate))}
 .banner[data-kind=alert] strong{color:var(--alert)}
 .banner p{flex:1 1 280px;max-width:72ch}
 .banner a{color:inherit}

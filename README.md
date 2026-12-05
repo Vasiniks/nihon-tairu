@@ -1,4 +1,6 @@
-# StepTile (nihonnotairu)
+# nihon-tairu (日本タイル)
+
+*"Japan tile". The device itself is called **StepTile** (that's the WiFi name and dashboard title).*
 
 A footstep energy tile for **Hack the Ridge 2026** (theme: City Sustainability), inspired by the energy-harvesting floors Japan has trialled at train station ticket gates.
 
