@@ -28,7 +28,14 @@
 // EVALSHA + every redis.call inside it, so a sync costs 2 commands (read only) or 3 (with writes).
 // No cjson, so it doesn't depend on which Lua libraries the Redis provider ships.
 import crypto from 'node:crypto';
-import { SEED, START_SIM, SPEED_DEFAULT, PALETTE, STREETS, LIVE_TTL_MS, LEAVE_GRACE_MS, RECENT_MAX, autoNameFor, publicState } from './city-core.mjs';
+import { SEED, START_SIM, SPEED_DEFAULT, SPEED_MAX, PALETTE, STREETS, LIVE_TTL_MS, LEAVE_GRACE_MS, RECENT_MAX, autoNameFor, publicState } from './city-core.mjs';
+
+// The Redis key: production (and anything off Vercel) uses the live key; a Vercel preview or
+// development deployment gets its own, so it never writes to the live city.
+export const BASE_KEY = 'nihon-tairu:city:v1';
+export function storeKey(env = process.env.VERCEL_ENV) {
+  return env && env !== 'production' ? `${BASE_KEY}:${env}` : BASE_KEY;
+}
 
 // One store per process from the environment: RedisStore when REDIS_URL (or KV_URL) is set,
 // otherwise a MemoryStore (each process then has its own city).
@@ -36,7 +43,7 @@ let envStore = null;
 export function storeFromEnv() {
   if (!envStore) {
     const url = process.env.REDIS_URL || process.env.KV_URL;
-    envStore = url ? new RedisStore(url) : new MemoryStore();
+    envStore = url ? new RedisStore(url, { key: storeKey() }) : new MemoryStore();
   }
   return envStore;
 }
@@ -121,7 +128,7 @@ export class MemoryStore {
       } else if (op === 'V') {
         let sp = Number(f[1]);
         if (!Number.isFinite(sp)) sp = SPEED_DEFAULT;
-        sp = Math.min(600, Math.max(1, sp));
+        sp = Math.min(SPEED_MAX, Math.max(1, sp));
         C.sim = f14(C.sim + ((now - C.real) / 1000) * C.speed);
         C.real = now; C.speed = f14(sp);
         visible = true;
@@ -289,7 +296,7 @@ for line in string.gmatch(opsText, '[^\n]+') do
   elseif op == 'V' then
     local sp = tonumber(f[2]) or tonumber(SPEED)
     if sp ~= sp then sp = tonumber(SPEED) end
-    if sp < 1 then sp = 1 elseif sp > 600 then sp = 600 end
+    if sp < 1 then sp = 1 elseif sp > ${SPEED_MAX} then sp = ${SPEED_MAX} end
     local sim = tonumber(C.sim) + (now - tonumber(C.real)) / 1000 * tonumber(C.speed)
     C.sim = f14(sim); C.real = nowS; C.speed = f14(sp)
     changed = true; visible = true
@@ -392,10 +399,15 @@ export function parseReply(text) {
   return s;
 }
 
+// node-redis errors that mean the command did not run: Redis error replies, and a client that
+// was closed or offline (with the offline queue off) before sending it.
+const DEFINITE_ERRORS = /^(ErrorReply|SimpleError|BlobError|ClientClosedError|ClientOfflineError)$/;
+
 export class RedisStore {
-  // url: REDIS_URL (redis:// or rediss://). key: the one key all state lives in.
+  // url: REDIS_URL (redis:// or rediss://). key: the one key all state lives in (default: the
+  // live key in production, a per-environment key on Vercel previews; see storeKey).
   // client: optional, anything with sendCommand(string[]) -> Promise (tests use a mock).
-  constructor(url, { key = 'nihon-tairu:city:v1', client = null } = {}) {
+  constructor(url, { key = storeKey(), client = null } = {}) {
     this.url = url;
     this.key = key;
     this._client = client;
@@ -422,18 +434,33 @@ export class RedisStore {
     return this._connecting;
   }
 
+  // A rejected sync says whether the script may have run anyway: e.maybeRan = true when the
+  // command may have reached Redis (connection lost mid-command, unknown errors, a bad reply),
+  // so the caller must not re-send its non-idempotent ops. Errors without it are definite: a
+  // failed connect, a closed or offline client, or a Redis error reply (quota, OOM, script error:
+  // the script's only write is its last statement, so an error means nothing was written).
   async sync({ now, inst, lastSeq, ops }) {
     const c = await this.client();
     const opsText = (ops || []).map((f) => f.join('\t')).join('\n');
     const args = ['1', this.key, String(now), String(inst), String(lastSeq), opsText, String(LIVE_TTL_MS), String(LEAVE_GRACE_MS), String(RECENT_MAX)];
     let out;
     try {
-      out = await c.sendCommand(['EVALSHA', SYNC_SHA, ...args]);
+      try {
+        out = await c.sendCommand(['EVALSHA', SYNC_SHA, ...args]);
+      } catch (e) {
+        if (!/NOSCRIPT/i.test(String(e && e.message))) throw e;
+        out = await c.sendCommand(['EVAL', SYNC_LUA, ...args]);
+      }
     } catch (e) {
-      if (!/NOSCRIPT/i.test(String(e && e.message))) throw e;
-      out = await c.sendCommand(['EVAL', SYNC_LUA, ...args]);
+      if (e && typeof e === 'object' && !DEFINITE_ERRORS.test(e.constructor?.name || '')) e.maybeRan = true;
+      throw e;
     }
-    return parseReply(Buffer.isBuffer(out) ? out.toString('utf8') : out);
+    try {
+      return parseReply(Buffer.isBuffer(out) ? out.toString('utf8') : out);
+    } catch (e) {
+      e.maybeRan = true; // the script ran; only its reply is unreadable
+      throw e;
+    }
   }
 
   async close() {

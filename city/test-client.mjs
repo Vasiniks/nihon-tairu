@@ -24,7 +24,7 @@ function client(n) {
       if (m.t === 'welcome') {
         console.log(`[c${n}] welcome id=${m.id} name="${m.name}" color=${m.color} seed=${m.seed} clock=${JSON.stringify(m.clock)}`);
         ws.send(JSON.stringify({ t: 'pos', x: 10 * n, y: 5 * n }));
-        for (let i = 0; i < 3; i++) ws.send(JSON.stringify({ t: 'step', cell: `c${n}-${i}`, mj: 12.5 }));
+        for (let i = 0; i < 3; i++) ws.send(JSON.stringify({ t: 'step', cell: `${90 + n},${i}`, mj: 12.5 }));
         ws.send(JSON.stringify({ t: 'ping', c: t0 }));
       } else if (m.t === 'pong') {
         console.log(`[c${n}] pong rtt=${Date.now() - m.c} ms server-now=${m.now}`);
@@ -53,9 +53,9 @@ function watcher() {
         watchWelcome = m;
         console.log(`[w] welcome watch=${m.watch} id=${m.id} seed=${m.seed}`);
         ws.send(JSON.stringify({ t: 'pos', x: 1, y: 1 }));
-        ws.send(JSON.stringify({ t: 'step', cell: 'w-0', mj: 12.5 }));
+        ws.send(JSON.stringify({ t: 'step', cell: '99,99', mj: 12.5 }));
       } else if (m.t === 'steps') {
-        if (m.list.some(([cell]) => cell === 'w-0')) watchStepLeaked = true;
+        if (m.list.some(([cell]) => cell === '99,99')) watchStepLeaked = true;
       } else if (m.t === 'state') {
         watchState = m;
       }
