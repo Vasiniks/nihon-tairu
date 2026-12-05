@@ -1,59 +1,35 @@
-# E-paper firmware
+# StepTile firmware
 
-Drives a Waveshare 6" HD e-Paper HAT (IT8951 controller, 1448x1072) from a Freenove ESP32-S3 WROOM (N8R8) over SPI, in 1-bit black/white.
+Board: **Freenove ESP32-S3-WROOM**. Arduino IDE with **esp32 by Espressif Systems** (core 3.x or 4.x).
 
-Hardware facts come from `../epaper-display/EPAPER_HARDWARE_REFERENCE.md`. The IT8951 protocol follows Waveshare's reference driver (`waveshareteam/IT8951-ePaper`, `Raspberry/lib/e-Paper/EPD_IT8951.c`). This replaces GxEPD2's paged drawing with a small direct driver.
+## Upload
+1. Arduino IDE > Boards Manager > install "esp32 by Espressif Systems".
+2. Open `firmware/steptile/steptile.ino`.
+3. Tools > Board > **ESP32S3 Dev Module**. Plug into the board's **COM** (UART) USB-C port, pick that port, Upload.
+   - If you use the other USB-C port (native USB) instead, set Tools > USB CDC On Boot > **Enabled**, or you won't see serial output.
+4. Serial Monitor at **115200**: you should see `HELLO,steptile,2.0.0`, then `tile A on GPIO1, tile B on GPIO2` and the WiFi line.
 
-## How it works
+## Use
+The ESP does not host the dashboard; it only counts steps and serves the data. Open `dashboard/index.html` in Chrome or Edge on the laptop:
+- **USB** (default): plug the tile in and press **Connect USB**. Reads the `STEP,...` lines.
+- **WiFi**: join WiFi **StepTile** (no password) and open `dashboard/index.html?tile=192.168.4.1` (or press **Use WiFi**). The dashboard polls `http://192.168.4.1/api/state` (JSON, CORS enabled). Chrome may ask to allow access to devices on the local network: allow it.
+- Practice without hardware: `dashboard/index.html?demo=1`.
+- Serial commands: `s` fake step, `r` reset, `t 1.0` threshold volts, `l 800` lockout ms, `n 6` LED count, `v` stream live volts, `?` settings. Settings and the count survive reboots.
 
-- The IT8951 holds the whole frame in its own memory. The ESP32 sends only the rectangle that changed, then asks for a refresh of that rectangle with a chosen waveform.
-- `lib/IT8951`: the driver. It handles reset, device info, VCOM, register access, 1bpp image loads (sent as 8bpp with 8 pixels per byte, as Waveshare does) and refreshes.
-- `src/Screen`: a full-screen 1bpp canvas (Adafruit GFX, colour 1 = black) plus a shadow copy of what's on the panel, both in PSRAM. `update()` diffs the two and pushes only the changed row bands, each 32-pixel aligned, using the fast mode (DU by default). Every 20 fast updates it does one full GC16 pass to clear ghosting.
-- `src/SignDemo`: a placeholder pedestrian sign with simulated tile data.
-- `src/main.cpp`: a serial console for bring-up and benchmarks.
+## Tuning on the day
+1. Type `v` and press the tile slowly and fast: note the peak volts. Set the threshold to about a third of a gentle press (`t 0.8`).
+2. Press and release 10 times. If the count goes up by 20, the spring-back is being counted: raise the lockout (`l 1200`). If quick taps are missed, lower it.
+3. Set `n` to the number of LEDs you actually wired, so the energy estimate is right.
 
-In 1bpp mode, areas must be 32-pixel aligned, so the usable width is 1440. The last 8 columns stay white.
+## Changing the dashboard
+Edit `dashboard/index.html` and reload it. No firmware upload needed.
 
-Wiring: see [WIRING.md](WIRING.md).
+## API
+- `GET /api/state`: `{"count","spm","last_peak_v","last_energy_mj","total_energy_mj","live_v","uptime_s","source","tile","threshold_v","tiles":[{"id":"A",...},{"id":"B",...}]}`; the top-level numbers are both tiles together.
+- `GET /api/cluster`: the dashboard's cluster feed, tiles A and B (`dashboard/index.html?cluster=192.168.4.1`).
+- Two tiles: tile A's divider on **GPIO1**, tile B's on **GPIO2** (wiring: `schematic/WIRING.md`). Serial `s` fakes a tile A step, `s 2` a tile B step.
+- `POST /api/reset`, `POST /api/sim` (fake a step): 204.
 
-## Build and flash
+## E-paper display
 
-PlatformIO is installed through the VS Code extension. The CLI is at `~/.platformio/penv/bin/pio`.
-
-```
-cd firmware
-pio run -t upload -e main      # pin map from the old dashboard (SCK 12, MISO 13, MOSI 11, CS 10, RST 9, HRDY 8)
-pio device monitor             # 115200
-```
-
-Other environments:
-
-- `alt_wiring`: the old `screen_cursor.ino` pins (SCK 4, MISO 5, MOSI 6, CS 7, RST 15, HRDY 16).
-- `nopsram`: use this if the board boot-loops on the OPI PSRAM setting.
-
-Upload uses the USB-UART port, not the native USB port.
-
-## First session with the hardware
-
-On boot the firmware resets the IT8951, prints what it found, clears the panel and draws the demo sign. Then:
-
-1. Run `i`. Check that the panel reports `1448 x 1072`, that the LUT string is shown and that VCOM reads `2990`. If you see "No sane answer", work through the checklist it prints. MISO/MOSI swapped was the old project's bug.
-2. Run `p`. You should see a black square at the top left and black text on white. If it's inverted, run `v` then `p` again. The default polarity is derived from Waveshare's code but hasn't been seen on this panel yet.
-3. Run `s`. This sweeps the SPI clock from 4 to 40 MHz with register checks. Pick the highest clock that passes with some margin (`f<MHz>`, `r<MHz>`), then run `p` again to check the image at that write clock.
-4. Run `t`. This times the DU, GC16, GL16 and A2 modes at 4 area sizes and prints `BENCH,...` CSV lines.
-5. Run `o`. This sweeps waveform modes 0-7 on a small block. Note which ones flash, which ones look clean, and which do nothing.
-6. Run `g`, then look at the trail, then run `c`. This shows how much ghosting 20 fast updates leave behind.
-7. Run `+` a few times, or `a` for auto. Only the step count, map and goal areas should refresh.
-8. Optional: `k` (non-blocking refresh), then `t` again; `z`/`u` (sleep and wake).
-
-Paste the whole serial log back. The numbers decide the fast mode, the clean interval and the SPI clocks in `include/config.h`.
-
-## Status
-
-Compiles for all 3 environments. **Nothing has run on hardware yet.** Everything below is unverified:
-
-- ink polarity and byte order on the wire
-- the DU and GL16 mode numbers
-- SPI clocks above 4 MHz
-- the keep-1bpp mode
-- waking from sleep with SYS_RUN
+The pedestrian e-paper screen has its own PlatformIO firmware in this folder (`platformio.ini`, `src/`, `lib/IT8951/`). See [EPAPER.md](EPAPER.md) for the firmware, [WIRING.md](WIRING.md) for wiring and [../docs/epaper-ui-guide.md](../docs/epaper-ui-guide.md) for designing the screen.

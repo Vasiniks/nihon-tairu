@@ -48,7 +48,7 @@ pio device monitor        # 115200 baud
 
 PlatformIO comes with the VS Code extension. If `pio` isn't on your PATH, use `~/.platformio/penv/bin/pio`.
 
-When it boots, the panel clears and shows a sample sign. In the serial monitor, type `i` and press Enter. **If it reports `Panel 1448 x 1072`, the wiring is correct.** Then work through "First session with the hardware" in `firmware/README.md`.
+When it boots, the panel clears and shows a sample sign. In the serial monitor, type `i` and press Enter. **If it reports `Panel 1448 x 1072`, the wiring is correct.** Then work through "First session with the hardware" in `firmware/EPAPER.md`.
 
 ## If it says "No sane answer from the IT8951"
 

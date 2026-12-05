@@ -1,14 +1,18 @@
-"""StepTile, built in Autodesk Fusion from the numbers below.
+"""StepTile hex tile, built in Autodesk Fusion from the numbers below.
 
-Run it as a Fusion script (Utilities > Scripts and Add-Ins) or through Fusion's
-MCP server. It opens a new design (or rebuilds the one it made before) and makes:
+Run it through Fusion's MCP server (python3 cad/fusion_mcp.py run cad/steptile_cad.py)
+or as a Fusion script (Utilities > Scripts and Add-Ins). It opens a new design (or
+rebuilds the one it made before) and makes, per tile:
 
-  Base     open frame: corner tubes (springs/foam go inside), centre pad
-  Bracket  NEMA17 mount + rack guide channel, glued/screwed onto the base pad
-  Rack     vertical rack, slides in the guide; its top glues into the plate
+  Base     hexagon frame + the NEMA17 bracket and rack guide in ONE print:
+           3 tubes (springs/foam go inside), motor plate, guide channel
+  Rack     vertical rack, slides in the guide; its top glues into the plate's socket
   Pinion   12-tooth gear, D-bore, press-fit + superglue on the motor shaft
-  Plate    the top you step on: 4 guide pins, rack socket, LED holes, stiffening rim
+  Plate    the hexagon you step on: 3 guide pins, rack socket, 2 LED holes, rim
   plus stand-ins (motor, the M3 stop screw) for the fit check.
+
+Hexagon: 100 mm across flats, corners pointing along +-x. Two identical tiles are
+the plan (one per motor): print everything twice.
 
 How it moves: stepping pushes the plate down TRAVEL mm until it lands on the
 tube tops and the bracket top (the hard stop, so body weight never goes through
@@ -16,10 +20,10 @@ the gear teeth). The rack turns the pinion and the motor. Springs/foam in the
 tubes push it back up; an M3 screw in the guide, running in a slot in the rack,
 stops the plate at exactly the rest height.
 
-All dimensions are millimetres. z = 0 is the floor, tile centred on x = y = 0,
-motor shaft along +x. Change a number here and run again; don't edit by hand.
-Writes STLs (print orientation), a STEP of the assembly, pictures and
-out/report.txt.
+All dimensions are millimetres. z = 0 is the floor, motor shaft along +x; the
+hexagon is centred on the mechanism at (HX, HY). Change a number and run again;
+don't edit the model by hand. Writes STLs (print orientation), a STEP of the
+assembly, pictures and out/report.txt.
 """
 import math
 import os
@@ -40,36 +44,48 @@ HOLE_PITCH = 31.0                   # M3 tapped holes, square pattern
 SHAFT_D, SHAFT_L = 5.0, 20.0        # D-shaft; flat is 4.5 across
 SCREW_CLEAR, SCREW_TAP, SCREW_HEAD = 3.4, 2.8, 5.6
 
-# ---- gear: module 1.5, 25 deg so 12 teeth mesh with a rack without undercut --------
-MOD = 1.5
+# ---- gear v3: module 1.0 (was 1.5), 25 deg so 12 teeth mesh with a rack without undercut ----
+# Finer teeth, smaller pinion: the same 18 mm press turns the motor 172 deg (v1/v2: 115 deg).
+# Only the pinion and the rack change; the base, guide and plate stay as printed (see V1_* below).
+MOD = 1.0
 TEETH = 12
 PA = math.radians(25)
-PIN_ADD, PIN_DED = 0.85, 1.25       # pinion addendum shortened so the tips aren't knife-edged
-RACK_ADD, RACK_DED = 1.0, 1.1
+PIN_ADD, PIN_DED = 0.80, 1.25       # pinion addendum shortened so the tips aren't knife-edged (0.45 mm tip)
+RACK_ADD, RACK_DED = 0.80, 1.1      # rack addendum 0.8 m keeps its tips >= 0.7 mm wide at m1
 BACKLASH = 0.10                     # each part's teeth are this much thinner than nominal
 CD_EXTRA = 0.15                     # extra centre distance for print tolerance
 GEAR_W, RACK_W = 10.0, 8.0
-RACK_BODY = 7.0                     # rack thickness behind the tooth roots
-BORE_D, BORE_FLAT = 5.2, 2.1        # D-bore; flat this far from the centre
+BORE_D, BORE_FLAT = 5.5, 2.3        # D-bore; flat this far from the centre (v2: looser, v1 5.2/2.1 was too tight in PLA)
+PINION_LOOSE = 0.15                 # v2: pinion teeth only, this much thinner again (more backlash; rack unchanged)
 
 # ---- motion ------------------------------------------------------------------------
 TRAVEL = 18.0
 SOCKET_DEPTH = 6.0                  # rack top glues this deep into the plate
 
 # ---- layout ------------------------------------------------------------------------
-TILE = 150.0
-FRAME_T, RING_W = 2.0, 12.0
+HEX_IN = 50.0                       # hexagon inradius: 100 mm across flats, corners along +-x
+FRAME_T, RING_W = 2.0, 8.0
 FOOT_T, BRK_T = 3.0, 4.0
-PLATE_T, RIM_T, RIM_H = 3.0, 1.6, 10.0
-POST_AT = 65.0                      # corner tube / pin centres at (+-POST_AT, +-POST_AT)
-TUBE_OD, TUBE_ID = 14.0, 10.8
-PIN_D, PIN_LEN = 10.0, 38.0
+PLATE_T, RIM_T, RIM_H = 3.0, 1.6, 8.0
+TUBE_RHO = 44.0                     # tube / pin centres, towards the corners at 0, 120, 240 deg
+TUBE_DEG = (0, 120, 240)            # the other three corners would sit behind the motor's cable
+TUBE_OD, TUBE_ID = 14.0, 7.2          # bore fits the 6 mm OD springs with ~0.5 mm a side as printed
+PIN_D, PIN_LEN = 6.2, 38.0            # plate pins: ~0.35 mm a side in the bore as printed, so they slide, not stick
 FIT = 0.3                           # rack-in-guide clearance a side
 GUIDE_WALL = 3.0
 AX_Y = -13.0                        # motor axis y: puts the rack near the tile centre
 LED_D = 5.2
-LEDS = [(32, 63), (-32, 63), (32, -63), (-32, -63), (63, 32), (63, -32), (-63, 32), (-63, -32)]
+LED_AT = [(0, 40), (0, -40)]        # relative to the hexagon centre: nothing below them but floor
 Z_PIN = 33.0                        # height of the M3 stop screw through the guide
+
+# ---- the m1.5 rack the base, guide and plate were printed for (v1/v2) ------------------
+# These fix the guide's back wall, the stop-screw hole, the foot pocket and the plate's socket,
+# so a v3 rack + pinion drop into the printed base and plate.
+V1_CD = 1.5 * 12 / 2 + 0.15         # m1.5 pitch radius + CD_EXTRA
+V1_RA = 1.5 * 12 / 2 + 0.85 * 1.5
+V1_Y_TIP = AX_Y + V1_CD - 1.0 * 1.5
+V1_Y_ROOT = AX_Y + V1_CD + 1.1 * 1.5
+V1_Y_BACK = V1_Y_ROOT + 7.0
 
 # ---- derived -----------------------------------------------------------------------
 R = MOD * TEETH / 2
@@ -79,6 +95,7 @@ RF = R - PIN_DED * MOD
 CD = R + CD_EXTRA
 P = math.pi * MOD
 S = P / 2 - BACKLASH
+S_PIN = S - PINION_LOOSE
 assert RACK_ADD * MOD <= R * math.sin(PA) ** 2 + CD_EXTRA, "rack tips would interfere with the pinion flanks"
 
 X_BF = -(GEAR_W / 2 + 2.5)          # bracket front face (pinion sits 2.5 mm in front of it)
@@ -92,21 +109,26 @@ Z_UNDER = Z_STOP + TRAVEL           # plate underside at rest
 Y_PITCH = AX_Y + CD
 Y_TIP = Y_PITCH - RACK_ADD * MOD
 Y_ROOT = Y_PITCH + RACK_DED * MOD
-Y_BACK = Y_ROOT + RACK_BODY
+Y_BACK = V1_Y_BACK                  # rack back face unchanged: it slides on the printed guide's back wall
+Y_LOW = max(Y_ROOT, V1_Y_TIP)       # rack front below its first tooth: clears the foot pocket like v1
+assert Y_ROOT <= V1_Y_ROOT, "rack's toothed part must reach at least as far forward as the v1 roots"
 HALF_ROOT = S / 2 + RACK_DED * MOD * math.tan(PA)
 HALF_TIP = S / 2 - RACK_ADD * MOD * math.tan(PA)
 assert HALF_TIP > 0.35, "rack tooth tips too thin to print"
 assert P - 2 * HALF_ROOT > 0.3, "no root land between rack teeth"
 
 K_TOP = math.ceil((TRAVEL + P) / P)                 # teeth above the rest contact point
-U_BOT = Z_AX - P - HALF_ROOT - 0.5                  # rack bottom at rest (one spare tooth below)
+U_BOT = Z_AX - P - HALF_ROOT - 0.5                  # rack bottom at rest (same reach below as v1's spare tooth)
 U_TEETH_TOP = Z_AX + K_TOP * P + HALF_ROOT
+U_NECK = U_TEETH_TOP + 1.5                          # above this the rack narrows to v1's section (plate socket)
+assert Z_AX - HALF_ROOT - TRAVEL > FRAME_T + FOOT_T + 1, "lowest tooth would dip into the foot at full press"
+assert U_NECK + 2 < Z_STOP + TRAVEL - SOCKET_DEPTH, "rack's wide part runs into the plate socket"
 RACK_X0, RACK_X1 = -RACK_W / 2, RACK_W / 2
 GX0, GX1 = RACK_X0 - FIT, RACK_X1 + FIT             # guide side walls' inner faces
-GY_BACK = Y_BACK + 0.25                             # guide back wall inner face
-GY_FRONT = AX_Y + RA + 0.8                          # side walls start here, clear of the pinion tips
+GY_BACK = V1_Y_BACK + 0.25                          # guide back wall inner face
+GY_FRONT = AX_Y + V1_RA + 0.8                       # side walls start here, clear of the (v1, bigger) pinion tips
 GUIDE_TOP = Z_UNDER - SOCKET_DEPTH - TRAVEL - 1.5   # the plate's rack socket clears it at full press
-Y_SLOT = (Y_ROOT + Y_BACK) / 2
+Y_SLOT = (V1_Y_ROOT + V1_Y_BACK) / 2                # matches the printed stop-screw hole
 SLOT_W = 3.4
 PIN_R = SCREW_TAP / 2
 SLOT_Z0 = Z_PIN - PIN_R - 0.1                       # at rest the screw holds the rack's slot end
@@ -118,10 +140,40 @@ assert Z_FOOT + 3 < Z_PIN < GUIDE_TOP - 3, "stop screw not in the guide"
 assert U_TEETH_TOP < Z_UNDER - SOCKET_DEPTH, "rack teeth run into the socket"
 assert GUIDE_TOP > U_BOT + 10, "guide too short to hold the rack at rest"
 
-FOOT = (X_MOTOR - MOTOR_L - 2, GX1 + GUIDE_WALL + 0.7, AX_Y - 29, AX_Y + 29)   # x0, x1, y0, y1
-FOOT_HOLES = [(X_MOTOR - MOTOR_L + 4, AX_Y - 25.5), (X_MOTOR - MOTOR_L + 4, AX_Y + 25.5),
-              (3.0, AX_Y - 25.5), (3.0, AX_Y + 25.5)]
-POCKET = (RACK_X0 - 0.6, RACK_X1 + 0.6, Y_TIP - 0.6, Y_BACK + 0.6)              # rack passes through foot + pad
+FOOT = (X_MOTOR - MOTOR_L - 2, GX1 + GUIDE_WALL + 0.7, AX_Y - 23, AX_Y + 23)   # x0, x1, y0, y1: the mechanism's footprint
+HX, HY = (FOOT[0] + FOOT[1]) / 2, (FOOT[2] + FOOT[3]) / 2                     # hexagon centre
+HEX_RC = HEX_IN / math.cos(math.radians(30))                                  # corner radius
+TUBES = [(HX + TUBE_RHO * math.cos(math.radians(a)), HY + TUBE_RHO * math.sin(math.radians(a))) for a in TUBE_DEG]
+LEDS = [(HX + x, HY + y) for x, y in LED_AT]
+
+
+def hex_pts(r_in):
+    rc = r_in / math.cos(math.radians(30))
+    return [(HX + rc * math.cos(math.radians(60 * k)), HY + rc * math.sin(math.radians(60 * k))) for k in range(6)]
+
+
+def hex_reach(x, y):
+    """How far (x, y) is from the centre towards the nearest hexagon side (inradius units)."""
+    return max((x - HX) * math.cos(math.radians(a)) + (y - HY) * math.sin(math.radians(a)) for a in range(30, 360, 60))
+
+
+def rect_dist(x, y, r):
+    x0, x1, y0, y1 = r
+    return math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1))
+
+
+INNER = HEX_IN - RIM_T                                      # the plate's rim inner faces
+for cx in FOOT[:2]:
+    for cy in FOOT[2:]:
+        assert hex_reach(cx, cy) < INNER - 5, "mechanism too close to the hexagon's edge"
+for tx, ty in TUBES:
+    assert hex_reach(tx, ty) + TUBE_OD / 2 < INNER - 1, "a tube hits the plate's rim"
+    assert rect_dist(tx, ty, FOOT) > TUBE_OD / 2 + 1, "a tube hits the mechanism"
+for lx, ly in LEDS:
+    assert rect_dist(lx, ly, FOOT) > LED_D / 2 + 3, "LED legs would land on the mechanism"
+    assert all(math.hypot(lx - tx, ly - ty) > PIN_D / 2 + LED_D / 2 + 3 for tx, ty in TUBES), "LED hole hits a pin"
+    assert hex_reach(lx, ly) + LED_D / 2 < INNER - 1, "LED hole hits the rim"
+POCKET = (RACK_X0 - 0.6, RACK_X1 + 0.6, V1_Y_TIP - 0.6, V1_Y_BACK + 0.6)              # rack passes through foot + pad
 # motor screws (y, z). The 4th (rack side, top) is left out: its head would meet the
 # plate's rack socket at full press. The rack-side bottom one is reached through access
 # holes in both guide walls, before the rack goes in.
@@ -215,7 +267,7 @@ def prism(points, height):
 
 def gear_outline():
     inv = lambda a: math.tan(a) - a
-    psi = S / (2 * R)
+    psi = S_PIN / (2 * R)
 
     def half(rho):                      # half the tooth's angular width at radius rho
         if rho <= RB:
@@ -263,11 +315,13 @@ def pinion_to_world(turn=0.0):
 def rack_local():
     """Rack lying on its side: local x = world z (at rest), local y = world y, local z = thickness.
     This is also how it prints: tooth profile flat on the bed."""
-    pts = [(U_BOT, Y_BACK), (U_BOT, Y_ROOT)]
-    for k in range(-1, K_TOP + 1):
+    # v3: no spare tooth below the rest contact (it would dip into the foot at full press);
+    # above the teeth the rack necks back to v1's section so it still fits the plate socket
+    pts = [(U_BOT, Y_BACK), (U_BOT, Y_LOW), (Z_AX - P / 2, Y_LOW), (Z_AX - P / 2, Y_ROOT)]
+    for k in range(0, K_TOP + 1):
         c = Z_AX + k * P
         pts += [(c - HALF_ROOT, Y_ROOT), (c - HALF_TIP, Y_TIP), (c + HALF_TIP, Y_TIP), (c + HALF_ROOT, Y_ROOT)]
-    pts += [(Z_UNDER, Y_ROOT), (Z_UNDER, Y_BACK)]
+    pts += [(U_NECK, Y_ROOT), (U_NECK, V1_Y_ROOT), (Z_UNDER, V1_Y_ROOT), (Z_UNDER, Y_BACK)]
     r = prism(pts, RACK_W)
     return cut(r, box(SLOT_Z0, Y_SLOT - SLOT_W / 2, -1, SLOT_Z1, Y_SLOT + SLOT_W / 2, RACK_W + 1))
 
@@ -278,7 +332,7 @@ def rack_to_world():
 
 def bracket():
     fx0, fx1, fy0, fy1 = FOOT
-    b = box(fx0, fy0, FRAME_T, fx1, fy1, Z_FOOT)
+    b = box(fx0, fy0, 0, fx1, fy1, Z_FOOT)                                      # foot, merged into the base
     join(b, box(X_MOTOR, AX_Y - 23, FRAME_T, X_BF, AX_Y + 23, Z_STOP))           # motor plate
     join(b, box(X_BF - 0.5, AX_Y - 23, Z_FOOT, X_BF + 11.5, AX_Y - 20, Z_FOOT + 15))  # buttress
     # rack guide: two side walls and a back wall, open towards the pinion
@@ -298,55 +352,41 @@ def bracket():
     y, z = ACCESS                       # screwdriver + screw head pass through both guide walls
     cut(b, rod((X_BF - 0.01, y, z), (GX1 + GUIDE_WALL + 1, y, z), SCREW_HEAD / 2 + 0.4))
     cut(b, rod((GX1 - 0.5, Y_SLOT, Z_PIN), (GX1 + GUIDE_WALL + 1, Y_SLOT, Z_PIN), SCREW_TAP / 2))   # stop screw
-    for x, y in FOOT_HOLES:
-        cut(b, rod((x, y, FRAME_T - 1), (x, y, Z_FOOT + 1), SCREW_CLEAR / 2))
     px0, px1, py0, py1 = POCKET
-    cut(b, box(px0, py0, FRAME_T - 1, px1, py1, Z_FOOT + 0.01))
+    cut(b, box(px0, py0, -1, px1, py1, Z_FOOT + 0.01))                         # the rack passes through
     return b
 
 
 def base():
-    h = TILE / 2
-    b = box(-h, -h, 0, h, h, FRAME_T)
-    cut(b, box(-h + RING_W, -h + RING_W, -1, h - RING_W, h - RING_W, FRAME_T + 1))
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            join(b, box(sx * (POST_AT - 10), sy * (POST_AT - 10), 0, sx * h, sy * h, FRAME_T))
-    fx0, fx1, fy0, fy1 = FOOT
-    join(b, box(fx0 - 3, fy0 - 3, 0, fx1 + 3, fy1 + 3, FRAME_T))
-    cx, cy = (fx0 + fx1) / 2, (fy0 + fy1) / 2
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            tx, ty = sx * POST_AT, sy * POST_AT
-            dx, dy = tx - cx, ty - cy
-            L = math.hypot(dx, dy)
-            join(b, tm.createBox(adsk.core.OrientedBoundingBox3D.create(
-                pt((cx + tx) / 2, (cy + ty) / 2, FRAME_T / 2), vec(dx / L, dy / L, 0), vec(-dy / L, dx / L, 0),
-                L * MM, 10 * MM, FRAME_T * MM)))
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            x, y = sx * POST_AT, sy * POST_AT
-            join(b, rod((x, y, 0), (x, y, Z_STOP), TUBE_OD / 2))
-            cut(b, rod((x, y, FRAME_T), (x, y, Z_STOP + 1), TUBE_ID / 2))
-    for x, y in FOOT_HOLES:
-        cut(b, rod((x, y, -1), (x, y, FRAME_T + 1), SCREW_CLEAR / 2))
+    """Hexagon ring + bars + tubes + the bracket/guide, one print."""
+    b = prism(hex_pts(HEX_IN), FRAME_T)
+    cut(b, moved(prism(hex_pts(HEX_IN - RING_W), FRAME_T + 2), translation(0, 0, -1)))
+    for tx, ty in TUBES:
+        dx, dy = tx - HX, ty - HY
+        L = math.hypot(dx, dy)
+        join(b, tm.createBox(adsk.core.OrientedBoundingBox3D.create(
+            pt((HX + tx) / 2, (HY + ty) / 2, FRAME_T / 2), vec(dx / L, dy / L, 0), vec(-dy / L, dx / L, 0),
+            L * MM, 8 * MM, FRAME_T * MM)))
+    for tx, ty in TUBES:
+        join(b, rod((tx, ty, 0), (tx, ty, Z_STOP), TUBE_OD / 2))
+    join(b, bracket())
+    for tx, ty in TUBES:
+        cut(b, rod((tx, ty, FRAME_T), (tx, ty, Z_STOP + 1), TUBE_ID / 2))
     px0, px1, py0, py1 = POCKET
-    cut(b, box(px0, py0, -1, px1, py1, FRAME_T + 1))
+    cut(b, box(px0, py0, -1, px1, py1, Z_FOOT + 0.01))
     return b
 
 
 def plate():
-    h = TILE / 2
-    p = box(-h, -h, Z_UNDER, h, h, Z_UNDER + PLATE_T)
-    rim = box(-h, -h, Z_UNDER - RIM_H, h, h, Z_UNDER + 0.01)
-    cut(rim, box(-h + RIM_T, -h + RIM_T, Z_UNDER - RIM_H - 1, h - RIM_T, h - RIM_T, Z_UNDER + 1))
+    p = moved(prism(hex_pts(HEX_IN), PLATE_T), translation(0, 0, Z_UNDER))
+    rim = moved(prism(hex_pts(HEX_IN), RIM_H + 0.01), translation(0, 0, Z_UNDER - RIM_H))
+    cut(rim, moved(prism(hex_pts(HEX_IN - RIM_T), RIM_H + 2), translation(0, 0, Z_UNDER - RIM_H - 1)))
     join(p, rim)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            join(p, rod((sx * POST_AT, sy * POST_AT, Z_UNDER - PIN_LEN), (sx * POST_AT, sy * POST_AT, Z_UNDER + 0.01), PIN_D / 2))
+    for tx, ty in TUBES:
+        join(p, rod((tx, ty, Z_UNDER - PIN_LEN), (tx, ty, Z_UNDER + 0.01), PIN_D / 2))
     g, w = 0.15, 2.4
-    join(p, box(RACK_X0 - g - w, Y_ROOT - g - w, Z_UNDER - SOCKET_DEPTH, RACK_X1 + g + w, Y_BACK + g + w, Z_UNDER + 0.01))
-    cut(p, box(RACK_X0 - g, Y_ROOT - g, Z_UNDER - SOCKET_DEPTH - 1, RACK_X1 + g, Y_BACK + g, Z_UNDER))
+    join(p, box(RACK_X0 - g - w, V1_Y_ROOT - g - w, Z_UNDER - SOCKET_DEPTH, RACK_X1 + g + w, V1_Y_BACK + g + w, Z_UNDER + 0.01))
+    cut(p, box(RACK_X0 - g, V1_Y_ROOT - g, Z_UNDER - SOCKET_DEPTH - 1, RACK_X1 + g, V1_Y_BACK + g, Z_UNDER))
     for x, y in LEDS:
         cut(p, rod((x, y, Z_UNDER - 1), (x, y, Z_UNDER + PLATE_T + 1), LED_D / 2))
     return p
@@ -425,7 +465,6 @@ def run(_context):
     rack_l = rack_local()
     parts = {
         "Base": base(),
-        "Bracket": bracket(),
         "Rack": moved(rack_l, rack_to_world()),
         "Pinion": moved(pin_l, pinion_to_world()),
         "Plate": plate(),
@@ -433,7 +472,7 @@ def run(_context):
     stand_ins = {"Motor (stand-in)": motor(), "M3 stop screw (stand-in)": stop_screw()}
     scratch_occ.deleteMe()
 
-    looks = {"Base": (70, 74, 82), "Bracket": (40, 110, 200), "Rack": (235, 140, 30),
+    looks = {"Base": (40, 110, 200), "Rack": (235, 140, 30),
              "Pinion": (235, 140, 30), "Plate": (215, 218, 222),
              "Motor (stand-in)": (30, 30, 34), "M3 stop screw (stand-in)": (200, 200, 205)}
     made, occs = {}, {}
@@ -445,12 +484,14 @@ def run(_context):
         made[name], occs[name] = b, occ
 
     say("StepTile CAD report")
+    say("hexagon: %.0f mm across flats, %.1f across corners; centre at (%.2f, %.2f); tubes at %s"
+        % (2 * HEX_IN, 2 * HEX_RC, HX, HY, ", ".join("(%.1f, %.1f)" % t for t in TUBES)))
     say("heights: motor axis z %.2f, motor top %.2f, hard stop z %.1f, plate underside at rest %.1f, tile top %.1f"
         % (Z_AX, MOTOR_TOP, Z_STOP, Z_UNDER, Z_UNDER + PLATE_T))
     say("gear: m%.2g z%d PA%.0f  pitch d %.1f  tip d %.2f  root d %.2f  centre distance %.2f  rotation per press %.0f deg"
         % (MOD, TEETH, math.degrees(PA), 2 * R, 2 * RA, 2 * RF, CD, math.degrees(TRAVEL / R)))
     say("rack: %d teeth, %.1f mm long, rest bottom z %.2f (full press %.2f), slot z %.1f-%.1f, stop screw z %.1f"
-        % (K_TOP + 2, Z_UNDER - U_BOT, U_BOT, U_BOT - TRAVEL, SLOT_Z0, SLOT_Z1, Z_PIN))
+        % (K_TOP + 1, Z_UNDER - U_BOT, U_BOT, U_BOT - TRAVEL, SLOT_Z0, SLOT_Z1, Z_PIN))
 
     # ---- fit checks -------------------------------------------------------------
     def clashes(bodies, label):
@@ -481,7 +522,7 @@ def run(_context):
     b = tmp.component.bRepBodies.add(moved(pin_l, pinion_to_world(-TRAVEL / R)))
     b.name = "Pinion turned"
     pressed.append(b)
-    still = [made[n] for n in ("Base", "Bracket", "Motor (stand-in)", "M3 stop screw (stand-in)")]
+    still = [made[n] for n in ("Base", "Motor (stand-in)", "M3 stop screw (stand-in)")]
     clashes(still + pressed, "full press")
     tmp.deleteMe()
 
@@ -492,7 +533,7 @@ def run(_context):
         worst = max(worst, v)
     say("rack/pinion mesh over one pitch: worst overlap %.4f mm3 (0 = runs free)" % worst)
 
-    for name in ("Base", "Bracket", "Rack", "Pinion", "Plate"):
+    for name in ("Base", "Rack", "Pinion", "Plate"):
         say("%-8s %6.1f cm3 solid volume" % (name, made[name].volume))
 
     # ---- files --------------------------------------------------------------------
@@ -504,7 +545,6 @@ def run(_context):
     over.setToRotation(math.pi, vec(1, 0, 0), pt(0, 0, Z_UNDER))
     poses = {
         "base": tm.copy(parts["Base"]),
-        "bracket": moved(parts["Bracket"], translation(0, 0, -FRAME_T)),
         "rack": tm.copy(rack_l),
         "pinion": tm.copy(pin_l),
         "plate": moved(moved(parts["Plate"], over), translation(0, 0, -(Z_UNDER - PLATE_T))),
@@ -523,11 +563,25 @@ def run(_context):
             (bb.maxPoint.y - bb.minPoint.y) / MM, (bb.maxPoint.z - bb.minPoint.z) / MM))
     tmp.deleteMe()
 
+    # assembled pose at rest, world mm, for animation: plate + rack move -z by TRAVEL;
+    # the pinion turns about +x through (y=AX_Y, z=Z_AX) by -TRAVEL/R rad (right-hand rule)
+    anim = os.path.join(OUT, "anim")
+    os.makedirs(anim, exist_ok=True)
+    for name, fname in (("Base", "base"), ("Plate", "plate"), ("Rack", "rack"), ("Pinion", "pinion"),
+                        ("Motor (stand-in)", "motor"), ("M3 stop screw (stand-in)", "screw")):
+        opt = ex.createSTLExportOptions(made[name], os.path.join(anim, fname + ".stl"))
+        opt.meshRefinement = adsk.fusion.MeshRefinementSettings.MeshRefinementHigh
+        ex.execute(opt)
+    say("anim: STLs in out/anim at rest, world mm. Plate + rack translate (0, 0, -%.1f) at full press. "
+        "Pinion axis through (0, %.2f, %.2f) along +x (pinion spans x %.1f..%.1f); full-press turn %.4f rad (%.1f deg) "
+        "about +x, right-hand rule (a tooth at +y moves down). Base, motor, screw stay still."
+        % (TRAVEL, AX_Y, Z_AX, -GEAR_W / 2, GEAR_W / 2, -TRAVEL / R, -math.degrees(TRAVEL / R)))
+
     # ---- pictures -----------------------------------------------------------------
     vp = app.activeViewport
     vp.visualStyle = adsk.core.VisualStyles.ShadedWithVisibleEdgesOnlyVisualStyle
 
-    def shot(name, eye, target=(0, 0, 35)):
+    def shot(name, eye, target=(HX, HY, 35)):
         cam = vp.camera
         cam.isSmoothTransition = False
         cam.target = pt(*target)
@@ -540,14 +594,14 @@ def run(_context):
         adsk.doEvents()
         vp.saveAsImageFile(os.path.join(OUT, name), 1600, 1200)
 
-    shot("view-tile.png", (160, -220, 150))
+    shot("view-tile.png", (130, -180, 120))
     occs["Plate"].isLightBulbOn = False
-    shot("view-mechanism.png", (140, -160, 120), (-10, -10, 30))
+    shot("view-mechanism.png", (120, -140, 100), (HX, HY, 30))
     occs["Base"].isLightBulbOn = False
     shot("view-mesh-side.png", (250, 0, 0), (0, AX_Y + 5, Z_AX + 5))
     occs["Base"].isLightBulbOn = True
     occs["Plate"].isLightBulbOn = True
-    shot("view-tile.png", (160, -220, 150))
+    shot("view-tile.png", (130, -180, 120))
 
     with open(os.path.join(OUT, "report.txt"), "w") as f:
         f.write("\n".join(report) + "\n")

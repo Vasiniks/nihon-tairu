@@ -1,4 +1,4 @@
-# nihonnotairu: Handoff
+# nihon-tairu (日本タイル): Handoff
 
 Hack the Ridge, Saturday Dec 5, 2026. Theme: **City Sustainability**. Submission deadline: **5:30 PM** (aim to submit by 5:00).
 
@@ -8,7 +8,7 @@ This file is the single source of truth for the team (and for any Claude account
 
 ## 1. The project in one line
 
-A **footstep energy tile**, inspired by the energy-harvesting floors Japan has trialled at train station ticket gates. Each step spins a NEMA17 stepper motor used as a generator, which flashes LEDs in the tile, and an ESP32-S3 counts every step and serves a live dashboard over its own WiFi.
+A **footstep energy tile**, inspired by the energy-harvesting floors Japan has trialled at train station ticket gates. Each step spins a NEMA17 stepper motor used as a generator, which flashes LEDs in the tile, and an ESP32-S3 counts every step and sends the data to a live dashboard on the laptop.
 
 ## 2. Pitch / problem framing
 
@@ -20,7 +20,7 @@ A **footstep energy tile**, inspired by the energy-harvesting floors Japan has t
   - pedestrian counts are useful for planning walking and transit infrastructure
   - self-powered sensors and lights avoid trenching power to every device
 - **Be upfront about the energy:** say the per-step number yourselves. Judges trust a team that names its own limits.
-- **Scaling story:** more tiles mean more steps. The dashboard shows steps today, energy collected, and a projection for a busy location (e.g. a station entrance), with a footfall number you can type in.
+- **Scaling story:** more tiles mean more steps. The dashboard's cluster view shows a whole street of tiles lighting up as people cross, with totals for the street; a citywide view follows once the city simulator exists.
 
 ## 3. Decisions already made
 
@@ -31,8 +31,8 @@ A **footstep energy tile**, inspired by the energy-harvesting floors Japan has t
   - Don't use the kit DC motors (small hobby motors, too weak).
   - Don't use the 28BYJ-48 (only one, and it's weaker).
 - **Controller: Freenove ESP32-S3-WROOM.**
-  - It hosts its own WiFi network (e.g. "StepTile"). Judges join and open `192.168.4.1`. This avoids the school WiFi.
-  - Backup: USB serial to a laptop, with a Chrome page using Web Serial (same dashboard, over the cable).
+  - It hosts its own WiFi network ("StepTile") with a JSON API at `192.168.4.1/api/state`; the laptop dashboard reads it with `?tile=192.168.4.1`. This avoids the school WiFi. The ESP does not host the dashboard page.
+  - USB serial to the laptop is the default data path (the dashboard uses Web Serial in Chrome/Edge).
   - Spare: a Raspberry Pi Pico (2 available, one from `breaker`), no WiFi, USB-only fallback.
 - **The motor is the sensor.** Each step makes a voltage spike, so no separate step sensor is needed.
 - **Capacitors:** currently only 10 µF (25 V / 50 V) on hand. Stack them in parallel (capacitance adds), and swap in bigger ones later if you get them.
@@ -54,7 +54,7 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
 - **Voltage divider (10k over 2k):** reduces the voltage 6×, so a 12 V spike reaches the ESP as 2 V. Safe up to about 18 V.
   - **Never** connect the motor straight to the ESP or the Pico. Their pins only take up to 3.3 V.
 - **ESP32-S3 pins:**
-  - Use **GPIO1** (or GPIO2) for the analog read.
+  - **Two tiles (firmware 2.0.0):** tile A's divider on **GPIO1**, tile B's on **GPIO2**, each with its own bridges, isolation diode and LEDs. See `schematic/WIRING.md`.
   - **Avoid GPIO11–20** for analog. Those are on ADC2, which stops working while WiFi is on.
   - Many other pins on the Freenove board go to the camera connector.
 - **Capacitor bank:**
@@ -63,9 +63,10 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
   - Discharge through a 220 Ω resistor before swapping.
 - **Pico fallback:** the same circuit, with the divider going to **GP26** (ADC0).
 
-## 5. Mechanism (to design and print)
+## 5. Mechanism (as printed)
 
-- **Tile:** about 15 cm square top plate. It drops about **15–20 mm** when stepped on.
+- **Tile:** a **hexagon, about 6 cm per side**: 100 mm across the flats, 115.5 mm corner to corner (57.7 mm sides in `cad/steptile_cad.py`), 70 mm tall. This is the size we want; the first tile is printed. The plate drops **18 mm** when pressed.
+  - It's smaller than a foot. For the demo, press it with a hand or a careful heel, not a full step with body weight on one edge.
 - **Rack and pinion:**
   - A vertical rack hangs from the underside of the top plate.
   - It meshes with a small pinion on the NEMA17's 5 mm D-shaft.
@@ -73,36 +74,35 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
 - **Motor mount:**
   - NEMA17 holes are 31 mm square, M3 screws.
   - The centre boss is 22 mm, so cut a hole of about 23 mm.
-  - Mount the motor horizontally on a vertical bracket on the base plate.
-- **Rack guide:** a wall or channel behind the rack so it can't flex away from the pinion under load. This is the most important mechanical detail.
-- **Return springs** at the 4 corners: click-pen springs or foam blocks. Rubber bands from plate to base can hold it down against the springs.
-- **Leave margin:** make the rack teeth span about 10 mm more than the travel at each end, in case the resting height varies.
-- **Printing (one printer):**
-  - Order: rack + pinion + motor mount first, base second, top plate last.
-  - Use cardboard or plywood for the top plate if time is short (saves about 1 hour).
-  - Use draft settings (about 0.28 mm layers, 10–15% infill).
+  - The motor lies horizontally on a vertical bracket that is printed as one piece with the base.
+- **Rack guide:** a channel in the base behind the rack so it can't flex away from the pinion under load. This is the most important mechanical detail.
+- **Return springs:** 3 tubes in the base, at alternate corners of the hexagon (the other three would sit behind the motor cable). Each holds a 6 mm spring (or foam); the plate's 3 pins slide in them. See section 13 for cutting the springs.
+- **Rest height:** an M3 screw through the guide wall runs in a slot in the rack and stops the plate at exactly the rest height.
+- **Printing:** see section 13 (one printer, 0.28 mm draft, 15% infill). Use cardboard for a second tile's plate if time is short.
 
-## 6. Dashboard (on the ESP32-S3)
+## 6. Dashboard (on the laptop; the ESP32-S3 only sends data)
 
 - **Shows:**
   - a big live step count
   - a tile graphic that flashes on every step
   - steps per minute
   - the peak voltage of the last step
-  - an energy estimate
-  - a "projection" box where you type a daily footfall and it scales up the energy and count
-- **Serial output format** (for the USB fallback): one line per step, e.g. `STEP,<count>,<peak_volts>`.
+  - energy for the last step and in total
+  - a cluster view (many tiles as a honeycomb) and a city view waiting for the simulator
+  - what was built and why: `docs/dashboard-context.md`
+- **Serial output format** (for the USB fallback): `HELLO,steptile,<version>` at boot, then one line per step: `STEP,<count>,<peak_volts>,<energy_mJ>,<tile A|B>` (count = both tiles together).
 - **Step detection:**
   - Read GPIO1 fast. Convert to real volts (× 6 for the divider).
-  - A step is detected when the voltage crosses a threshold (~1 V real).
-  - Then wait about 300 ms before counting another, so one press isn't counted twice.
+  - A step is detected when the voltage crosses a threshold (firmware default 0.5 V real; set with `t <volts>` after measuring).
+  - Then ignore new triggers for about **800 ms** (the "lockout"). The plate springing back up makes a second spike; this stops it being counted as a second step. Tune with the serial command `l <ms>` (see `firmware/README.md`).
 
 ## 7. Feasibility (honest numbers)
 
-- A 70 kg person dropping 15–20 mm puts in about 10 J at most.
-- After motor and diode losses, expect roughly **0.1–1 J captured per step**:
-  - enough for a clear LED flash and a clean spike on the dashboard
+- A 70 kg person dropping 18 mm puts in about 12 J at most.
+- We capture well under 1% of it: about **3 mJ (gentle press), 30 mJ (walking), 70 mJ (stomp)** per step. Full working in `docs/energy-budget.md`. **Quote these numbers in the pitch, and replace them with measured ones once the tile works.**
+  - a walking step or stomp flashes the LEDs and makes a clean spike on the dashboard; a gentle press may not light the LEDs
   - not enough to run the ESP, which stays on USB power
+  - the honest headline: about 80 steps a day would power a low-power pedestrian counter, so *the step pays for the sensor that counts the step*
 - **Biggest risk: the mechanism.**
   - the rack staying meshed
   - the plate returning evenly
@@ -150,14 +150,59 @@ NEMA17 coil B ──► bridge rectifier B ─┘                               
 - Pavegen criticism, and the company going into administration (Sept 30, 2026): https://en.wikipedia.org/wiki/Pavegen
 - MacKay's critique of car energy plates (for why we do footsteps, not cars): https://en.wikipedia.org/wiki/Electro-kinetic_road_ramp
 
+## 12. Decisions made on the day (Dec 5)
+
+- **Repo:** https://github.com/Vasiniks/nihon-tairu (public). Project name **nihon-tairu (日本タイル)**; the device/WiFi is still "StepTile". Collaborators: Cave5775, waterprisem.
+- **Power:** ESP32 on USB from a laptop. Breadboard sits **outside** the tile, next to it, so caps can be swapped and judges can see the circuit.
+- **Capacitors:** optional. A few hundred µF at most is fine: the LEDs flash straight from the motor; caps only add afterglow.
+- **Tile (cad/steptile_cad.py, Fusion):** a **hexagon about 6 cm per side** (100 mm across the flats), 7 cm tall (the motor lying on its side sets the height). Open printed base frame with the motor bracket and rack guide in the same print. 3 tubes hold springs or foam; the plate's 3 pins slide in them. The plate lands on the tube tops and the bracket top (hard stop), so body weight never goes through the gear teeth. An **M3 screw through the guide wall runs in a slot in the rack** and sets the exact rest height. The plate has 2 LED holes. This replaces the earlier 15 cm square, 4-spring design.
+- **Gear:** module 1.5, 12 teeth, 25° pressure angle (12 teeth at 20° would bind), 18 mm travel = ~115° of motor rotation per press.
+- **Print order:** rack + pinion + bracket first (test the mesh by hand), then base, then plate (or cardboard).
+- **Motor screws:** 3 of 4. The 4th would hit the plate at full press. The lower rack-side one goes in through the access hole in the guide walls, before the rack.
+- **LEDs:** red/yellow light at ~2 V, white needs ~3 V, so red/yellow flash more easily from a weak step.
+
+## 13. Print plan (hex tiles, sliced for the A1 in PLA, 0.28 mm Extra Draft, 2 walls, 15% infill, no supports)
+
+Files are in `cad/out/print/`. Each tile is a hexagon about 6 cm per side (100 mm across the flats), 70 mm tall, with 18 mm of travel.
+
+| Job | File | Time |
+|---|---|---|
+| 1. Gear test: 2 racks + 2 pinions | `job1_gears_x2.stl` | 26 min |
+| 2. Tile 1: base + plate | `job2_tile_base_plate.stl` | 1 h 54 min |
+| 3. Tile 2: base + plate | same file again | 1 h 54 min |
+
+- After job 1, check that the pinion fits the motor shaft (drill to 5 mm if tight, superglue if loose) and that the rack meshes by hand.
+- The design needs the motor shaft to stick out **at least 16.5 mm** from the motor face. Measure it.
+- Tile 2 finishes after the 3:30 freeze on one printer. Use a second printer for job 3 if one turns up, or give tile 2 a cardboard plate (saves 55 min).
+- PETG works but is slower (one tile takes 2 h 25 min).
+- **Springs:** 0.6 × 6 mm tension springs, stretched so the coils stay open. Cut 12–13 coils (about 8 mm of the closed spring) and stretch each piece to about 33 mm long, with even gaps. Press it a few times; it should still spring back to at least 28 mm. 3 per tile. The tubes have a 7.2 mm bore that guides the spring so it can't bow; the plate's 6.2 mm pins press on top. Solid (fully squashed) length must stay under 9 mm, so no more than 14 coils.
+
+## 14. If the 17HS3401 isn't available
+
+Any NEMA17 fits the printed base with no reprint: same 42.3 mm face, 31 mm M3 hole square, 22 mm boss, 5 mm D-shaft. Checked against the CAD (clearance to the plate's rim at full press):
+
+| Body length | Example | Clearance |
+|---|---|---|
+| 34 mm | 17HS3401 (designed for) | about 15 mm |
+| 40 mm | 17HS4401, Creality 42-40 | about 10 mm |
+| 48 mm | 17HS8401 | about 3 mm |
+| 60 mm | | doesn't fit |
+
+- The shaft must stick out at least 16.5 mm (Creality 42-40: 24 mm).
+- The cable connector must point **sideways**, not up: the plate comes down to 1.3 mm above the motor at full press. Not down either: the motor sits on the bracket foot.
+- Longer motors give more voltage per step (stronger magnets), but are a little stiffer to turn.
+- 4-wire bipolar is simplest. With 6 wires, use the two ends of each coil and leave the centre taps unconnected.
+- A round shaft (no flat) works too: drill the pinion to 5 mm and superglue it.
+- Not NEMA17 (28BYJ-48, DC hobby motors): needs a new bracket and pinion, so a reprint. A DC hobby motor at ~100 rpm makes almost no voltage.
+
 ## Status
 
 - [ ] Coil pairs identified, LED lights when the shaft is flicked
-- [ ] Print started (rack / pinion / motor mount)
+- [x] Tile 1 printed (base + plate + rack + pinion): hexagon about 6 cm per side
 - [ ] Rectifier + divider wired
-- [ ] ESP32-S3 step detection
-- [ ] WiFi dashboard
+- [x] ESP32-S3 step detection (firmware written, not yet tested on hardware)
+- [x] Dashboard (dashboard/index.html, runs on the laptop; reads the ESP over USB serial or its WiFi JSON API)
 - [ ] Tile assembled
-- [ ] Backup video
+- [x] Backup video (media/steptile_mechanism.mp4, Blender render)
 - [ ] Slides + Devpost
 - [ ] Submitted
