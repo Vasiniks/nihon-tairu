@@ -76,7 +76,7 @@ body.screen #hint{display:none}
 
 .sec{padding-top:16px;padding-bottom:18px;border-top:1px solid var(--line)}
 .sec h2{margin-bottom:12px;font:400 20px/1 var(--dela);color:var(--paper)}
-body.screen #hostsec,body.screen #joinsec{display:block}
+body.host #hostsec,body.screen #joinsec{display:block} /* host controls need a host key (body.host), not the booth */
 body.screen .sec.mine,body.screen .cell:has(#v-me){display:none} /* the booth only watches: it has no "you" */
 body.screen #b-me{display:none}
 body.screen .board .cell:first-child{grid-column:1 / -1}

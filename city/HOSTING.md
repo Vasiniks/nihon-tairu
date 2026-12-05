@@ -131,11 +131,11 @@ Run everything after `vercel login` inside `city/`.
 
 - **Booth screen:** open `https://<project>.vercel.app/?screen=1`. Its QR code points at `https://<project>.vercel.app/`, so phones scan it and join.
 - **Phones:** open `https://<project>.vercel.app/` directly. Nothing runs on the laptop: the booth is just another browser tab.
-- **Reset and speed:** the host controls send `reset` and `speed` over the socket, as before. They change the state in Redis, and every instance passes the new clock or the reset on to its own phones within about 100 ms.
+- **Reset and speed need the host key.** The relay accepts `reset` and `speed` only with the key in the `CITY_HOST_KEY` environment variable (set for Production; see `vercel env ls`). Without it, anyone on the public site could wipe everyone's totals. Open the booth as `https://<project>.vercel.app/?screen=1&host=<key>`: the page saves the key on that device and shows the host controls; `?screen=1` alone shows the QR and the street but no controls. The new clock or the reset reaches every instance's phones within a sync or two.
 
 ### Limits
 
-- **Connections close at the maximum duration.** That is 300 s (5 minutes) on Hobby and 800 s on Pro; `"max"` picks the plan's limit at deploy time. The page reconnects 3 s after any close and says hello with its saved player id, so it keeps its name and totals. Expect a short offline blip on each phone every few minutes. Phones that lock their screen drop and reconnect the same way.
+- **Connections close at the maximum duration.** That is 300 s (5 minutes) on Hobby and 800 s on Pro; `"max"` picks the plan's limit at deploy time. Vercel goes silent at the limit but the browser only sees the close 10-15 s later, so the relay closes each socket itself at 285 s (`CITY_CONN_MAX_MS`) with code 4000 after flushing its steps, and the page reconnects at once with its saved player id, keeping its name and totals. Steps the server has not acknowledged are kept on the phone and re-sent after the reconnect, and a watchdog reconnects any socket that has been silent for 3 s. Phones that lock their screen drop and reconnect the same way.
 - **Each connection stays on the instance that accepted it.** Phones on different instances share players, presses, totals and the clock only through Redis.
 - **Redis command budget.** The free Upstash database allows 500K commands a month and 10K commands a second. Past the monthly limit, commands fail with `ERR max requests limit exceeded`, and the shared state stops updating: no new players, presses or totals.
 
