@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nihon no Tairu · live bench</title>
+<style>
+  :root {
+    --bg: #0a0b0d;
+    --panel: #121418;
+    --panel-2: #171a1f;
+    --line: #23272e;
+    --line-2: #2e333b;
+    --text: #eef0f3;
+    --muted: #8b929c;
+    --dim: #7a818b;
+    --a: #4fb8ff;
+    --b: #ffad3b;
+    --ok: #3ddc84;
+    --warn: #ffc542;
+    --bad: #ff5d5d;
+    --mock: #b49bff;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Hiragino Sans", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+  body {
+    font: 15px/1.4 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    display: grid;
+    grid-template-rows: auto auto minmax(180px, 1fr) auto;
+    gap: 16px;
+    padding: 20px 28px 16px;
+    overflow: hidden;
+  }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  button {
+    font: 600 14px/1 var(--sans);
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: background-color .12s, border-color .12s, transform .08s;
+  }
+  button:hover { background: #1e2228; border-color: #3a404a; }
+  button:active { transform: translateY(1px); }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  kbd {
+    font: 500 12px/1 var(--mono); color: var(--muted);
+    border: 1px solid var(--line-2); border-radius: 4px; padding: 2px 5px; margin-left: 6px;
+  }
+
+  /* header */
+  header { display: flex; align-items: center; gap: 24px; min-height: 44px; }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .brand .jp { font-size: 17px; color: var(--muted); font-weight: 500; }
+  .brand .sub { font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; margin-left: 4px; }
+  .spacer { flex: 1; }
+  .fw { color: var(--muted); font-size: 13px; }
+  .meta { display: flex; gap: 22px; color: var(--muted); font-size: 14px; }
+  .meta b { color: var(--text); font-weight: 600; }
+  .status {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel);
+    font-size: 14px; font-weight: 600; white-space: nowrap;
+  }
+  .status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
+  .status .detail { color: var(--muted); font-weight: 400; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+  .status[data-s="connected"] .dot { background: var(--ok); }
+  .status[data-s="mock"] .dot { background: var(--mock); }
+  .status[data-s="reconnecting"] .dot, .status[data-s="connecting"] .dot, .status[data-s="starting"] .dot { background: var(--warn); animation: blink 1s steps(2) infinite; }
+  .status[data-s="offline"] .dot { background: var(--bad); animation: blink 1s steps(2) infinite; }
+  .status[data-stale="1"] .detail { color: var(--warn); }
+  @keyframes blink { 50% { opacity: .25; } }
+  .reset { display: flex; gap: 8px; align-items: center; }
+  .reset .confirm { display: none; align-items: center; gap: 8px; }
+  .reset.asking .confirm { display: flex; }
+  .reset.asking #resetBtn { display: none; }
+  .reset .q { color: var(--warn); font-size: 14px; font-weight: 600; }
+  button.danger { background: #3a1416; border-color: #6b2226; color: #ffd6d6; }
+  button.danger:hover { background: #4a181b; border-color: #8a2a30; }
+
+  /* tile cards */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card {
+    --c: var(--a);
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 22px 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr auto;
+    column-gap: 24px;
+    overflow: hidden;
+  }
+  .card[data-tile="B"] { --c: var(--b); }
+  .card { border-color: color-mix(in srgb, var(--c) 28%, var(--line)); }
+  .card .chip { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--c); color: var(--bg); font: 800 16px/1 var(--sans); }
+  .card .head { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .card .head h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .card .head .tag { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; }
+  .card .head .flag {
+    font: 700 12px/1 var(--sans); letter-spacing: .14em; color: var(--bg); background: var(--c);
+    padding: 5px 8px; border-radius: 4px; opacity: 0;
+  }
+  .card .head button { margin-left: auto; }
+  .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .14em; font-weight: 600; }
+  .count { font-size: clamp(84px, 8.6vw, 156px); line-height: .95; font-weight: 600; margin-top: 6px; transform-origin: left center; }
+  .live { display: flex; flex-direction: column; }
+  .volts { font-size: clamp(52px, 5vw, 88px); line-height: 1; font-weight: 500; margin-top: 10px; color: var(--c); }
+  .volts small { font-size: .42em; color: var(--muted); margin-left: 6px; font-weight: 400; }
+  .meter { position: relative; height: 6px; background: var(--line); border-radius: 3px; margin-top: 14px; overflow: hidden; }
+  .meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--c); border-radius: 3px; }
+  .meter u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .55; }
+  .scale { display: flex; justify-content: space-between; font: 12px/1 var(--mono); color: var(--dim); margin-top: 6px; }
+  .stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 16px; }
+  .stat .v { font-size: clamp(24px, 2.1vw, 36px); font-weight: 500; margin-top: 4px; }
+  .stat .v small { font-size: .5em; color: var(--muted); margin-left: 4px; font-family: var(--sans); letter-spacing: 0; }
+
+  /* graph */
+  .graph { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px 10px; display: flex; flex-direction: column; min-height: 0; }
+  .graph .top { display: flex; align-items: center; gap: 22px; margin-bottom: 6px; }
+  .graph .top h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .legend { display: flex; gap: 18px; color: var(--muted); font-size: 13px; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
+  .legend i.th { height: 0; border-top: 2px dashed var(--muted); }
+  .graph .rate { margin-left: auto; color: var(--dim); font: 12px var(--mono); }
+  .plot { position: relative; flex: 1; min-height: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* raw log */
+  details.log { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  details.log summary {
+    list-style: none; cursor: pointer; padding: 10px 16px; font-size: 13px; color: var(--muted);
+    display: flex; gap: 14px; align-items: center; user-select: none;
+  }
+  details.log summary::-webkit-details-marker { display: none; }
+  details.log summary::before { content: "▸"; color: var(--dim); transition: transform .15s; }
+  details.log[open] summary::before { transform: rotate(90deg); }
+  details.log summary .last { font-family: var(--mono); color: var(--dim); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; }
+  .logbody { height: 26vh; overflow: auto; border-top: 1px solid var(--line); padding: 8px 16px; font: 12.5px/1.55 var(--mono); }
+  .logbody div { white-space: pre-wrap; word-break: break-all; color: #c7ccd3; }
+  .logbody div.out { color: var(--mock); }
+  .logbody div .ts { color: var(--dim); margin-right: 10px; }
+  .logbody div.step { color: var(--text); }
+
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Nihon no Tairu</h1>
+      <span class="jp" lang="ja">日本のタイル</span>
+      <span class="sub">live bench</span>
+    </div>
+    <div class="status" id="status" data-s="starting">
+      <span class="dot"></span><span id="statusText">Starting</span><span class="detail" id="statusDetail"></span>
+    </div>
+    <span class="fw num" id="fw" title="firmware HELLO line">no HELLO yet</span>
+    <div class="spacer"></div>
+    <div class="meta">
+      <span>Total <b class="num" id="total">0</b> steps</span>
+      <span><b class="num" id="totalE">0.0</b> mJ</span>
+      <span>Uptime <b class="num" id="uptime">–</b></span>
+    </div>
+    <div class="reset" id="reset">
+      <button id="resetBtn" type="button">Reset counts</button>
+      <span class="confirm"><span class="q">Zero both tiles?</span>
+        <button class="danger" id="resetYes" type="button">Reset</button>
+        <button id="resetNo" type="button">Cancel</button></span>
+    </div>
+  </header>
+
+  <section class="tiles">
+    <article class="card" data-tile="A" id="cardA">
+      <div class="head"><span class="chip">A</span><h2>Tile A</h2><span class="tag">generator 1</span><span class="flag">STEP</span>
+        <button type="button" data-sim="simA">Sim step A<kbd>A</kbd></button></div>
+      <div><div class="label">Steps</div><div class="count num" data-k="count">0</div></div>
+      <div class="live"><div class="label">Live voltage</div>
+        <div class="volts num"><span data-k="volts">0.00</span><small>V</small></div>
+        <div class="meter"><i data-k="bar"></i><u data-k="th"></u></div>
+        <div class="scale"><span>0</span><span>5</span><span>10 V</span></div></div>
+      <div class="stats">
+        <div class="stat"><div class="label">Last peak</div><div class="v num"><span data-k="peak">–</span><small>V</small></div></div>
+        <div class="stat"><div class="label">Energy</div><div class="v num"><span data-k="energy">0.0</span><small>mJ</small></div></div>
+        <div class="stat"><div class="label">Steps / min</div><div class="v num"><span data-k="spm">0</span></div></div>
+      </div>
+    </article>
+    <article class="card" data-tile="B" id="cardB">
+      <div class="head"><span class="chip">B</span><h2>Tile B</h2><span class="tag">generator 2</span><span class="flag">STEP</span>
+        <button type="button" data-sim="simB">Sim step B<kbd>B</kbd></button></div>
+      <div><div class="label">Steps</div><div class="count num" data-k="count">0</div></div>
+      <div class="live"><div class="label">Live voltage</div>
+        <div class="volts num"><span data-k="volts">0.00</span><small>V</small></div>
+        <div class="meter"><i data-k="bar"></i><u data-k="th"></u></div>
+        <div class="scale"><span>0</span><span>5</span><span>10 V</span></div></div>
+      <div class="stats">
+        <div class="stat"><div class="label">Last peak</div><div class="v num"><span data-k="peak">–</span><small>V</small></div></div>
+        <div class="stat"><div class="label">Energy</div><div class="v num"><span data-k="energy">0.0</span><small>mJ</small></div></div>
+        <div class="stat"><div class="label">Steps / min</div><div class="v num"><span data-k="spm">0</span></div></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="graph">
+    <div class="top">
+      <h3>Generator voltage · last 10 s</h3>
+      <div class="legend">
+        <span><i style="background:var(--a)"></i>Tile A</span>
+        <span><i style="background:var(--b)"></i>Tile B</span>
+        <span><i class="th"></i>Threshold <span class="num" id="thLabel"></span></span>
+      </div>
+      <span class="rate" id="rate">0 Hz</span>
+    </div>
+    <div class="plot"><canvas id="cv"></canvas></div>
+  </section>
+
+  <details class="log" id="log">
+    <summary>Raw serial <span class="num" id="logCount">0</span><span class="last" id="logLast"></span></summary>
+    <div class="logbody" id="logBody"></div>
+  </details>
+
+<script>
+"use strict";
+const THRESHOLD_V = 0.5;        // generator-side step threshold (matches firmware default)
+const WINDOW_MS = 10000;        // graph span
+const DELAY_MS = 80;            // draw slightly behind real time so the line front never jitters
+const RING = 2048;              // samples per channel (10 s at up to ~200 Hz)
+const METER_MAX = 10;           // volts at full scale on the card meters
+const LOG_MAX = 200;
+
+const $ = (id) => document.getElementById(id);
+const css = getComputedStyle(document.documentElement);
+const COL = { A: css.getPropertyValue("--a").trim(), B: css.getPropertyValue("--b").trim() };
+
+// ---------------------------------------------------------------- state
+const tiles = {};
+for (const k of ["A", "B"]) {
+  const card = $("card" + k);
+  const el = {};
+  card.querySelectorAll("[data-k]").forEach((n) => (el[n.dataset.k] = n));
+  el.flag = card.querySelector(".flag");
+  el.th.style.left = (THRESHOLD_V / METER_MAX * 100) + "%";
+  tiles[k] = { card, el, count: 0, energy: 0, peak: null, live: 0, steps: [] };
+}
+$("thLabel").textContent = THRESHOLD_V.toFixed(1) + " V";
+
+const ring = { t: new Float64Array(RING), a: new Float32Array(RING), b: new Float32Array(RING), head: 0, len: 0 };
+const markers = [];             // {t, tile, peak}
+let clockOffset = null;         // performance.now() - board millis
+let lastBoardMs = null;
+let lastVAt = 0;
+let vTimes = [];
+let serverState = "starting";
+
+function pushSample(t, a, b) {
+  ring.t[ring.head] = t; ring.a[ring.head] = a; ring.b[ring.head] = b;
+  ring.head = (ring.head + 1) % RING;
+  if (ring.len < RING) ring.len++;
+}
+function clearRing() { ring.len = 0; ring.head = 0; }
+
+// ---------------------------------------------------------------- events
+function onV(ev) {
+  const now = performance.now();
+  let t = now;
+  if (ev.ms != null) {
+    if (lastBoardMs != null && ev.ms < lastBoardMs - 500) { clockOffset = null; clearRing(); } // board rebooted
+    lastBoardMs = ev.ms;
+    const est = now - ev.ms;
+    if (clockOffset == null || Math.abs(est - clockOffset) > 1500) clockOffset = est;
+    else clockOffset = Math.min(est, clockOffset + 0.2);   // track the lowest-latency arrival, allow slow drift
+    t = ev.ms + clockOffset;
+  }
+  pushSample(t, ev.a, ev.b);
+  tiles.A.live = ev.a; tiles.B.live = ev.b;
+  lastVAt = now;
+  vTimes.push(now);
+}
+
+function onStep(ev) {
+  const now = performance.now();
+  $("total").textContent = ev.total;
+  const k = ev.tile;
+  markers.push({ t: now, tile: k, peak: ev.peak });
+  if (!k) { flash(tiles.A); flash(tiles.B); return; }   // old firmware: tile unknown
+  const T = tiles[k];
+  T.count += 1;                 // optimistic; the next S line is the source of truth
+  T.energy += ev.energy;
+  T.peak = ev.peak;
+  T.steps.push(Date.now());
+  renderTile(k);
+  flash(T);
+}
+
+function onS(ev) {
+  tiles.A.count = ev.countA; tiles.B.count = ev.countB;
+  tiles.A.energy = ev.energyA; tiles.B.energy = ev.energyB;
+  renderTile("A"); renderTile("B");
+  $("total").textContent = ev.countA + ev.countB;
+  $("totalE").textContent = (ev.energyA + ev.energyB).toFixed(1);
+  $("uptime").textContent = fmtUptime(ev.uptime);
+}
+
+function onHello(ev) {
+  $("fw").textContent = [ev.name, ev.version].filter(Boolean).join(" ");
+  clockOffset = null; lastBoardMs = null;
+}
+
+const STATUS_TEXT = { connected: "Serial connected", reconnecting: "Reconnecting", connecting: "Connecting",
+  mock: "Mock data", starting: "Starting", offline: "Server offline" };
+function setStatus(state, detail) {
+  serverState = state;
+  $("status").dataset.s = state;
+  $("statusText").textContent = STATUS_TEXT[state] || state;
+  $("statusDetail").textContent = detail || "";
+}
+
+// ---------------------------------------------------------------- raw log
+let logN = 0;
+function addLog(item) {
+  const body = $("logBody");
+  const stick = body.scrollTop + body.clientHeight >= body.scrollHeight - 8;
+  const d = document.createElement("div");
+  if (item.dir === "out") d.className = "out";
+  else if (item.line.startsWith("STEP")) d.className = "step";
+  const ts = document.createElement("span");
+  ts.className = "ts";
+  ts.textContent = new Date(item.ts * 1000).toLocaleTimeString([], { hour12: false });
+  d.append(ts, (item.dir === "out" ? "→ " : "") + item.line);
+  body.append(d);
+  while (body.childElementCount > LOG_MAX) body.firstElementChild.remove();
+  logN++;
+  $("logCount").textContent = logN;
+  $("logLast").textContent = (item.dir === "out" ? "→ " : "") + item.line;
+  if (stick) body.scrollTop = body.scrollHeight;
+}
+
+function handle(ev) {
+  switch (ev.t) {
+    case "v": return onV(ev);
+    case "step": return onStep(ev);
+    case "s": return onS(ev);
+    case "hello": return onHello(ev);
+    case "status": return setStatus(ev.state, ev.detail);
+    case "raw": return addLog(ev);
+    case "rawlog": $("logBody").textContent = ""; logN = 0; ev.items.forEach(addLog); return;
+  }
+}
+
+function connect() {
+  const es = new EventSource("/events");
+  es.onmessage = (m) => { try { handle(JSON.parse(m.data)); } catch (e) { console.warn("bad event", e); } };
+  es.onerror = () => { if (es.readyState !== EventSource.OPEN) setStatus("offline", "dashboard server not reachable, retrying"); };
+}
+
+// ---------------------------------------------------------------- tiles
+function renderTile(k) {
+  const T = tiles[k];
+  T.el.count.textContent = T.count;
+  T.el.energy.textContent = T.energy.toFixed(1);
+  T.el.peak.textContent = T.peak == null ? "–" : T.peak.toFixed(2);
+}
+function flash(T) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = getComputedStyle(T.card).getPropertyValue("--c").trim();
+  T.card.animate([{ borderColor: c, boxShadow: `0 0 0 1px ${c}, 0 0 48px -12px ${c}` },
+                  { borderColor: "#23272e", boxShadow: "0 0 0 0 transparent" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" });
+  T.el.count.animate([{ transform: "scale(1.06)", color: c }, { transform: "scale(1)", color: "#eef0f3" }],
+                     { duration: 500, easing: "cubic-bezier(.2,.7,.2,1)" });
+  T.el.flag.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: 900 });
+}
+function fmtUptime(s) {
+  s = Math.floor(s);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m ${String(r).padStart(2, "0")}s`;
+}
+
+// live numbers at ~12 Hz (readable), meters and rates
+setInterval(() => {
+  const now = performance.now();
+  const fresh = now - lastVAt < 1500;
+  for (const k of ["A", "B"]) {
+    const T = tiles[k];
+    const v = fresh ? T.live : 0;
+    T.el.volts.textContent = fresh ? v.toFixed(2) : "–";
+    T.el.bar.style.width = Math.min(100, Math.max(0, v / METER_MAX * 100)) + "%";
+  }
+  vTimes = vTimes.filter((t) => now - t < 1000);
+  $("rate").textContent = vTimes.length + " Hz";
+  const st = $("status");
+  const stale = (serverState === "connected") && now - lastVAt > 3000;
+  st.dataset.stale = stale ? "1" : "0";
+  if (stale && !$("statusDetail").textContent.includes("no voltage")) $("statusDetail").textContent += "  · no voltage stream";
+}, 80);
+setInterval(() => {
+  const cut = Date.now() - 60000;
+  for (const k of ["A", "B"]) {
+    const T = tiles[k];
+    T.steps = T.steps.filter((t) => t >= cut);
+    T.el.spm.textContent = T.steps.length;
+  }
+}, 500);
+
+// ---------------------------------------------------------------- graph
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = window.devicePixelRatio || 1;
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+}
+new ResizeObserver(resize).observe(cv.parentElement);
+resize();
+
+let yMax = 3;
+function niceStep(range) {
+  const raw = range / 5, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+}
+
+function draw() {
+  requestAnimationFrame(draw);
+  if (!W || !H) return;
+  const now = performance.now();
+  const t1 = now - DELAY_MS, t0 = t1 - WINDOW_MS;
+  const L = 44, R = 12, T = 22, B = 26;
+  const pw = W - L - R, ph = H - T - B;
+
+  // auto-range: visible max, floor 3 V, ease toward target
+  let vmax = 0;
+  for (let i = 0; i < ring.len; i++) {
+    const j = (ring.head - 1 - i + RING) % RING;
+    if (ring.t[j] < t0) break;
+    if (ring.a[j] > vmax) vmax = ring.a[j];
+    if (ring.b[j] > vmax) vmax = ring.b[j];
+  }
+  const target = Math.max(3, vmax * 1.12);
+  const st0 = niceStep(target);
+  const goal = Math.ceil(target / st0) * st0;
+  yMax += (goal - yMax) * (goal > yMax ? 0.25 : 0.04);
+  const step = niceStep(yMax);
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const X = (t) => L + (t - t0) / WINDOW_MS * pw;
+  const Y = (v) => T + ph - Math.max(0, v) / yMax * ph;
+
+  // grid + y labels
+  ctx.font = "12px ui-monospace, SF Mono, Menlo, monospace";
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (let v = 0; v <= yMax + 1e-6; v += step) {
+    const y = Math.round(Y(v)) + 0.5;
+    ctx.strokeStyle = v === 0 ? "#3a404a" : "#1e2228";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+    ctx.fillStyle = "#8b929c";
+    ctx.fillText((step < 1 ? v.toFixed(1) : v.toFixed(0)) + (v === 0 ? "" : ""), L - 10, y);
+  }
+  ctx.save(); ctx.translate(12, T + ph / 2); ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = "center"; ctx.fillStyle = "#7a818b"; ctx.fillText("volts", 0, 0); ctx.restore();
+
+  // x labels (seconds ago)
+  ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = "#7a818b";
+  for (let s = 10; s >= 0; s -= 2) {
+    const x = L + (1 - s / 10) * pw;
+    ctx.fillText(s === 0 ? "now" : `-${s}s`, Math.min(Math.max(x, L + 14), L + pw - 14), T + ph + 8);
+  }
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(L, 0, pw, T + ph + 1); ctx.clip();
+
+  // step markers
+  while (markers.length && markers[0].t < t0 - 1000) markers.shift();
+  ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.font = "600 12px ui-monospace, SF Mono, Menlo, monospace";
+  const rowEnd = [-1e9, -1e9];     // two label rows so close steps don't overprint
+  for (const m of markers) {
+    const x = Math.round(X(m.t)) + 0.5;
+    const c = m.tile ? COL[m.tile] : "#c7ccd3";
+    ctx.strokeStyle = c; ctx.globalAlpha = 0.55; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillStyle = c;
+    const lab = `${m.tile || "?"} ${m.peak.toFixed(1)}V`;
+    const w = ctx.measureText(lab).width;
+    const right = x + 5 + w > L + pw;
+    const x0 = right ? x - 5 - w : x + 5;
+    const row = rowEnd.findIndex((e) => x0 > e + 6);
+    if (row < 0) continue;
+    rowEnd[row] = x0 + w;
+    ctx.textAlign = "left";
+    ctx.fillText(lab, x0, T - 18 + row * 18);
+  }
+
+  // threshold
+  const ty = Math.round(Y(THRESHOLD_V)) + 0.5;
+  ctx.setLineDash([6, 5]); ctx.strokeStyle = "#8b929c"; ctx.lineWidth = 1.25;
+  ctx.beginPath(); ctx.moveTo(L, ty); ctx.lineTo(L + pw, ty); ctx.stroke(); ctx.setLineDash([]);
+
+  // traces
+  for (const [arr, col] of [[ring.b, COL.B], [ring.a, COL.A]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.beginPath();
+    let started = false;
+    const start = (ring.head - ring.len + RING) % RING;
+    for (let i = 0; i < ring.len; i++) {
+      const j = (start + i) % RING;
+      const t = ring.t[j];
+      if (t < t0 - 200) continue;
+      const x = X(t), y = Y(arr[j]);
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.font = "12px ui-monospace, SF Mono, Menlo, monospace";
+  ctx.fillStyle = "#8b929c"; ctx.fillText(`threshold ${THRESHOLD_V.toFixed(1)} V`, L + 6, ty - 4);
+}
+requestAnimationFrame(draw);
+
+// ---------------------------------------------------------------- controls
+async function send(cmd) {
+  try {
+    const r = await fetch("/api/cmd", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cmd }) });
+    if (!r.ok) addLog({ dir: "out", line: `${cmd} failed (${r.status})`, ts: Date.now() / 1000 });
+  } catch (e) { addLog({ dir: "out", line: `${cmd} failed (server unreachable)`, ts: Date.now() / 1000 }); }
+}
+document.querySelectorAll("[data-sim]").forEach((b) => b.addEventListener("click", () => send(b.dataset.sim)));
+let resetTimer = 0;
+function askReset(on) {
+  $("reset").classList.toggle("asking", on);
+  clearTimeout(resetTimer);
+  if (on) { resetTimer = setTimeout(() => askReset(false), 8000); $("resetNo").focus(); }
+}
+$("resetBtn").addEventListener("click", () => askReset(true));
+$("resetNo").addEventListener("click", () => askReset(false));
+$("resetYes").addEventListener("click", () => {
+  askReset(false);
+  send("reset");
+  for (const k of ["A", "B"]) { const T = tiles[k]; T.count = 0; T.energy = 0; T.peak = null; T.steps = []; renderTile(k); }
+  $("total").textContent = "0"; $("totalE").textContent = "0.0";
+});
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input,textarea")) return;
+  if (e.key === "a" || e.key === "A") send("simA");
+  else if (e.key === "b" || e.key === "B") send("simB");
+  else if (e.key === "Escape") askReset(false);
+});
+
+connect();
+</script>
+</body>
+</html>

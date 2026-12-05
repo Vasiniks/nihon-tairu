@@ -1,5 +1,5 @@
 /*
-  StepTile firmware: Freenove ESP32-S3-WROOM (Arduino core 3.x / 4.x, "ESP32S3 Dev Module").
+  Nihon no Tairu firmware: Freenove ESP32-S3-WROOM (Arduino core 3.x / 4.x, "ESP32S3 Dev Module").
   TWO tiles, each with its own NEMA17 generator, read by one ESP32-S3.
 
   - Tile A's generator on GPIO1, tile B's on GPIO2, each through its own 10k/2k divider (x6),
@@ -7,10 +7,10 @@
   - A step = that tile's voltage crossing THRESHOLD. After a step, new steps on THAT tile are ignored
     for LOCKOUT_MS, so the plate springing back up isn't counted twice. The tiles are independent:
     two people can step on both at once.
-  - Hosts WiFi "StepTile" (open) with a small JSON API at http://192.168.4.1/api/state (both tiles summed, plus a
+  - Hosts WiFi "NihonNoTairu" (open) with a small JSON API at http://192.168.4.1/api/state (both tiles summed, plus a
     per-tile "tiles" list) and /api/cluster (the dashboard's cluster feed: ?cluster=192.168.4.1). It does not host
     the dashboard: dashboard/index.html runs on the laptop and reads this API (?tile=192.168.4.1) or USB serial.
-  - USB serial at 115200: "HELLO,steptile,<version>" at boot, then one line per step:
+  - USB serial at 115200: "HELLO,nihon-no-tairu,<version>" at boot, then one line per step:
         STEP,<total_count>,<peak_volts>,<energy_mJ>,<tile A|B>
     Lines starting with '#' are human info; the dashboard ignores them.
 
@@ -29,7 +29,7 @@
 #include <WebServer.h>
 #include <Preferences.h>
 
-#define FW_VERSION "2.0.0"
+#define FW_VERSION "2.0.1"
 
 // ---- wiring -------------------------------------------------------------------------
 const int N_TILES = 2;
@@ -49,7 +49,7 @@ const float LED_VF = 2.0f;        // red/yellow LED forward voltage
 const float LED_R = 220.0f;       // series resistor per LED
 const float DIODE_DROP = 0.8f;    // 1N4001 isolation diode
 
-const char *AP_SSID = "StepTile";
+const char *AP_SSID = "NihonNoTairu";
 
 WebServer server(80);
 Preferences prefs;
@@ -185,7 +185,7 @@ void resetAll() {
   for (int i = 0; i < RING; i++) stepTimes[i] = 0;
   portEXIT_CRITICAL(&mux);
   saveCounts(snapshot());
-  Serial.println("HELLO,steptile," FW_VERSION);   // tells a USB dashboard to reset too
+  Serial.println("HELLO,nihon-no-tairu," FW_VERSION);   // tells a USB dashboard to reset too
   Serial.println("# reset");
 }
 
@@ -212,7 +212,7 @@ void preflight() { cors(); server.send(204); }
 void handleRoot() {
   cors();
   server.send(200, "application/json",
-              "{\"device\":\"steptile\",\"version\":\"" FW_VERSION "\",\"tiles\":2,\"state\":\"/api/state\",\"cluster\":\"/api/cluster\","
+              "{\"device\":\"nihon-no-tairu\",\"version\":\"" FW_VERSION "\",\"tiles\":2,\"state\":\"/api/state\",\"cluster\":\"/api/cluster\","
               "\"note\":\"Open dashboard/index.html on a laptop with ?tile=192.168.4.1\"}");
 }
 
@@ -251,7 +251,7 @@ void handleCluster() {
   String j;
   j.reserve(640);
   char buf[320];
-  snprintf(buf, sizeof buf, "{\"name\":\"StepTile pair\",\"uptime_s\":%lu,\"tiles\":[", (unsigned long)(millis() / 1000));
+  snprintf(buf, sizeof buf, "{\"name\":\"Nihon no Tairu pair\",\"uptime_s\":%lu,\"tiles\":[", (unsigned long)(millis() / 1000));
   j += buf;
   for (int i = 0; i < N_TILES; i++) {
     snprintf(buf, sizeof buf,
@@ -277,7 +277,7 @@ int tileArg() {                                  // ?tile=B or ?id=B -> 1; ?tile
 // ---- serial commands ----------------------------------------------------------------
 void showSettings() {
   State s = snapshot();
-  Serial.printf("# StepTile %s  threshold %.2f V  lockout %lu ms  LEDs/tile %d  count A %lu  B %lu\n", FW_VERSION,
+  Serial.printf("# Nihon no Tairu %s  threshold %.2f V  lockout %lu ms  LEDs/tile %d  count A %lu  B %lu\n", FW_VERSION,
                 thresholdV, (unsigned long)lockoutMs, nLeds, (unsigned long)s.t[0].count,
                 (unsigned long)s.t[1].count);
   Serial.printf("# tile A on GPIO%d, tile B on GPIO%d. WiFi \"%s\" -> http://%s\n", PIN_GEN[0], PIN_GEN[1], AP_SSID,
@@ -347,7 +347,7 @@ void setup() {
   xTaskCreatePinnedToCore(sampler, "sampler", 4096, nullptr, 3, nullptr, 1);
 
   delay(300);
-  Serial.println("HELLO,steptile," FW_VERSION);
+  Serial.println("HELLO,nihon-no-tairu," FW_VERSION);
   showSettings();
 }
 

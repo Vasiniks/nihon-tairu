@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ECEDEA">
-<title>StepTile live</title>
+<title>Nihon no Tairu live</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpolygon points='15.5,8 11.75,14.5 4.25,14.5 0.5,8 4.25,1.5 11.75,1.5' fill='%23FAFAF8' stroke='%231D2D4A' stroke-width='1.2'/%3E%3Ccircle cx='4' cy='8' r='1.6' fill='%23F0B416'/%3E%3Ccircle cx='10' cy='4.4' r='1.6' fill='%23C73E2B'/%3E%3C/svg%3E">
 <style>
 /*
   Design: a patch of Japanese sidewalk. Grey concrete pavers, one yellow tactile warning block
-  (tenji block, 5 x 5 domes) that is the StepTile. Indigo ink for text, vermilion only for "newest"
+  (tenji block, 5 x 5 domes) that is the Nihon no Tairu tile. Indigo ink for text, vermilion only for "newest"
   and alerts. Type is the Japanese universal-design gothic used on public signage; mincho appears
   only in the three vertical kanji markers. Served offline from the ESP32, so system fonts only.
 */
@@ -281,7 +281,7 @@ dd small{font-size:.5em;font-weight:700;color:#D99A2B;margin-left:5px}
 <header class="ekimei">
   <div class="ekimei-board">
     <span class="ekimei-num" aria-hidden="true"><svg viewBox="0 0 60 53"><polygon pathLength="1" points="58,26.5 44,51 16,51 2,26.5 16,2 44,2" fill="#FAFAF8" stroke="#1D2D4A" stroke-width="3" stroke-linejoin="round"/></svg><span>NT<b id="ekiNum">01</b></span></span>
-    <h1 class="ekimei-name"><span class="ekimei-kana" lang="ja">にほんタイル</span><span class="ekimei-kanji" lang="ja">日本タイル</span><span class="ekimei-roma">Nihon Tairu</span></h1>
+    <h1 class="ekimei-name"><span class="ekimei-kana" lang="ja">にほんのタイル</span><span class="ekimei-kanji" lang="ja">日本のタイル</span><span class="ekimei-roma">Nihon no Tairu</span></h1>
   </div>
   <div class="ekimei-line" aria-hidden="true">
     <span>&larr;<b lang="ja">あるく</b>Aruku</span>
@@ -290,8 +290,8 @@ dd small{font-size:.5em;font-weight:700;color:#D99A2B;margin-left:5px}
   </div>
 </header>
 <div class="subline">
-  <p class="tagline view-tile">StepTile: a sidewalk tile that lights itself and counts the people walking over it. No wiring, no batteries.</p>
-  <p class="tagline view-cluster">A street of StepTiles. Every hex is a tile: it lights when someone steps on it and glows warmer the busier it gets.</p>
+  <p class="tagline view-tile">Nihon no Tairu: a sidewalk tile that lights itself and counts the people walking over it. No wiring, no batteries.</p>
+  <p class="tagline view-cluster">A street of Nihon no Tairu tiles. Every hex is a tile: it lights when someone steps on it and glows warmer the busier it gets.</p>
   <p class="tagline view-city">Every district's tiles at once, from the city simulator.</p>
   <div class="subline-end">
   <nav aria-label="View"><ol class="route" id="route">
@@ -412,7 +412,7 @@ dd small{font-size:.5em;font-weight:700;color:#D99A2B;margin-left:5px}
 
 <div class="sparks view-tile" id="sparks" aria-hidden="true"></div>
 <footer class="foot">
-  <p class="foot-meta"><span>nihon-tairu, Hack the Ridge 2026</span><span>Mode <b id="modeLabel">WiFi</b></span><span id="uptime"></span></p>
+  <p class="foot-meta"><span>Nihon no Tairu, Hack the Ridge 2026</span><span>Mode <b id="modeLabel">WiFi</b></span><span id="uptime"></span></p>
   <div class="foot-actions">
     <button type="button" class="btn btn-quiet" id="simBtn">Test step</button>
     <button type="button" class="btn" id="resetBtn">Reset count</button>
@@ -919,7 +919,7 @@ async function poll() {
       const https = location.protocol === 'https:' && !/^https:/.test(tileHost);
       banner('alert', '<strong>No signal from the tile at ' + escapeHtml(tileHost) + '.</strong> ' + (https
         ? 'This page was opened over https, and browsers block it from reading the tile’s plain http address. Open the dashboard file on this laptop instead.'
-        : 'Retrying every second. Check that this device is on the StepTile WiFi network.'),
+        : 'Retrying every second. Check that this device is on the NihonNoTairu WiFi network.'),
              hasSerial && !looksMobile ? 'Use USB instead' : null);
     }
   } finally {
@@ -971,7 +971,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 // ---------- mode 2: USB (Web Serial, 115200 baud) ----------
 const usb = { port: null, reader: null, lastEsp: null, base: 0, fakes: 0, since: 0, version: '' };
 
-// One line per step: STEP,<count>,<peak_volts>,<energy_mJ>. Boot: HELLO,steptile,<version>. Anything else is ignored.
+// One line per step: STEP,<count>,<peak_volts>,<energy_mJ>. Boot: HELLO,nihon-no-tairu,<version> (older firmware: HELLO,steptile,...). Anything else is ignored.
 function parseLine(line) {
   const s = String(line).trim();
   if (!s) return null;
@@ -982,7 +982,7 @@ function parseLine(line) {
     if (f[1] === '' || !Number.isInteger(count) || count < 0 || f[2] === '' || !Number.isFinite(peak)) return null;
     return { type: 'step', count, peak, energy: Number.isFinite(energy) ? energy : null };
   }
-  if (f[0] === 'HELLO' && f[1] === 'steptile') return { type: 'hello', version: f[2] || '' };
+  if (f[0] === 'HELLO' && (f[1] === 'nihon-no-tairu' || f[1] === 'steptile' || f[1] === 'steptile-epaper')) return { type: 'hello', version: f[2] || '' };
   return null;
 }
 function lineSplitter(onLine) {
@@ -1007,9 +1007,9 @@ function handleLine(line) {
   localStep(m.peak, m.energy == null ? NaN : m.energy, Math.max(0, m.count - usb.base + usb.fakes));
 }
 function usbBanner(state) {
-  if (state === 'unsupported') banner('alert', '<strong>This browser can’t open USB ports.</strong> Use Chrome or Edge on a laptop, or join the StepTile WiFi network and read the tile over WiFi. You can also <a href="?demo=1">watch it with simulated steps</a>.', null, 'Use WiFi');
+  if (state === 'unsupported') banner('alert', '<strong>This browser can’t open USB ports.</strong> Use Chrome or Edge on a laptop, or join the NihonNoTairu WiFi network and read the tile over WiFi. You can also <a href="?demo=1">watch it with simulated steps</a>.', null, 'Use WiFi');
   else if (state === 'lost') banner('alert', '<strong>USB disconnected.</strong> Plug the cable back in and it reconnects by itself, or choose the port again.', 'Reconnect USB');
-  else if (state === 'idle') banner('info', '<strong>Plug the tile into this laptop</strong>, then connect to read its steps over the USB cable. On the StepTile WiFi network you can read it over WiFi instead.', 'Connect USB', 'Use WiFi');
+  else if (state === 'idle') banner('info', '<strong>Plug the tile into this laptop</strong>, then connect to read its steps over the USB cable. On the NihonNoTairu WiFi network you can read it over WiFi instead.', 'Connect USB', 'Use WiFi');
   else banner(null);
 }
 async function usbOpen(port) {
@@ -1159,6 +1159,7 @@ function selfTest() {
   check('spaces', parseLine('  STEP, 1, 0.98, 0.00 '), { type: 'step', count: 1, peak: 0.98, energy: 0 });
   check('no energy field', parseLine('STEP,7,5.5'), { type: 'step', count: 7, peak: 5.5, energy: null });
   check('HELLO', parseLine('HELLO,steptile,1.2.0'), { type: 'hello', version: '1.2.0' });
+  check('HELLO new name', parseLine('HELLO,nihon-no-tairu,2.1.0'), { type: 'hello', version: '2.1.0' });
   ['ADC,1234', 'STEP,abc,1,2', 'STEP,3', 'STEP,,1,2', 'STEP,-1,2,3', 'STEP,1.5,2,3', 'step,1,2,3', 'HELLO,other,1', '', 'debug: STEP,1,2,3']
     .forEach((l) => check('ignore ' + JSON.stringify(l), parseLine(l), null));
   const got = [];

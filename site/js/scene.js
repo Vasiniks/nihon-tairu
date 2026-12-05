@@ -31,15 +31,24 @@ const mulberry32 = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
-// camera keyframes [position, target] per beat
-const KEYS = [
-  [[0.62, 0.17, 1.12], [0.02, 0.0, -0.25]],
-  [[0.05, 0.95, 0.88], [0.0, 0.0, -0.08]],
-  [[-0.72, 0.46, 0.66], [0.0, 0.02, 0.02]],
-  [[0.19, 0.15, 0.27], [0.0, 0.034, 0.0]],
-  [[0.2, 0.25, 0.25], [0.0, 0.03, 0.0]],
-  [[0.36, 0.26, 0.46], [0.0, 0.078, 0.0]],
-  [[0.47, 0.24, 0.36], [0.0, 0.078, 0.0]]
+// Camera shots on the timeline. Floor shots are absolute [position, target]. Close-ups are
+// framed from the subject instead: a target, a view direction and the subject's half-size
+// (metres, rx across and ry up), fitted into the free part of the screen beside the copy
+// for the actual aspect and FOV. padX/padY reserve screen pixels for labels around it.
+const D = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l] }
+const SHOTS = [
+  { t: 0, pos: [0.62, 0.17, 1.12], target: [0.02, 0.0, -0.25] },
+  { t: 1, pos: [0.05, 0.95, 0.88], target: [0.0, 0.0, -0.08] },
+  { t: 2, pos: [-0.5, 0.34, 0.47], target: [0.0, 0.02, 0.02] },
+  // b3: 18 mm then a hard stop. In through the open side, on the rack, pinion and stop.
+  { t: 2.95, target: [0.024, 0.042, -0.004], dir: D(0.8, 0.27, 0.62), rx: 0.036, ry: 0.046, padX: 110, padY: 20 },
+  { t: 3.8, target: [0.026, 0.04, -0.006], dir: D(0.84, 0.24, 0.56), rx: 0.034, ry: 0.044, padX: 110, padY: 20 },
+  // b4: the whole tile with room for the dimension labels
+  { t: 4.15, target: [0.0, 0.035, 0.0], dir: D(0.55, 0.5, 0.67), rx: 0.072, ry: 0.06, padX: 120, padY: 40 },
+  { t: 4.75, target: [0.0, 0.035, 0.0], dir: D(0.62, 0.46, 0.64), rx: 0.072, ry: 0.06, padX: 120, padY: 40 },
+  // b5: the exploded parts, tall, with label columns either side
+  { t: 5.35, target: [0.0, 0.088, 0.0], dir: D(0.6, 0.36, 0.71), rx: 0.07, ry: 0.098, padX: 170, padY: 24 },
+  { t: 6, target: [0.0, 0.088, 0.0], dir: D(0.74, 0.34, 0.58), rx: 0.07, ry: 0.098, padX: 170, padY: 24 }
 ]
 
 export async function createScene ({ canvas, small, reduced }) {
@@ -247,13 +256,45 @@ export async function createScene ({ canvas, small, reduced }) {
   let w = 1; let h = 1
   const S = { t: 0, press: 0, explode: 0, scan: 0, scanY: 10, wire: false, glow: 0 }
 
-  function keyframe (t, outPos, outTarget) {
-    const i = Math.min(KEYS.length - 2, Math.max(0, Math.floor(t)))
-    const k = ease(t - i)
-    const [p0, t0] = KEYS[i]; const [p1, t1] = KEYS[i + 1]
-    outPos.set(p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k, p0[2] + (p1[2] - p0[2]) * k)
-    outTarget.set(t0[0] + (t1[0] - t0[0]) * k, t0[1] + (t1[1] - t0[1]) * k, t0[2] + (t1[2] - t0[2]) * k)
+  // screen area the subject may use, in px (set by the page from where the copy sits)
+  const safe = { left: 0, right: 1, top: 0, bottom: 1 }
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+  const shot = (k, o) => {
+    if (k.pos) {
+      o.p.set(...k.pos); o.q.set(...k.target)
+      o.ox = 0; o.oy = w < h ? -h * 0.1 : 0
+      return o
+    }
+    const padX = (k.padX || 0) * (w < h ? 0.5 : 1); const padY = k.padY || 0
+    const ax = Math.max(40, (safe.right - safe.left) / 2 - padX)
+    const ay = Math.max(40, (safe.bottom - safe.top) / 2 - padY)
+    const d = Math.max(k.rx / ax, k.ry / ay) * (h / 2) / tanV
+    o.q.set(...k.target)
+    o.p.set(k.dir[0] * d, k.dir[1] * d, k.dir[2] * d).add(o.q)
+    // the subject sits in the middle of the free area
+    o.ox = w / 2 - (safe.left + safe.right) / 2
+    o.oy = h / 2 - (safe.top + safe.bottom) / 2
+    return o
   }
+  const sA = { p: new THREE.Vector3(), q: new THREE.Vector3(), ox: 0, oy: 0 }
+  const sB = { p: new THREE.Vector3(), q: new THREE.Vector3(), ox: 0, oy: 0 }
+  let offX = 0; let offY = 0
+  function keyframe (t, outPos, outTarget) {
+    let i = 0
+    while (i < SHOTS.length - 2 && t >= SHOTS[i + 1].t) i++
+    const a = SHOTS[i]; const b = SHOTS[i + 1]
+    const k = ease((t - a.t) / (b.t - a.t))
+    shot(a, sA); shot(b, sB)
+    outPos.lerpVectors(sA.p, sB.p, k)
+    outTarget.lerpVectors(sA.q, sB.q, k)
+    // ease the distance in log space so a big zoom feels even
+    const dA = sA.p.distanceTo(sA.q); const dB = sB.p.distanceTo(sB.q)
+    const dir = tmpA.subVectors(outPos, outTarget)
+    if (dir.lengthSq() > 1e-10) outPos.copy(outTarget).addScaledVector(dir.normalize(), dA * Math.pow(dB / dA, k))
+    offX = sA.ox + (sB.ox - sA.ox) * k
+    offY = sA.oy + (sB.oy - sA.oy) * k
+  }
+  function setSafe (r) { Object.assign(safe, r) }
 
   function apply (t, time) {
     S.t = t
@@ -304,21 +345,9 @@ export async function createScene ({ canvas, small, reduced }) {
 
     // camera
     keyframe(t, camPos, camTarget)
-    // portrait: pull back so the subject fits the narrow frame
-    const a = w / h
-    if (a < 1) {
-      const wide = 1.25
-      // the dimension beat needs room for labels on both sides
-      const close = Math.max(1, 0.72 / Math.max(0.45, a)) * (1 + 0.28 * ramp(t, 3.6, 4.0) * (1 - ramp(t, 4.7, 5.0)))
-      tmpA.subVectors(camPos, camTarget).multiplyScalar(wide + (close - wide) * ramp(t, 2.5, 3.0))
-      camPos.copy(camTarget).add(tmpA)
-    }
     camera.position.copy(camPos)
     camera.lookAt(camTarget)
-    // shift the subject away from the copy column on wide screens, up on phones
-    const shift = ramp(t, 2.4, 3.0)
-    if (a >= 1) camera.setViewOffset(w, h, -w * 0.17 * shift, 0, w, h)
-    else camera.setViewOffset(w, h, 0, h * (0.1 + 0.06 * shift), w, h)
+    camera.setViewOffset(w, h, offX, offY, w, h)
 
     // close-ups get more key and a stronger rim so the printed texture reads
     const close = ramp(t, 2.5, 3.1)
@@ -361,7 +390,7 @@ export async function createScene ({ canvas, small, reduced }) {
   renderer.compile(scene, camera)
 
   return {
-    renderer, scene, camera, apply, render, resize, project, stepWalkers,
-    node, cells, seeds, S, U, tile
+    renderer, scene, camera, apply, render, resize, project, stepWalkers, setSafe,
+    node, cells, seeds, S, U, tile, safe
   }
 }
