@@ -1,0 +1,163 @@
+# nihonnotairu: Handoff
+
+Hack the Ridge, Saturday Dec 5, 2026. Theme: **City Sustainability**. Submission deadline: **5:30 PM** (aim to submit by 5:00).
+
+This file is the single source of truth for the team (and for any Claude account picking up the work). Update the "Status" section as things get done.
+
+---
+
+## 1. The project in one line
+
+A **footstep energy tile**, inspired by the energy-harvesting floors Japan has trialled at train station ticket gates. Each step spins a NEMA17 stepper motor used as a generator, which flashes LEDs in the tile, and an ESP32-S3 counts every step and serves a live dashboard over its own WiFi.
+
+## 2. Pitch / problem framing
+
+- **Don't claim it powers the city.** Judges will know the energy per step is small (Pavegen, the best-known company doing this, recently went into administration).
+- **The claim:** a sidewalk tile that **lights itself and counts the people walking over it**, with:
+  - no wiring
+  - no batteries
+- **Why cities care:**
+  - pedestrian counts are useful for planning walking and transit infrastructure
+  - self-powered sensors and lights avoid trenching power to every device
+- **Be upfront about the energy:** say the per-step number yourselves. Judges trust a team that names its own limits.
+- **Scaling story:** more tiles mean more steps. The dashboard shows steps today, energy collected, and a projection for a busy location (e.g. a station entrance), with a footfall number you can type in.
+
+## 3. Decisions already made
+
+- **Footstep tile, not shoes.**
+  - Shoes: a NEMA17 is too heavy and bulky, there are no piezo discs in the kits, and a walking demo with wires is likely to fail.
+- **Generator: NEMA17 17HS3401** (2 available, taken from the `breaker` project).
+  - It makes a usable voltage even turned slowly (many poles), so a rack and pinion can drive it directly with no gear train.
+  - Don't use the kit DC motors (small hobby motors, too weak).
+  - Don't use the 28BYJ-48 (only one, and it's weaker).
+- **Controller: Freenove ESP32-S3-WROOM.**
+  - It hosts its own WiFi network (e.g. "StepTile"). Judges join and open `192.168.4.1`. This avoids the school WiFi.
+  - Backup: USB serial to a laptop, with a Chrome page using Web Serial (same dashboard, over the cable).
+  - Spare: a Raspberry Pi Pico (2 available, one from `breaker`), no WiFi, USB-only fallback.
+- **The motor is the sensor.** Each step makes a voltage spike, so no separate step sensor is needed.
+- **Capacitors:** currently only 10 µF (25 V / 50 V) on hand. Stack them in parallel (capacitance adds), and swap in bigger ones later if you get them.
+
+## 4. Circuit
+
+```
+NEMA17 coil A ──► bridge rectifier A ─┐
+                                       ├──► (+) rectified rail ──► 10k ──┬──► ESP32-S3 GPIO1 (ADC1)
+NEMA17 coil B ──► bridge rectifier B ─┘                                  └──► 2k ──► GND
+                                       │
+                                       └──► 1N4001 (isolation diode) ──► capacitor bank (+) ──► LEDs (each with 220 Ω)
+(−) rectified rail ──► GND (shared with ESP32 GND, capacitor (−), LED (−))
+```
+
+- **Finding the coils:** twist two motor wires together and turn the shaft. If it suddenly gets hard to turn, those two wires are one coil.
+- **Bridge rectifiers:** 4 × 1N4001/1N4007 each. Two coils means 8 diodes, plus 1 isolation diode = 9. You have 11.
+- **Why the isolation diode:** big capacitors smooth out the voltage and make steps hard to detect. Sensing **before** the diode means the ESP always sees a sharp spike per step, whatever capacitors are fitted. The divider also gives the spike a path to drain away.
+- **Voltage divider (10k over 2k):** reduces the voltage 6×, so a 12 V spike reaches the ESP as 2 V. Safe up to about 18 V.
+  - **Never** connect the motor straight to the ESP or the Pico. Their pins only take up to 3.3 V.
+- **ESP32-S3 pins:**
+  - Use **GPIO1** (or GPIO2) for the analog read.
+  - **Avoid GPIO11–20** for analog. Those are on ADC2, which stops working while WiFi is on.
+  - Many other pins on the Freenove board go to the camera connector.
+- **Capacitor bank:**
+  - Build it on a breadboard section or a female header strip so it's easy to swap.
+  - The stripe (−) side goes to the − rail. Use ratings of 25 V or more (50 V preferred).
+  - Discharge through a 220 Ω resistor before swapping.
+- **Pico fallback:** the same circuit, with the divider going to **GP26** (ADC0).
+
+## 5. Mechanism (to design and print)
+
+- **Tile:** about 15 cm square top plate. It drops about **15–20 mm** when stepped on.
+- **Rack and pinion:**
+  - A vertical rack hangs from the underside of the top plate.
+  - It meshes with a small pinion on the NEMA17's 5 mm D-shaft.
+  - A small pinion means more motor rotation per press, which means higher voltage.
+- **Motor mount:**
+  - NEMA17 holes are 31 mm square, M3 screws.
+  - The centre boss is 22 mm, so cut a hole of about 23 mm.
+  - Mount the motor horizontally on a vertical bracket on the base plate.
+- **Rack guide:** a wall or channel behind the rack so it can't flex away from the pinion under load. This is the most important mechanical detail.
+- **Return springs** at the 4 corners: click-pen springs or foam blocks. Rubber bands from plate to base can hold it down against the springs.
+- **Leave margin:** make the rack teeth span about 10 mm more than the travel at each end, in case the resting height varies.
+- **Printing (one printer):**
+  - Order: rack + pinion + motor mount first, base second, top plate last.
+  - Use cardboard or plywood for the top plate if time is short (saves about 1 hour).
+  - Use draft settings (about 0.28 mm layers, 10–15% infill).
+
+## 6. Dashboard (on the ESP32-S3)
+
+- **Shows:**
+  - a big live step count
+  - a tile graphic that flashes on every step
+  - steps per minute
+  - the peak voltage of the last step
+  - an energy estimate
+  - a "projection" box where you type a daily footfall and it scales up the energy and count
+- **Serial output format** (for the USB fallback): one line per step, e.g. `STEP,<count>,<peak_volts>`.
+- **Step detection:**
+  - Read GPIO1 fast. Convert to real volts (× 6 for the divider).
+  - A step is detected when the voltage crosses a threshold (~1 V real).
+  - Then wait about 300 ms before counting another, so one press isn't counted twice.
+
+## 7. Feasibility (honest numbers)
+
+- A 70 kg person dropping 15–20 mm puts in about 10 J at most.
+- After motor and diode losses, expect roughly **0.1–1 J captured per step**:
+  - enough for a clear LED flash and a clean spike on the dashboard
+  - not enough to run the ESP, which stays on USB power
+- **Biggest risk: the mechanism.**
+  - the rack staying meshed
+  - the plate returning evenly
+  - the pinion being small enough
+- **Fallback:** if generation fails, the tile still counts steps with a kit sensor (IR obstacle sensor HW-201 or vibration switch SW-18020P), so there's still a finished demo.
+
+## 8. Timeline
+
+| Time | Goal |
+|---|---|
+| by 10:30 | Print started. Coil pairs found; flicking the shaft by hand lights an LED |
+| 10:30–12:30 | Rectifiers + divider + ESP step detection working by hand-spinning the motor; dashboard basics |
+| **12:30** | **Basic version done:** pressing the assembled rack by hand flashes the LEDs and updates the dashboard |
+| 12:30–3:30 | Full tile assembled, springs tuned, second coil added, dashboard polished, more capacitors |
+| **3:30** | **Stop adding features.** Bug fixes only |
+| 3:30–4:45 | Backup demo video, slides, Devpost writeup |
+| **by 5:00** | Submit (deadline 5:30). Rehearse the pitch |
+
+## 9. Parts we're using (from the kit inventory + breaker)
+
+- **From breaker:**
+  - 2 × NEMA17 17HS3401
+  - Pico #2 (spare)
+- **Separate board:** Freenove ESP32-S3-WROOM
+- **From the kits:**
+  - 1N4001 ×6, 1N4007 ×5 (rectifiers + isolation diode)
+  - 10 µF electrolytic ×16 (25 V / 50 V), to be added to or replaced with bigger capacitors
+  - resistors: 10k, 2k (divider), 220 Ω (LEDs)
+  - LEDs: white/yellow for the tile, plenty of each colour
+  - breadboard, jumper wires, female header strip
+  - fallback step sensors: HW-201 IR obstacle sensor, SW-18020P vibration switch
+- **Not needed:** HK4100F relay, L293D, ULN2003, stepper drivers.
+
+## 10. Context: last year's Hack the Ridge (2025) winners
+
+- Almost all of them were AI software apps aimed at a specific user group.
+  - 1st place, Ferdinand: an AI agent that turns speech into computer actions, for people with physical disabilities.
+- FreeMesh (an ESP32 mesh network, Best Solo) was the only clearly hardware project.
+- So a hands-on hardware demo stands out. Prize categories include Best Pitch and People's Choice.
+- Gallery: https://hack-the-ridge.devpost.com/project-gallery
+
+## 11. Sources for the pitch
+
+- Pavegen claims about 3 J per footstep: https://www.pavegen.com/faq
+- Pavegen criticism, and the company going into administration (Sept 30, 2026): https://en.wikipedia.org/wiki/Pavegen
+- MacKay's critique of car energy plates (for why we do footsteps, not cars): https://en.wikipedia.org/wiki/Electro-kinetic_road_ramp
+
+## Status
+
+- [ ] Coil pairs identified, LED lights when the shaft is flicked
+- [ ] Print started (rack / pinion / motor mount)
+- [ ] Rectifier + divider wired
+- [ ] ESP32-S3 step detection
+- [ ] WiFi dashboard
+- [ ] Tile assembled
+- [ ] Backup video
+- [ ] Slides + Devpost
+- [ ] Submitted

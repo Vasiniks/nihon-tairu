@@ -1,0 +1,8 @@
+.DS_Store
+.claude/
+build/
+*.bin
+*.elf
+*.map
+__pycache__/
+.venv/
