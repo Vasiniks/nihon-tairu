@@ -81,6 +81,7 @@
     <label><input type="checkbox" id="kf"> Kalman filter</label>
     <label>Smoothing <input type="range" id="kfs" min="0" max="100" value="50" disabled></label>
     <label>Count a step above <input type="number" id="thr" value="4.5" step="0.5" min="0.5" max="30"> V</label>
+    <label>Offset <input type="number" id="off" value="12" step="0.5" min="0" max="30"> V</label>
     <span class="spacer"></span>
     <button id="test" type="button">Test step</button>
     <button id="reset" type="button">Reset count</button>
@@ -159,7 +160,7 @@ function connect() {
   const es = new EventSource('/events');
   es.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
-    if (m.t === 'v') sample(Math.max(m.a ?? 0, m.b ?? 0));          // one channel: the two inputs read the same
+    if (m.t === 'v') sample(Math.max(0, Math.max(m.a ?? 0, m.b ?? 0) - offsetV));   // one channel, minus the resting offset
     else if (m.t === 'status') setStatus(m);
     else if (m.t === 'hello') hello = `firmware ${m.version}`;
   };
@@ -187,6 +188,9 @@ $('kf').onchange = (e) => { kf.on = e.target.checked; $('kfs').disabled = !kf.on
   $('caption').textContent = kf.on ? 'Generator voltage, Kalman filtered' : 'Generator voltage, raw'; };
 $('kfs').oninput = (e) => setSmoothing(+e.target.value);
 $('thr').onchange = (e) => { const t = parseFloat(e.target.value); if (t > 0) counter.thr = t; };
+// resting offset subtracted from every reading (the board idles at ~12 V while its ground is off)
+let offsetV = 12;
+$('off').onchange = (e) => { const o = parseFloat(e.target.value); if (o >= 0) offsetV = o; };
 
 // ---- graph -----------------------------------------------------------------------------
 const plot = $('plot'), g = plot.getContext('2d');
