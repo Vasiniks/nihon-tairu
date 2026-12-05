@@ -29,8 +29,8 @@ let autoN = 0;
 let paletteN = 0;
 let stepQueue = [];
 
-function newClock(speed = 60) {
-  return { simAnchor: 6 * 3600, realAnchor: Date.now(), speed };
+function newClock(speed = 1) {
+  return { simAnchor: 11 * 3600, realAnchor: Date.now(), speed };
 }
 function simNow(t = Date.now()) {
   return clock.simAnchor + ((t - clock.realAnchor) / 1000) * clock.speed;

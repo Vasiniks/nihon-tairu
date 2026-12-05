@@ -19,7 +19,7 @@ export const EPOCH = 170;             // real seconds per bot trip window
 export const BOT_MAX = 190;
 export const LOCKOUT_MS = 450;        // a tile someone else just pressed doesn't count again
 export const DAY = 86400;
-export const SPEED_DEFAULT = 60;
+export const SPEED_DEFAULT = 1; // real time: the page is locked to daytime
 
 export function hash(...xs) {
   let h = 0x811c9dc5 | 0;

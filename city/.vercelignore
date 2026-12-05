@@ -1,0 +1,16 @@
+# Files the Vercel CLI does not upload (gitignore syntax). See HOSTING.md, "Vercel".
+# Local server state and review screenshots
+data/
+review/
+node_modules/
+# The local Node server; on Vercel, api/ws.mjs and the api/ functions replace it
+server.mjs
+# Tests, the judging workflow and the font-subsetting script
+test-client.mjs
+test-*.mjs
+*.test.mjs
+judge-city-sim.workflow.js
+fonts/subset.py
+# Local secrets from `vercel env pull`
+.env
+.env.*
