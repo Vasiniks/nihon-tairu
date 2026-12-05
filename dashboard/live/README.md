@@ -1,7 +1,7 @@
 # Nihon no Tairu (日本のタイル) live bench dashboard
 
 One channel (the two inputs read the same), live generator volts with a 10 s graph, an optional Kalman filter, a step count
-(one step each time the raw voltage passes 7 V, adjustable), and the tile model pressed down by the voltage.
+(one step each time the raw voltage passes 4.5 V, adjustable), and the tile model pressed down by the voltage.
 Python stdlib + pyserial, one HTML file, three.js and the model come from site/ (no internet needed).
 
     # real board (pyserial lives in PlatformIO's python)

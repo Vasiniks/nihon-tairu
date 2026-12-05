@@ -80,7 +80,7 @@
   <div class="controls">
     <label><input type="checkbox" id="kf"> Kalman filter</label>
     <label>Smoothing <input type="range" id="kfs" min="0" max="100" value="50" disabled></label>
-    <label>Count a step above <input type="number" id="thr" value="7.0" step="0.5" min="0.5" max="30"> V</label>
+    <label>Count a step above <input type="number" id="thr" value="4.5" step="0.5" min="0.5" max="30"> V</label>
     <span class="spacer"></span>
     <button id="test" type="button">Test step</button>
     <button id="reset" type="button">Reset count</button>
@@ -109,7 +109,7 @@ const stepAt = [];                                    // sample serials where a 
 let serial = 0, lastSampleAt = 0;
 let shown = 0;                                        // the value on screen (raw or filtered)
 const kf = { on: false, x: 0, P: 1, Q: 0.01, R: 1 };
-const counter = { thr: 7, armed: true, peak: 0, lastMs: 0, steps: +(localStorage.getItem('nnt.steps') || 0), max: 0 };
+const counter = { thr: 4.5, armed: true, peak: 0, lastMs: 0, steps: +(localStorage.getItem('nnt.steps') || 0), max: 0 };
 const inject = [];                                    // test-step samples, merged into the stream
 
 function setSmoothing(v) { kf.Q = Math.pow(10, -4 * (v / 100)); }    // 0: light (Q=1), 100: heavy (Q=1e-4)
