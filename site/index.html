@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15233A">
+<meta name="description" content="StepTile: a 100 mm floor tile that turns a footstep into a few millijoules, enough to count the person who made it. No wiring, no batteries.">
+<title>nihon-tairu (日本タイル): the step pays for the sensor that counts the step</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2315233A'/%3E%3Cpath d='M8 3.2l4.2 2.4v4.8L8 12.8 3.8 10.4V5.6z' fill='%23FFC21A'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#step">Skip to the interactive tile</a>
+
+<header class="bar" id="top">
+  <a class="brand" href="#top" aria-label="nihon-tairu, back to top">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5l10.8 6.25v12.5L16 28.5 5.2 22.25V9.75z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="16" cy="16" r="3.4" class="brand-dot"/></svg>
+    <span class="brand-jp" lang="ja">日本タイル</span>
+    <span class="brand-en">nihon-tairu</span>
+  </a>
+  <nav aria-label="Sections">
+    <ol class="nav-list">
+      <li><a href="#step"><span class="nav-no">01</span>Step on it</a></li>
+      <li><a href="#how"><span class="nav-no">02</span>How it works</a></li>
+      <li><a href="#siting"><span class="nav-no">03</span>Siting</a></li>
+      <li><a href="#numbers"><span class="nav-no">04</span>Numbers</a></li>
+    </ol>
+  </nav>
+</header>
+
+<main>
+<!-- ============ HERO ============ -->
+<section class="hero" aria-labelledby="hero-title">
+  <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <p class="hero-kicker">StepTile, a footstep energy tile for Hack the Ridge 2026</p>
+      <h1 id="hero-title">The step pays for the sensor that counts the step.</h1>
+      <p class="hero-lede">A 100&nbsp;mm floor tile. A footstep pushes it down 18&nbsp;mm and spins a small generator: about 30&nbsp;millijoules. That's tiny, and it's enough to count the person who made it. No wiring, no batteries to swap.</p>
+      <p class="hero-actions">
+        <a class="btn btn-signal" href="#step">Step on a tile</a>
+        <a class="btn btn-ghost" href="#numbers">See the honest numbers</a>
+      </p>
+    </div>
+    <aside class="board" aria-label="Live model district counter">
+      <p class="board-title">This model district, live</p>
+      <dl class="board-grid">
+        <div><dt>Steps on tiles</dt><dd><b id="hero-steps">0</b></dd></div>
+        <div><dt>Energy collected</dt><dd><b id="hero-energy" class="is-energy">0.0</b><small>J</small></dd></div>
+        <div><dt>Counter runtime earned</dt><dd><b id="hero-days">0.0</b><small id="hero-days-unit">days</small></dd></div>
+      </dl>
+      <p class="board-note">Simulated walkers on 6 sites. Each step adds ~30&nbsp;mJ; one walking step runs a low-power counter for about 18&nbsp;minutes.</p>
+    </aside>
+  </div>
+  <p class="hero-scroll" aria-hidden="true">Scroll</p>
+</section>
+
+<!-- ============ 01 STEP ON IT ============ -->
+<section class="sec sec-dark" id="step" aria-labelledby="step-title">
+  <div class="sec-head">
+    <p class="station" aria-hidden="true"><span class="station-l">N</span><span class="station-n">01</span></p>
+    <div>
+      <h2 id="step-title">Step on it yourself</h2>
+      <p class="jp" lang="ja">踏んでみて</p>
+    </div>
+  </div>
+  <div class="step-grid">
+    <div class="stage stage-step">
+      <canvas id="step-canvas" aria-hidden="true"></canvas>
+      <button type="button" class="stage-hit" id="step-hit" aria-describedby="step-help">
+        <span class="sr">Step on the tile. Press and hold for a gentle step, tap quickly for a stomp.</span>
+      </button>
+      <div class="press-scale" aria-hidden="true">
+        <div class="press-track">
+          <span class="press-zone">Stomp</span><span class="press-zone">Walk</span><span class="press-zone">Gentle</span>
+          <i class="press-marker" id="press-marker"></i>
+        </div>
+        <p class="press-caption" id="press-caption">Tap fast for a stomp, hold for a gentle press</p>
+      </div>
+    </div>
+    <div class="readout" aria-live="polite" aria-atomic="false">
+      <p class="lede" id="step-help">Press the tile with your mouse or finger, or hold <kbd>Space</kbd>. A quick, sharp tap is a stomp; a slow press is a gentle step. The faster the plate drops, the faster the generator spins and the more it makes.</p>
+      <div class="ro-main">
+        <p class="ro-label">This step</p>
+        <p class="ro-big"><b id="ro-mj" class="is-energy">0</b><span>mJ</span></p>
+        <p class="ro-kind" id="ro-kind">Waiting for your first step</p>
+      </div>
+      <dl class="ro-list">
+        <div><dt>Steps</dt><dd id="ro-count">0</dd></div>
+        <div><dt>Total energy</dt><dd><span id="ro-total">0</span> <small id="ro-total-unit">mJ</small></dd></div>
+        <div><dt>Runs a low-power counter for</dt><dd id="ro-runtime">0 min</dd></div>
+      </dl>
+      <div class="meter" role="img" aria-labelledby="meter-label" id="meter">
+        <p class="meter-label" id="meter-label">One day of counting needs 2.4&nbsp;J: <span id="meter-pct">0%</span> earned</p>
+        <div class="meter-track"><i id="meter-fill"></i></div>
+      </div>
+      <p class="fine">You put about 12&nbsp;J into the tile with each step (70&nbsp;kg dropping 18&nbsp;mm). Even a stomp keeps well under 1% of it; the springs and the hard stop take the rest.</p>
+      <button type="button" class="btn btn-quiet" id="step-reset">Reset</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 HOW IT WORKS ============ -->
+<section class="sec sec-light" id="how" aria-labelledby="how-title">
+  <div class="sec-head">
+    <p class="station" aria-hidden="true"><span class="station-l">N</span><span class="station-n">02</span></p>
+    <div>
+      <h2 id="how-title">How it works</h2>
+      <p class="jp" lang="ja">しくみ</p>
+    </div>
+  </div>
+  <div class="how-grid">
+    <div class="how-text">
+      <p class="lede">These are the real CAD parts of the tile we printed for the demo, animated with the motion from our CAD report. Drag to turn it.</p>
+      <ol class="how-steps">
+        <li><b>The plate drops 18&nbsp;mm</b> and lands on a hard stop, so body weight never goes through the gear teeth.</li>
+        <li><b>A rack under the plate</b> turns a 12-tooth pinion about 115° (2.0&nbsp;rad) per press.</li>
+        <li><b>The pinion spins a NEMA17 stepper motor</b> used backwards, as a generator.</li>
+        <li><b>The pulse flashes a proof-of-power LED</b> and an ESP32-S3 counts the step. Springs in three tubes push the plate back up.</li>
+      </ol>
+      <div class="controls" role="group" aria-label="Model controls">
+        <label class="slider">
+          <span>Press depth <output id="press-out">0.0 mm</output></span>
+          <input type="range" id="press-range" min="0" max="18" step="0.1" value="0">
+        </label>
+        <div class="toggles">
+          <button type="button" class="chip" id="t-anim" aria-pressed="true">Animate</button>
+          <button type="button" class="chip" id="t-xray" aria-pressed="false">X-ray</button>
+          <button type="button" class="chip" id="t-explode" aria-pressed="false">Exploded</button>
+        </div>
+      </div>
+      <p class="fine">Hexagon 100&nbsp;mm across flats, 70&nbsp;mm tall. Gear: module 1.5, 12 teeth, 25° pressure angle. The CAD fit check finds no overlaps at rest or at full press.</p>
+    </div>
+    <div class="stage stage-how">
+      <canvas id="how-canvas" aria-label="3D model of the StepTile mechanism" role="img"></canvas>
+      <ul class="tags" id="how-tags" aria-hidden="true">
+        <li data-part="plate">Plate</li>
+        <li data-part="rack">Rack</li>
+        <li data-part="pinion">Pinion</li>
+        <li data-part="motor">NEMA17 generator</li>
+        <li data-part="tubes">Spring tubes</li>
+        <li data-part="screw">Stop screw</li>
+      </ul>
+      <p class="stage-status" id="how-status">Loading the CAD parts</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 SITING ============ -->
+<section class="sec sec-dark" id="siting" aria-labelledby="siting-title">
+  <div class="sec-head">
+    <p class="station" aria-hidden="true"><span class="station-l">N</span><span class="station-n">03</span></p>
+    <div>
+      <h2 id="siting-title">Where a tile goes decides what it's worth</h2>
+      <p class="jp" lang="ja">設置場所</p>
+    </div>
+  </div>
+  <p class="lede lede-wide">A tile only earns when people step on it. Place tiles around the district and compare. A walking step makes about 30&nbsp;mJ, so the counter needs roughly 80 of them a day to run itself.</p>
+  <div class="map-grid">
+    <div class="stage stage-map">
+      <canvas id="map-canvas" aria-hidden="true"></canvas>
+      <div class="pins" id="map-pins"></div>
+    </div>
+    <div class="sites">
+      <div class="assume" role="group" aria-labelledby="assume-label">
+        <p id="assume-label">Average energy per step</p>
+        <div class="seg">
+          <button type="button" class="chip" data-mj="3" aria-pressed="false">Gentle 3&nbsp;mJ</button>
+          <button type="button" class="chip" data-mj="30" aria-pressed="true">Walking 30&nbsp;mJ</button>
+          <button type="button" class="chip" data-mj="70" aria-pressed="false">Stomp 70&nbsp;mJ</button>
+        </div>
+      </div>
+      <ul class="site-list" id="site-list"></ul>
+      <div class="totals" aria-live="polite" id="totals"></div>
+      <p class="fine">Steps per tile per day are our rough estimates for one tile laid where walkers' feet land, not survey data. Energy per step comes from the motor's listed specs and our gearing; we'll replace both with measured values.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 NUMBERS ============ -->
+<section class="sec sec-light" id="numbers" aria-labelledby="numbers-title">
+  <div class="sec-head">
+    <p class="station" aria-hidden="true"><span class="station-l">N</span><span class="station-n">04</span></p>
+    <div>
+      <h2 id="numbers-title">What a step can and can't power</h2>
+      <p class="jp" lang="ja">正直な数字</p>
+    </div>
+  </div>
+  <div class="num-grid">
+    <div class="ratio">
+      <p class="lede">Japan has trialled energy-harvesting floors at station ticket gates. The physics is the same for everyone: a step is a small push over a short distance.</p>
+      <figure class="squares" aria-labelledby="sq-cap">
+        <div class="sq-in"><span>12&nbsp;J in</span><div class="sq-out" title="30 mJ"></div></div>
+        <figcaption id="sq-cap">The big square is the ~12&nbsp;J a 70&nbsp;kg person puts in by pressing the plate 18&nbsp;mm. The yellow dot, drawn to the same scale, is the ~30&nbsp;mJ a walking step gets out: <b>about 0.25%</b>.</figcaption>
+      </figure>
+    </div>
+    <div class="needs">
+      <h3>Steps a day needed to run each load <span>(at 30&nbsp;mJ a step, log scale)</span></h3>
+      <div class="chart" id="needs-chart"></div>
+      <ul class="verdicts">
+        <li class="v-yes"><b>Its own counter and radio: yes.</b> A microcontroller that sleeps at microamps and reports every 15 minutes needs ~2.4&nbsp;J a day, about 80 steps.</li>
+        <li class="v-some"><b>A wayfinding LED at night: only at busy spots.</b> One 1&nbsp;mA LED for 12 hours needs ~86&nbsp;J, about 2,900 steps. In the product, storage powers the counter first and only the surplus lights a shared LED.</li>
+        <li class="v-no"><b>Street lighting: no.</b> One 50&nbsp;W streetlight for a 12-hour night is ~2.2&nbsp;MJ, about 72 million steps. We don't claim it.</li>
+        <li class="v-no"><b>Our own demo: no.</b> The prototype's ESP32-S3 runs on USB. Its WiFi dashboard uses ~43&nbsp;kJ a day, about 1.4 million steps' worth. The LED in the tile is a meter, not a light: it shows the step made electricity.</li>
+      </ul>
+      <p class="fine">Estimates from the 17HS3401 motor's listed specs (0.28&nbsp;N·m, 2.4&nbsp;Ω, 2.8&nbsp;mH per phase) and our 9&nbsp;mm pinion. Gentle 0.2&nbsp;s press ≈ 3&nbsp;mJ, walking 0.1&nbsp;s ≈ 30&nbsp;mJ, stomp 0.05&nbsp;s ≈ 70&nbsp;mJ, best case into a matched load. The bridge diodes eat most of a gentle step; Schottky diodes or a gear-up are the obvious next steps.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <p class="foot-brand"><span lang="ja">日本タイル</span> nihon-tairu</p>
+    <p>Built in a day at <b>Hack the Ridge 2026</b> for the City Sustainability theme by Vasiniks, Cave5775 and waterprisem. Inspired by the energy-harvesting floors trialled at Japanese station ticket gates.</p>
+    <p><a href="https://github.com/Vasiniks/nihon-tairu">Source, CAD, firmware and schematic on GitHub</a></p>
+    <p class="fine">Every energy figure on this page is an estimate from our prototype's design numbers, not a measurement.</p>
+  </div>
+</footer>
+
+<noscript><p class="noscript">The 3D views need JavaScript and WebGL. The text and numbers above still tell the whole story.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
