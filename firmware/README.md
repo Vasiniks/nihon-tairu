@@ -29,3 +29,7 @@ Edit `dashboard/index.html` and reload it. No firmware upload needed.
 - `GET /api/cluster`: the dashboard's cluster feed, tiles A and B (`dashboard/index.html?cluster=192.168.4.1`).
 - Two tiles: tile A's divider on **GPIO1**, tile B's on **GPIO2** (wiring: `schematic/WIRING.md`). Serial `s` fakes a tile A step, `s 2` a tile B step.
 - `POST /api/reset`, `POST /api/sim` (fake a step): 204.
+
+## E-paper display
+
+The pedestrian e-paper screen has its own PlatformIO firmware in this folder (`platformio.ini`, `src/`, `lib/IT8951/`). See [EPAPER.md](EPAPER.md) for the firmware, [WIRING.md](WIRING.md) for wiring and [../docs/epaper-ui-guide.md](../docs/epaper-ui-guide.md) for designing the screen.

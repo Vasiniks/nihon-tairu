@@ -1,0 +1,6 @@
+e-paper case
+outer 160.4 x 108.8 x 4.4 mm, window 132.4 x 95.8 mm
+stand slot 4.9 mm wide, tilt 18 deg
+Bezel: 10.5 cm^3 -> /Users/victoria/Documents/GitHub/nihonnotairu/cad/out/epaper_case_bezel.stl
+Back: 5.1 cm^3 -> /Users/victoria/Documents/GitHub/nihonnotairu/cad/out/epaper_case_back.stl
+Stand: 11.2 cm^3 -> /Users/victoria/Documents/GitHub/nihonnotairu/cad/out/epaper_case_stand.stl
