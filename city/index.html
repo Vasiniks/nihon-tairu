@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>日本タイル 街 · Spadina</title>
+<meta name="description" content="A shared, simulated Spadina Avenue paved with footstep energy tiles. Walk on it with everyone else.">
+<meta name="theme-color" content="#1D2D4A">
+<style>
+:root{
+  --paper:#ECEDEA; --plate:#FAFAF8; --paver:#D6D7D2; --joint:#BCBEB8;
+  --kon:#1D2D4A; --kon-2:#545F75; --hair:#CDCFCA;
+  --tenji:#F0B416; --tenji-deep:#D99A08; --shu:#C73E2B; --ok:#2E7652;
+  --gothic:"BIZ UDPGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","YuGothic","Noto Sans JP","Noto Sans CJK JP",Meiryo,system-ui,sans-serif;
+  --mincho:"BIZ UDPMincho","Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif;
+  --ease-out:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--kon);font-family:var(--gothic);-webkit-font-smoothing:antialiased}
+body{min-height:100dvh}
+.wrap{max-width:1480px;margin:0 auto;padding:14px 16px 28px}
+
+/* station name board */
+.board{background:var(--plate);border:1px solid var(--hair);border-radius:6px;overflow:hidden;box-shadow:0 1px 0 rgba(29,45,74,.06)}
+.board-top{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 16px 8px}
+.badge{width:46px;height:46px;flex:none}
+.title{text-align:center;line-height:1}
+.title .kana{font-size:11px;letter-spacing:.5em;color:var(--kon-2);margin-left:.5em}
+.title h1{margin:4px 0 4px;font-size:clamp(24px,4.6vw,40px);font-weight:800;letter-spacing:.06em}
+.title h1 .machi{color:var(--shu)}
+.title .roman{font-size:12px;letter-spacing:.32em;color:var(--kon-2)}
+.stripe{position:relative;display:flex;justify-content:space-between;align-items:center;background:var(--kon);color:#fff;font-weight:700;font-size:12.5px;padding:7px 14px}
+.stripe::before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--shu);border:2px solid var(--plate);transform:translateX(-50%)}
+
+.lede{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 2px 10px;flex-wrap:wrap}
+.lede p{margin:0;max-width:640px;font-size:13.5px;line-height:1.55;color:var(--kon-2)}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--hair);background:var(--plate);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--tenji);display:block}
+.pill.live i{background:var(--ok);box-shadow:0 0 0 3px rgba(46,118,82,.15)}
+
+/* layout */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start}
+.mapbox{position:relative;border-radius:6px;overflow:hidden;border:1px solid var(--hair);background:#DADBD6;height:min(78vh,860px);touch-action:none;user-select:none;-webkit-user-select:none}
+#map{display:block;width:100%;height:100%;cursor:grab}
+#map.drag{cursor:grabbing}
+.mapui{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.mapui button,.chip{font:inherit;font-size:12px;font-weight:700;color:var(--kon);background:rgba(250,250,248,.94);border:1px solid var(--hair);border-radius:6px;padding:7px 10px;cursor:pointer;min-width:38px;box-shadow:0 1px 2px rgba(29,45,74,.08)}
+.mapui button[aria-pressed="true"]{background:var(--kon);color:#fff;border-color:var(--kon)}
+.mapui button:active{transform:translateY(1px)}
+.clock{position:absolute;left:10px;top:10px;background:rgba(29,45,74,.92);color:#fff;border-radius:6px;padding:7px 11px;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:8px}
+.clock b{font-size:22px;letter-spacing:.04em}
+.clock span{font-size:11px;opacity:.8}
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(250,250,248,.95);border:1px solid var(--hair);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(29,45,74,.12);transition:opacity .4s}
+.legend{position:absolute;left:10px;bottom:12px;display:flex;gap:10px;font-size:11px;font-weight:700;color:var(--kon-2);background:rgba(250,250,248,.9);border-radius:6px;padding:5px 8px;border:1px solid var(--hair)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:block;width:9px;height:9px;border-radius:50%}
+.tip{position:absolute;pointer-events:none;background:var(--kon);color:#fff;font-size:12px;border-radius:6px;padding:7px 9px;line-height:1.4;max-width:220px;opacity:0;transition:opacity .15s}
+
+/* side panel */
+.panel{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--plate);border:1px solid var(--hair);border-radius:6px;padding:12px 14px}
+.card h2{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:12.5px;font-weight:700;color:var(--kon-2);letter-spacing:.02em}
+.card h2 .ja{font-family:var(--mincho);font-size:17px;color:var(--kon);font-weight:700}
+
+/* LED readings board, like the dashboard */
+.led{background:#16202F;border-radius:6px;padding:12px 14px;color:#fff;position:relative;overflow:hidden}
+.led::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.2px);background-size:4px 4px;pointer-events:none}
+.led h2{color:#9AA6BA;margin:0 0 8px;font-size:12px;display:flex;gap:8px;align-items:baseline}
+.led h2 .ja{font-family:var(--mincho);font-size:16px;color:#fff}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:10px}
+.row .k{font-size:12px;color:#C9D1DE;display:flex;align-items:center;gap:7px}
+.row .k i{width:9px;height:9px;border-radius:50%;display:block}
+.row .v{font-variant-numeric:tabular-nums;color:var(--tenji);font-size:22px;font-weight:800;text-align:right;text-shadow:0 0 8px rgba(240,180,22,.35)}
+.row .s{font-size:11px;color:#8D99AD;text-align:right;grid-column:2/4;margin-top:-6px}
+.row.total{border-top:1px dashed rgba(255,255,255,.18);padding-top:8px}
+.row.total .v{font-size:28px}
+.split{height:8px;border-radius:4px;background:#2A3548;overflow:hidden;display:flex;margin-top:4px}
+.split b{display:block;height:100%}
+
+/* you */
+.you{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+.dot{width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--hair)}
+.you input{font:inherit;font-weight:700;font-size:14px;color:var(--kon);border:1px solid var(--hair);border-radius:6px;padding:7px 9px;width:100%;background:#fff}
+.mine{display:flex;gap:18px;margin-top:10px}
+.mine div{display:flex;flex-direction:column}
+.mine b{font-size:22px;font-variant-numeric:tabular-nums}
+.mine span{font-size:11px;color:var(--kon-2)}
+
+/* chart */
+#chart{width:100%;height:110px;display:block}
+.axis{display:flex;justify-content:space-between;font-size:10px;color:var(--kon-2);margin-top:3px}
+
+/* loads */
+.loads{display:grid;gap:9px}
+.load .top{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
+.load .top b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.load .note{font-size:11px;color:var(--kon-2)}
+.bar{height:6px;border-radius:3px;background:var(--paver);overflow:hidden;margin-top:4px}
+.bar b{display:block;height:100%;background:var(--tenji);border-radius:3px;transition:width .6s var(--ease-out)}
+.load.contrast .bar b{background:var(--shu)}
+
+/* leaderboard */
+.lb{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:r}
+.lb li{display:grid;grid-template-columns:18px 12px 1fr auto;gap:8px;align-items:center;font-size:13px;counter-increment:r}
+.lb li::before{content:counter(r);font-weight:800;color:var(--kon-2);font-size:12px}
+.lb li i{width:12px;height:12px;border-radius:50%;display:block}
+.lb li b{font-variant-numeric:tabular-nums}
+.lb li.me{font-weight:800}
+.empty{font-size:12.5px;color:var(--kon-2)}
+
+.honest{font-size:12.5px;line-height:1.55;color:var(--kon-2)}
+.honest strong{color:var(--kon)}
+.host{display:flex;gap:6px;flex-wrap:wrap}
+.host .chip[aria-pressed="true"]{background:var(--kon);color:#fff}
+.qr{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}
+.qr img{width:120px;height:120px;background:#fff;border-radius:6px;padding:6px;border:1px solid var(--hair)}
+.qr p{margin:0;font-size:13px;line-height:1.5}
+.qr code{font-size:11.5px;word-break:break-all;color:var(--kon-2)}
+footer{margin-top:16px;font-size:11px;color:var(--kon-2);text-align:center}
+
+body.screen .mapbox{height:calc(100dvh - 190px)}
+body.screen .main{grid-template-columns:minmax(0,1fr) 400px}
+.only-screen{display:none}
+body.screen .only-screen{display:block}
+body.screen .not-screen{display:none}
+
+@media (max-width:900px){
+  .main{grid-template-columns:1fr}
+  .mapbox{height:64vh}
+  .wrap{padding:10px 10px 24px}
+  .lede p{font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){ .bar b{transition:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="board">
+    <div class="board-top">
+      <svg class="badge" viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="none" stroke="#1D2D4A" stroke-width="3"/><text x="24" y="21" text-anchor="middle" font-size="8" font-weight="700" fill="#1D2D4A">NT</text><text x="24" y="35" text-anchor="middle" font-size="13" font-weight="800" fill="#C73E2B">街</text></svg>
+      <div class="title">
+        <div class="kana">にほんタイル・まち</div>
+        <h1>日本タイル <span class="machi">街</span></h1>
+        <div class="roman">SPADINA · スパダイナ</div>
+      </div>
+    </div>
+    <div class="stripe"><span>← あるく Aruku</span><span>でんき Denki →</span></div>
+  </header>
+
+  <div class="lede">
+    <p>A simulated Spadina Avenue paved with StepTiles. The grey dots are simulated walkers; the coloured dots are real people on this page. <strong>Tap the map to walk</strong> onto the glowing tile patches and your steps make power too.</p>
+    <span class="pill" id="status"><i></i><span>Connecting…</span></span>
+  </div>
+
+  <div class="main">
+    <div class="mapbox" id="mapbox">
+      <canvas id="map" aria-label="Top-down map of Spadina Avenue with tile patches, walkers and players"></canvas>
+      <div class="clock" aria-live="off"><b id="clock">07:00</b><span id="daypart">morning</span></div>
+      <div class="mapui">
+        <button id="b-follow" aria-pressed="false" title="Follow me">Me</button>
+        <button id="b-fit" title="Whole street">Fit</button>
+        <button id="b-in" title="Zoom in" aria-label="Zoom in">+</button>
+        <button id="b-out" title="Zoom out" aria-label="Zoom out">−</button>
+        <button id="b-heat" aria-pressed="false" title="Foot-traffic heat map">Heat</button>
+      </div>
+      <div class="legend"><span><i style="background:rgba(29,45,74,.45)"></i>Bots (×10 people)</span><span><i id="lg-me" style="background:#C73E2B"></i>You</span><span><i style="background:#F0B416"></i>Tiles</span></div>
+      <div class="hint" id="hint">Tap anywhere to walk there · arrows / WASD work too</div>
+      <div class="tip" id="tip"></div>
+    </div>
+
+    <aside class="panel">
+      <section class="card only-screen">
+        <h2><span class="ja">参加</span>Join from your phone</h2>
+        <div class="qr"><img id="qr" alt="QR code to join"><p>Scan to walk on Spadina with everyone here.<br><code id="joinurl"></code></p></div>
+      </section>
+
+      <section class="led" aria-label="Energy today">
+        <h2><span class="ja">発電</span>Energy collected today</h2>
+        <div class="rows">
+          <div class="row"><span class="k"><i style="background:#8D99AD"></i>Bots</span><span></span><span class="v" id="v-bot">0 J</span><span class="s" id="s-bot">0 steps</span></div>
+          <div class="row"><span class="k"><i style="background:var(--shu)"></i>People</span><span></span><span class="v" id="v-ppl">0 J</span><span class="s" id="s-ppl">0 steps</span></div>
+          <div class="row total"><span class="k">Combined</span><span></span><span class="v" id="v-all">0 J</span><span class="s" id="s-all">0 Wh</span></div>
+        </div>
+        <div class="split" aria-hidden="true"><b id="sp-bot" style="background:#8D99AD;width:100%"></b><b id="sp-ppl" style="background:var(--shu);width:0"></b></div>
+      </section>
+
+      <section class="card not-screen">
+        <h2><span class="ja">あなた</span>You</h2>
+        <div class="you"><span class="dot" id="mydot"></span><input id="myname" maxlength="18" aria-label="Your name" placeholder="Your name"></div>
+        <div class="mine"><div><b id="my-steps">0</b><span>tile steps</span></div><div><b id="my-j">0 mJ</b><span>you made</span></div><div><b id="my-shared">0</b><span>shared steps</span></div></div>
+      </section>
+
+      <section class="card">
+        <h2><span class="ja">時間</span>Energy per hour today</h2>
+        <canvas id="chart" aria-label="Energy per hour, bots and people"></canvas>
+        <div class="axis"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+      </section>
+
+      <section class="card">
+        <h2><span class="ja">用途</span>What today's energy runs</h2>
+        <div class="loads" id="loads"></div>
+      </section>
+
+      <section class="card">
+        <h2><span class="ja">番付</span>Top walkers</h2>
+        <ol class="lb" id="lb"><li class="empty" style="display:block">No one yet. Walk onto a tile patch.</li></ol>
+      </section>
+
+      <section class="card" id="hostcard" hidden>
+        <h2><span class="ja">操作</span>Host controls</h2>
+        <div class="host"><button class="chip" data-speed="60">1 min/s</button><button class="chip" data-speed="300">5 min/s</button><button class="chip" data-speed="600">10 min/s</button><button class="chip" id="b-reset">Reset day</button></div>
+      </section>
+
+      <section class="card">
+        <h2><span class="ja">正直</span>Honest numbers</h2>
+        <p class="honest">A real step on our prototype makes about <strong>30 mJ</strong> (3 mJ light, 70 mJ stomp). Each grey dot stands for <strong>10 people</strong>, and the clock runs <strong>60× fast</strong>. This street is simulated; the tile maths is ours. A tile pays for the <strong>sensor that counts the step</strong>, not for streetlights.</p>
+      </section>
+    </aside>
+  </div>
+  <footer>nihon-tairu · Hack the Ridge 2026 · a stylized, not-to-scale Spadina · <a href="https://github.com/Vasiniks/nihon-tairu" style="color:inherit">GitHub</a></footer>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
