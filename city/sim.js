@@ -11,7 +11,7 @@ export const CELL = 1.6;             // size of one drawn tile cell (m); a press
 export const TILES_PER_M2 = 115;     // real 100 mm hex tiles per square metre
 export const MJ_MEAN = 30;           // captured energy of a walking step (docs/energy-budget.md)
 export const EPOCH = 7200;           // sim seconds per bot trip window (2 real minutes at 60x)
-export const BOT_MAX = 420;          // bot slots
+export const BOT_MAX = 640;          // bot slots
 export const PEOPLE_PER_BOT = 10;    // each dot stands for this many people
 export const DAY = 86400;
 export const SPEED_DEFAULT = 60;
@@ -76,7 +76,7 @@ export function buildWorld() {
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
       // where people want to go: Spadina's Chinatown corners and Kensington weigh more
       let w = 1;
-      if (vi === 2) w = H[hj].major ? 3 : 2;
+      if (vi === 2) w = H[hj].major ? 5 : 3;
       if (vi <= 1 && hj >= 1 && hj <= 3) w = 2;
       node(`c${vi}_${hj}_${sx}_${sy}`, V[vi].x + sx * off(V[vi]), H[hj].y + sy * off(H[hj]), 'corner', w);
     }
@@ -92,9 +92,9 @@ export function buildWorld() {
   // sidewalks along the vertical streets, with crosswalks over each horizontal street
   for (let vi = 0; vi < V.length; vi++) for (const sx of [-1, 1]) {
     const x = V[vi].x + sx * off(V[vi]);
-    const pts = [node(`bv${vi}_${sx}_t`, x, B.y0, 'gate', 3)];
+    const pts = [node(`bv${vi}_${sx}_t`, x, B.y0, 'gate', vi === 2 ? 5 : 0.8)];
     for (let hj = 0; hj < H.length; hj++) pts.push(c(vi, hj, sx, -1), c(vi, hj, sx, 1));
-    pts.push(node(`bv${vi}_${sx}_b`, x, B.y1, 'gate', 3));
+    pts.push(node(`bv${vi}_${sx}_b`, x, B.y1, 'gate', vi === 2 ? 5 : 0.8));
     for (let i = 0; i + 1 < pts.length; i++) {
       const crossing = i % 2 === 1; // corner(-1) -> corner(+1) of the same intersection
       edge(pts[i], pts[i + 1], crossing ? 'cross' : 'walk', crossing ? 4 : V[vi].sw,
@@ -106,7 +106,7 @@ export function buildWorld() {
   for (let hj = 0; hj < H.length; hj++) for (const sy of [-1, 1]) {
     const y = H[hj].y + sy * off(H[hj]);
     // each entry: [node, kind of the edge to the next node, street name of that edge]
-    const pts = [[node(`bh${hj}_${sy}_l`, B.x0, y, 'gate', 3), 'walk', H[hj].name]];
+    const pts = [[node(`bh${hj}_${sy}_l`, B.x0, y, 'gate', H[hj].major ? 1.5 : 0.5), 'walk', H[hj].name]];
     for (let vi = 0; vi < V.length; vi++) {
       pts.push([c(vi, hj, -1, sy), 'cross', V[vi].name]);
       if (V[vi].median) {
@@ -118,7 +118,7 @@ export function buildWorld() {
       }
       pts.push([c(vi, hj, 1, sy), 'walk', H[hj].name]);
     }
-    pts.push([node(`bh${hj}_${sy}_r`, B.x1, y, 'gate', 3), 'walk', H[hj].name]);
+    pts.push([node(`bh${hj}_${sy}_r`, B.x1, y, 'gate', H[hj].major ? 1.5 : 0.5), 'walk', H[hj].name]);
     for (let i = 0; i + 1 < pts.length; i++) {
       const [a, kind, street] = pts[i];
       edge(a, pts[i + 1][0], kind, kind === 'cross' ? 4 : H[hj].sw, street);
@@ -310,7 +310,7 @@ export class Bots {
         // streetcar riders get off together, every 10 sim minutes
         if (W.nodes[from].kind === 'stop') start = Math.max(t0, Math.floor(start / 600) * 600 + 30);
         t = { i, e, from, to, path, v, start, end: start + dur, lane: (hash(sd, i, e, 12) - 0.5) * 2.4,
-          phase: hash(sd, i, e, 13), ghost: 0.35 + hash(sd, i, e, 14) * 0.25 };
+          phase: hash(sd, i, e, 13), ghost: 0.45 + hash(sd, i, e, 14) * 0.25 };
       }
     }
     this.trips.set(k, t);

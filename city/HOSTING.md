@@ -31,7 +31,7 @@ If `cloudflared` is not on PATH, use the full path:
 
 If it hangs or complains about QUIC, add `--protocol http2`.
 
-Look for the line with `https://<random-words>.trycloudflare.com`. That is the address phones open. The booth screen shows it as a QR code at `/?screen=1`.
+Look for the line with `https://<random-words>.trycloudflare.com`. That is the address phones open. Open the booth screen through it, `https://<random-words>.trycloudflare.com/?screen=1`, so its QR code points at the public address (or add `&public=<url>` to a localhost booth screen).
 
 The URL changes every time the tunnel restarts, so restart the tunnel only if you have to and refresh the booth screen after you do.
 

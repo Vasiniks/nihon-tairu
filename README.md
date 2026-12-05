@@ -11,6 +11,7 @@ Each step pushes a rack down, which spins a NEMA17 stepper motor used as a gener
 | Folder | What |
 |---|---|
 | `firmware/` | ESP32-S3 Arduino sketch (step detection, WiFi JSON API, USB serial) |
+| `city/` | The shared city simulation: a stylized Spadina paved with tiles, bots and live players (`cd city && npm install && npm start`, see `city/HOSTING.md`) |
 | `dashboard/` | The live dashboard: open `index.html` on the laptop; reads the tile over USB or `?tile=192.168.4.1` over WiFi, a cluster of tiles with `?cluster=` / `?tiles=`, and later the simulated city (`?demo=1` to practise; see `dashboard/README.md`) |
 | `cad/` | Fusion script that builds the printed parts, and the exported STLs |
 | `schematic/` | Circuit schematic and breadboard wiring guide |

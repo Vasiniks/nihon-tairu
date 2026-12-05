@@ -204,5 +204,6 @@ Any NEMA17 fits the printed base with no reprint: same 42.3 mm face, 31 mm M3 ho
 - [x] Dashboard (dashboard/index.html, runs on the laptop; reads the ESP over USB serial or its WiFi JSON API)
 - [ ] Tile assembled
 - [x] Backup video (media/steptile_mechanism.mp4, Blender render)
+- [x] City simulation (`city/`, branch `city-sim`): stylized Spadina, deterministic bots + live players over WebSocket, booth screen with QR at `/?screen=1`; host with a Cloudflare quick tunnel (`city/HOSTING.md`)
 - [ ] Slides + Devpost
 - [ ] Submitted

@@ -472,7 +472,7 @@ function frame(realNow) {
   ctx.globalAlpha = 1;
 
   // bots: see-through dots
-  const e = Math.floor(now / S.EPOCH), r = Math.max(1.0, 2.2 / cam.s);
+  const e = Math.floor(now / S.EPOCH), r = Math.max(1.25, 3.4 / cam.s);
   const doHeat = realNow - heatTick > 250; if (doHeat) heatTick = realNow;
   ctx.fillStyle = night > 0.5 ? 'rgb(205,212,228)' : 'rgb(29,45,74)';
   for (let ep = e - 1; ep <= e; ep++) for (let i = 0; i < S.BOT_MAX; i++) {
@@ -597,7 +597,7 @@ function panel() {
   $('#daypart').textContent = h < 5 ? 'night 夜' : h < 11 ? 'morning 朝' : h < 17 ? 'day 昼' : h < 21 ? 'evening 夕' : 'night 夜';
   const all = T.bot.mj + T.people.mj;
   $('#v-bot').textContent = fmtJ(T.bot.mj); $('#s-bot').textContent = `${fmtN(T.bot.steps)} steps`;
-  $('#v-ppl').textContent = fmtJ(T.people.mj); $('#s-ppl').textContent = `${fmtN(T.people.steps)} steps · ${solo ? 'just you, offline' : 'everyone on this page'}`;
+  $('#v-ppl').textContent = fmtJ(T.people.mj); $('#s-ppl').textContent = `${fmtN(T.people.steps)} steps · ${online ? 'everyone on this page' : qs.has('solo') || location.protocol === 'file:' ? 'just you, offline' : 'connecting…'}`;
   $('#v-all').textContent = fmtJ(all); $('#s-all').textContent = `${(all / 3.6e6).toFixed(2)} Wh · ${fmtN(T.bot.steps + T.people.steps)} steps`;
   const pp = all ? Math.max(T.people.mj > 0 ? 1.5 : 0, T.people.mj / all * 100) : 0;
   $('#sp-bot').style.width = (100 - pp) + '%'; $('#sp-ppl').style.width = pp + '%';
